@@ -4,6 +4,7 @@ import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.servic
 import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
+import { careFor } from "../../shared/care/guard";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { signName } from "../../shared/sky/zodiac";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
@@ -549,7 +550,8 @@ export class RitualPage implements OnInit {
         if (!this.alive || round !== this.round) return;
         this.reading.set(reading);
         if (["pending", "processing"].includes(reading.status)) return this.listen(id, round);
-        if (this.waiting()) this.interpret();
+        // Someone who needs care, or a question that will not be read, does not wait for the cards.
+        if (this.waiting() || careFor(reading.error_code)) this.interpret();
       } catch (e) {
         if (!this.alive || round !== this.round || !this.waiting()) {
           if (this.alive && round === this.round) this.listen(id, round);
@@ -567,7 +569,16 @@ export class RitualPage implements OnInit {
     if (!reading) return;
     const lines = this.scene() === "observatory" ? sky : script;
     this.frame(this.chart() ? "sky" : "talk");
-    if (reading.status === "pending" || reading.status === "processing") {
+    const care = careFor(reading.error_code);
+    if (care) {
+      this.calling.set(-1);
+      this.mood.set(care.mood);
+      this.say(care.lines, [
+        ...care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })),
+        { label: "Fazer outra pergunta", run: () => (this.chart() ? this.askSky() : this.begin()) },
+        { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
+      ]);
+    } else if (reading.status === "pending" || reading.status === "processing") {
       this.mood.set("thoughtful");
       this.say([lines.LISTENING]);
       this.waiting.set(true);

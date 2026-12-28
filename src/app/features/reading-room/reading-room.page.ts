@@ -10,10 +10,12 @@ import {
 } from "../../core/api/arcana.service";
 import { Journal, Message, Reading } from "../../core/api/models";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
+import { CareNoteComponent } from "../../shared/care/care-note.component";
+import { careFor } from "../../shared/care/guard";
 import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
 @Component({
   standalone: true,
-  imports: [TarotCardComponent, FormsModule, RouterLink, DatePipe],
+  imports: [CareNoteComponent, TarotCardComponent, FormsModule, RouterLink, DatePipe],
   template: ` <section class="page reading-room">
     @if (loading()) {
       <p class="feedback" role="status">Abrindo sua leitura…</p>
@@ -81,6 +83,9 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
         }
         @if (r.status === "failed") {
           <div class="notice">
+            @if (care(r.error_code); as care) {
+              <arcana-care-note [care]="care" />
+            } @else {
             <h2>O ritual precisa de uma pausa.</h2>
             <p>{{ failure(r.error_code) }}</p>
             <button class="button" [disabled]="busy()" (click)="retry()">
@@ -90,6 +95,7 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
               Suas cartas serão mantidas. A tentativa está sujeita ao limite de
               uso.
             </p>
+            }
           </div>
         }
         @if (r.result) {
@@ -141,6 +147,9 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
                     }
                   </details>
                 } @else if (message.status === "failed") {
+                  @if (care(message.error_code); as care) {
+                    <arcana-care-note [care]="care" />
+                  } @else {
                   <p>{{ failure(message.error_code) }}</p>
                   <button
                     class="text-link"
@@ -149,6 +158,7 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
                   >
                     Tentar esta resposta novamente
                   </button>
+                  }
                 } @else {
                   <p role="status">Preparando uma resposta…</p>
                 }
@@ -418,6 +428,7 @@ export class ReadingRoomPage implements DraftAware {
   protectDraft(event: BeforeUnloadEvent) {
     if (this.hasUnsavedChanges()) event.preventDefault();
   }
+  readonly care = careFor;
   failure(code: string | null) {
     return code === "llm_not_configured"
       ? "A interpretação ainda não está disponível neste ambiente. Sua leitura está salva."
