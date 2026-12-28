@@ -465,3 +465,34 @@ test("asks for the birth data in the observatory and reads the chart", async ({
   expect((await request).postDataJSON()).toMatchObject({ kind: "astrology", chart_id: "chart-1" });
   await expect(spoken).toContainText(result.summary);
 });
+
+test("answers a question in crisis with care instead of a reading", async ({
+  page,
+}) => {
+  await session(page);
+  await mock(page);
+  const blocked = { ...reading, status: "failed", result: null, error_code: "guard_crisis" };
+  await page.route("**/readings", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 202, json: { ...blocked, status: "pending", error_code: null } })
+      : route.fallback(),
+  );
+  await page.route("**/readings/reading-1", (route) => route.fulfill({ json: blocked }));
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  const skip = page.getByRole("button", { name: "Pular" });
+  await skip.click();
+  await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
+  await page.getByLabel("Sua pergunta").fill("Uma pergunta difícil");
+  await page.getByRole("button", { name: "Perguntar" }).click();
+  await skip.click();
+  await page.getByRole("button", { name: "Só uma" }).click();
+  const spoken = page.locator(".box [aria-live]");
+  await expect(spoken).toContainText("você importa mais do que qualquer leitura");
+  await skip.click();
+  await expect(page.getByRole("button", { name: "Ligar para o CVV, 188" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Virar/ })).toHaveCount(0);
+  await page.goto("/app/mesa/reading-1");
+  await expect(page.getByRole("link", { name: "Ligar para o CVV, 188" })).toHaveAttribute("href", "tel:188");
+  await expect(page.getByRole("button", { name: "Tentar a interpretação novamente" })).toHaveCount(0);
+});
