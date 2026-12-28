@@ -291,6 +291,9 @@ export class RitualPage implements OnInit {
       this.listen(reading.id, round);
       const dealt = await Promise.all(this.draws().map((d) => cardFront(d.card_id, d.name, d.reversed)));
       if (!current()) return;
+      // The poll may have found a care response while the card art was rendering;
+      // never overwrite that with the invitation to reveal a card.
+      if (careFor(this.reading()?.error_code)) return this.interpret();
       this.frame("table");
       this.cards.set(dealt);
       this.say([script.DEALT], [this.revealChoice(0)]);
@@ -543,18 +546,18 @@ export class RitualPage implements OnInit {
     );
   }
 
-  private listen(id: string, round: number) {
+  private listen(id: string, round: number, delay = 800) {
     this.poll = setTimeout(async () => {
       try {
         const reading = await this.api.request<Reading>("/readings/" + id);
         if (!this.alive || round !== this.round) return;
         this.reading.set(reading);
-        if (["pending", "processing"].includes(reading.status)) return this.listen(id, round);
+        if (["pending", "processing"].includes(reading.status)) return this.listen(id, round, POLL_MS);
         // Someone who needs care, or a question that will not be read, does not wait for the cards.
         if (this.waiting() || careFor(reading.error_code)) this.interpret();
       } catch (e) {
         if (!this.alive || round !== this.round || !this.waiting()) {
-          if (this.alive && round === this.round) this.listen(id, round);
+          if (this.alive && round === this.round) this.listen(id, round, POLL_MS);
           return;
         }
         this.say([errorText(e)], [
@@ -562,7 +565,7 @@ export class RitualPage implements OnInit {
           ...this.endings(),
         ]);
       }
-    }, POLL_MS);
+    }, delay);
   }
   private interpret() {
     const reading = this.reading();
