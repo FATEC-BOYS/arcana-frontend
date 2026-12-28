@@ -1,7 +1,23 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist/arcana/browser",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "arcana-frontend-omega.vercel.app"
+        }
+      ],
+      "destination": "https://arcana.sansadigital.com.br/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/((?!api/|.*\\.).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|.*\\.).*)",
+      "destination": "/index.html"
+    }
   ]
 }
