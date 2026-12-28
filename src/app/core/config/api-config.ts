@@ -2,7 +2,7 @@ import { InjectionToken } from "@angular/core";
 export const API_BASE_URL = new InjectionToken<string>("API_BASE_URL");
 declare global {
   interface Window {
-    ARCANA_CONFIG?: { apiBaseUrl?: string };
+    ARCANA_CONFIG?: { apiBaseUrl?: string; turnstileSiteKey?: string };
   }
 }
 export function apiBaseUrl() {

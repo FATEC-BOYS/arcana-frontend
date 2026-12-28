@@ -9,23 +9,27 @@ export class ApiError extends Error {
     readonly detail: unknown,
   ) {
     super(
-      status === 0
-        ? "Não foi possível conectar ao Arcana. Tente novamente em instantes."
-        : status === 401
-          ? "Sua sessão expirou. Entre novamente."
-          : status === 429
-            ? "Seu limite de uso foi atingido. Aguarde antes de tentar novamente."
-            : status === 409
-              ? "Esta ação não está disponível neste momento. Atualize e tente novamente."
-              : status === 422
-                ? "Confira os campos preenchidos e tente novamente."
-                : status === 404
-                  ? "Este registro não foi encontrado."
-                  : status === 503
-                    ? "Este recurso ainda não foi configurado no servidor."
-                    : status === 400
-                      ? "O link pode estar inválido ou expirado."
-                      : "Não foi possível concluir. Tente novamente.",
+      detail === "captcha_required" || detail === "captcha_invalid"
+        ? "Conclua a verificação de segurança e tente novamente."
+        : detail === "captcha_unavailable"
+          ? "A verificação de segurança está indisponível. Tente mais tarde."
+          : status === 0
+            ? "Não foi possível conectar ao Arcana. Tente novamente em instantes."
+            : status === 401
+              ? "Sua sessão expirou. Entre novamente."
+              : status === 429
+                ? "Seu limite de uso foi atingido. Aguarde antes de tentar novamente."
+                : status === 409
+                  ? "Esta ação não está disponível neste momento. Atualize e tente novamente."
+                  : status === 422
+                    ? "Confira os campos preenchidos e tente novamente."
+                    : status === 404
+                      ? "Este registro não foi encontrado."
+                      : status === 503
+                        ? "Este recurso ainda não foi configurado no servidor."
+                        : status === 400
+                          ? "O link pode estar inválido ou expirado."
+                          : "Não foi possível concluir. Tente novamente.",
     );
   }
 }
@@ -50,8 +54,10 @@ export class ArcanaService {
       );
       return typeof value?.access_token === "string" &&
         typeof value?.refresh_token === "string" &&
-        value.access_token && value.refresh_token
-        ? value as Tokens : null;
+        value.access_token &&
+        value.refresh_token
+        ? (value as Tokens)
+        : null;
     } catch {
       return null;
     }

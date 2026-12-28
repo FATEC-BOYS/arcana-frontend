@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
-const value = process.env.ARCANA_API_BASE_URL;
-if (value) {
+const value = process.env.ARCANA_API_BASE_URL || "/api/v1";
+const turnstileSiteKey = process.env.ARCANA_TURNSTILE_SITE_KEY || "";
+if (process.env.ARCANA_API_BASE_URL || turnstileSiteKey) {
   const local = /^\/(?!\/)/.test(value);
   if (!local) {
     const url = new URL(value);
@@ -17,6 +18,6 @@ if (value) {
   }
   writeFileSync(
     "public/arcana-config.js",
-    `window.ARCANA_CONFIG = ${JSON.stringify({ apiBaseUrl: value.replace(/\/$/, "") })};\n`,
+    `window.ARCANA_CONFIG = ${JSON.stringify({ apiBaseUrl: value.replace(/\/$/, ""), turnstileSiteKey })};\n`,
   );
 }
