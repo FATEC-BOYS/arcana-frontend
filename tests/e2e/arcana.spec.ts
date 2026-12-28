@@ -248,6 +248,16 @@ test("consumes reset tokens from the fragment without sending them in a URL", as
   await page.getByRole("button", { name: "Salvar nova senha" }).click();
   await expect(page.getByRole("status")).toContainText("Senha atualizada");
 });
+test("account pages do not link to themselves", async ({ page }) => {
+  await mock(page);
+  const switches = page.locator(".account-switch");
+  await page.goto("/recuperar-senha");
+  await expect(switches.getByRole("link", { name: "Esqueci minha senha" })).toHaveCount(0);
+  await expect(switches.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();
+  await page.goto("/entrar");
+  await expect(switches.getByRole("link", { name: "Entrar", exact: true })).toHaveCount(0);
+  await expect(switches.getByRole("link", { name: "Esqueci minha senha" })).toBeVisible();
+});
 test("calculates an unknown-time chart without invented houses or ascendant", async ({
   page,
 }) => {

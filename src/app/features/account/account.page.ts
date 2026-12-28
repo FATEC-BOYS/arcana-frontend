@@ -158,9 +158,15 @@ import { HostService } from "../../shared/host/host.service";
             </button>
           </form>
           <p class="account-switch">
-            <a routerLink="/entrar">Entrar</a>
-            <a routerLink="/cadastro">Criar conta</a>
-            <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+            @if (mode !== "login") {
+              <a routerLink="/entrar">Entrar</a>
+            }
+            @if (mode !== "register") {
+              <a routerLink="/cadastro">Criar conta</a>
+            }
+            @if (mode !== "forgot") {
+              <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+            }
           </p>
         }
         @if (error()) {
