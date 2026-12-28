@@ -423,3 +423,45 @@ test("plays the ritual scene with the drawn card and its interpretation", async 
   await page.getByRole("button", { name: "Abrir no meu diário" }).click();
   await expect(page).toHaveURL(/app\/mesa\/reading-1/);
 });
+
+test("asks for the birth data in the observatory and reads the chart", async ({
+  page,
+}) => {
+  await session(page);
+  await mock(page);
+  await page.goto("/ritual?cena=observatorio");
+  const skip = page.getByRole("button", { name: "Pular" });
+  await skip.click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Vamos" }).click();
+  await page.getByLabel("Data de nascimento").fill("1990-07-15");
+  await page.getByRole("button", { name: "Foi neste dia" }).click();
+  await page.getByRole("button", { name: "Não sei a hora" }).click();
+  await page.getByLabel("Cidade de nascimento").fill("sao paulo");
+  const chart = page.waitForRequest(
+    (req) => req.url().endsWith("/astrology/charts") && req.method() === "POST",
+  );
+  await page.getByRole("button", { name: "São Paulo, SP", exact: true }).click();
+  expect((await chart).postDataJSON()).toMatchObject({
+    birth_date: "1990-07-15",
+    birth_time: null,
+    timezone: "America/Sao_Paulo",
+    fold: null,
+  });
+  const spoken = page.locator(".box [aria-live]");
+  await expect(spoken).toContainText("Achei.");
+  await skip.click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(spoken).toContainText("12,3 graus de Câncer");
+  await skip.click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(spoken).toContainText("Sem a hora");
+  await skip.click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const request = page.waitForRequest(
+    (req) => req.url().endsWith("/readings") && req.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Como eu costumo amar?" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ kind: "astrology", chart_id: "chart-1" });
+  await expect(spoken).toContainText(result.summary);
+});

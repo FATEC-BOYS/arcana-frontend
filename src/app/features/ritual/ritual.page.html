@@ -1,6 +1,9 @@
 <div class="ritual">
   <ritual-stage
     [shot]="shot()"
+    [scene]="scene()"
+    [chart]="chart()?.data"
+    [lit]="lit()"
     [focus]="focus()"
     [mood]="mood()"
     [host]="host()"
@@ -24,6 +27,7 @@
       </div>
       <nav aria-label="Menu do ritual">
         <button type="button" class="choice main" (click)="begin()"><span>Sentar à mesa</span></button>
+        <button type="button" class="choice" (click)="climb()"><span>{{ climbLabel }}</span></button>
         <a class="choice" [routerLink]="signedIn() ? '/app/diario' : '/entrar'"><span>{{ signedIn() ? "Abrir meu diário" : "Já tenho um diário" }}</span></a>
         <a class="choice" routerLink="/biblioteca"><span>Ver o baralho</span></a>
       </nav>
@@ -48,19 +52,42 @@
         <h2>{{ line()?.who }}</h2>
         <p class="sr" aria-live="polite">{{ line()?.text }}</p>
         <p class="text" aria-hidden="true">{{ typed() }}</p>
-        @if (asking()) {
-          <form (submit)="submitQuestion($event)" (click)="$event.stopPropagation()">
-            <label class="sr" for="ritual-question">Sua pergunta</label>
-            <textarea
-              id="ritual-question"
-              rows="2"
-              maxlength="2000"
-              placeholder="Escreva sua pergunta"
-              [value]="question()"
-              (input)="question.set($any($event.target).value)"
-            ></textarea>
-            <button type="submit" [disabled]="question().trim().length < 5">Perguntar</button>
+        @if (asking(); as kind) {
+          <form (submit)="submitAnswer($event)" (click)="$event.stopPropagation()">
+            @switch (kind) {
+              @case ("question") {
+                <label class="sr" for="ritual-question">Sua pergunta</label>
+                <textarea
+                  id="ritual-question"
+                  rows="2"
+                  maxlength="2000"
+                  placeholder="Escreva sua pergunta"
+                  [value]="answer()"
+                  (input)="type($any($event.target).value)"
+                ></textarea>
+                <button type="submit" [disabled]="answer().trim().length < 5">Perguntar</button>
+              }
+              @case ("date") {
+                <label class="sr" for="ritual-date">Data de nascimento</label>
+                <input id="ritual-date" type="date" min="1900-01-01" [max]="today" required [value]="answer()" (input)="type($any($event.target).value)" />
+                <button type="submit" [disabled]="!answer()">Foi neste dia</button>
+              }
+              @case ("time") {
+                <label class="sr" for="ritual-time">Hora de nascimento</label>
+                <input id="ritual-time" type="time" required [value]="answer()" (input)="type($any($event.target).value)" />
+                <button type="submit" [disabled]="!answer()">Foi nesta hora</button>
+              }
+              @case ("place") {
+                <label class="sr" for="ritual-place">Cidade de nascimento</label>
+                <input id="ritual-place" type="text" autocomplete="off" maxlength="80" placeholder="Cidade onde você nasceu" [value]="answer()" (input)="type($any($event.target).value)" />
+              }
+            }
           </form>
+          @if (kind === "place") {
+            <small class="hint" role="status">
+              @if (noPlace()) { {{ noPlaceText }} } @else { Cidades: GeoNames, CC BY 4.0 }
+            </small>
+          }
         } @else if (waiting()) {
           <span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>
         } @else if (canAdvance()) {

@@ -1,0 +1,46 @@
+import { HttpClient } from "@angular/common/http";
+import { inject, Injectable } from "@angular/core";
+import { firstValueFrom } from "rxjs";
+
+export interface Place {
+  label: string;
+  latitude: number;
+  longitude: number;
+  timezone: string;
+}
+/** Rows are sorted by population; the last item lists other names of big cities abroad. */
+type Row = [name: string, country: string, region: string, lat: number, lon: number, zone: number, others?: string[]];
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+/** Finds birthplaces in a list served with the app, so what is typed never leaves the device. */
+@Injectable({ providedIn: "root" })
+export class PlacesService {
+  private readonly http = inject(HttpClient);
+  private readonly countries = new Intl.DisplayNames("pt-BR", { type: "region" });
+  private list?: Promise<{ zones: string[]; places: Row[] }>;
+
+  load() {
+    this.list ??= firstValueFrom(this.http.get<{ zones: string[]; places: Row[] }>("data/places.json")).catch((e) => {
+      this.list = undefined;
+      throw e;
+    });
+    return this.list;
+  }
+  async search(text: string, limit = 5): Promise<Place[]> {
+    const { zones, places } = await this.load();
+    const [name, ...rest] = text.split(",").map(plain);
+    if (name.length < 2) return [];
+    const exact = new Map<string, Place>(), partial = new Map<string, Place>();
+    for (const [city, country, region, latitude, longitude, zone, others = []] of places) {
+      const known = [city, ...others].filter((n) => plain(n).startsWith(name));
+      if (!known.length) continue;
+      const best = known.find((n) => plain(n) === name) ?? known[0];
+      const label = [best, region, country === "BR" ? "" : this.countries.of(country)].filter(Boolean).join(", ");
+      if (!rest.every((part) => plain(label).includes(part))) continue;
+      const group = plain(best) === name ? exact : partial;
+      if (!group.has(label)) group.set(label, { label, latitude, longitude, timezone: zones[zone] });
+      if (exact.size >= limit) break;
+    }
+    return [...exact.values(), ...partial.values()].slice(0, limit);
+  }
+}

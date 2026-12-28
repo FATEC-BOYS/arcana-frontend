@@ -1,16 +1,27 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
-import { ArcanaService, errorText } from "../../core/api/arcana.service";
-import { Card, Draw, Reading } from "../../core/api/models";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
+import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
-import { RitualStageComponent, Shot } from "./ritual-stage.component";
+import { Place, PlacesService } from "../../shared/sky/places.service";
+import { signName } from "../../shared/sky/zodiac";
+import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
 import * as script from "./ritual.script";
+import * as sky from "./observatory.script";
 
 interface Choice {
   label: string;
   run: () => void;
+}
+/** What the visitor is typing or picking right now. */
+type Asking = "question" | "date" | "time" | "place";
+interface Birth {
+  date: string;
+  time: string | null;
+  place?: Place;
+  fold: 0 | 1 | null;
 }
 interface Line {
   who: string;
@@ -21,6 +32,9 @@ const TYPE_MS = 22;
 const POLL_MS = 2500;
 /** Long enough to watch the shuffle even when the API answers at once. */
 const SHUFFLE_MS = 2200;
+const degree = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const brDate = (iso: string) => iso.split("-").reverse().join("/");
+const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 /** Splits long API texts into dialogue-sized lines without cutting sentences. */
 function pages(text: string) {
   const out: string[] = [];
@@ -42,6 +56,8 @@ export class RitualPage implements OnInit {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly store = inject(RitualStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly places = inject(PlacesService);
   private alive = true;
   private round = 0;
   private typing?: ReturnType<typeof setInterval>;
@@ -60,8 +76,16 @@ export class RitualPage implements OnInit {
   readonly shown = signal(0);
   readonly choices = signal<Choice[]>([]);
   readonly pending = signal<Choice[]>([]);
-  readonly asking = signal(false);
+  readonly asking = signal<Asking | null>(null);
+  readonly answer = signal("");
   readonly question = signal("");
+  readonly scene = signal<Scene>("salon");
+  readonly chart = signal<Chart | null>(null);
+  readonly lit = signal("");
+  readonly noPlace = signal(false);
+  readonly climbLabel = sky.CLIMB;
+  readonly today = localToday();
+  private birth: Birth = { date: "", time: null, fold: null };
   readonly log = signal<Line[]>([]);
   readonly logOpen = signal(false);
   readonly waiting = signal(false);
@@ -89,7 +113,7 @@ export class RitualPage implements OnInit {
       this.question.set(saved.question);
       this.enter();
       void this.draw(saved.spread);
-    }
+    } else if (this.route.snapshot.queryParamMap.get("cena") === sky.SCENE) this.climb();
   }
 
   choose(host: Host) {
@@ -97,6 +121,7 @@ export class RitualPage implements OnInit {
   }
   begin() {
     this.enter();
+    this.scene.set("salon");
     this.clearCards();
     this.mood.set("smile");
     this.frame("talk");
@@ -106,6 +131,8 @@ export class RitualPage implements OnInit {
     this.stop();
     this.clearCards();
     this.frame("title");
+    this.scene.set("salon");
+    this.chart.set(null);
     this.mode.set("title");
   }
   private enter() {
@@ -136,7 +163,7 @@ export class RitualPage implements OnInit {
     this.pending.set(choices);
     this.after = after;
     this.choices.set([]);
-    this.asking.set(false);
+    this.asking.set(null);
     this.waiting.set(false);
     this.next();
   }
@@ -189,20 +216,34 @@ export class RitualPage implements OnInit {
     ];
   }
   private askOwn() {
-    this.question.set("");
     this.mood.set("thoughtful");
     this.say([script.ASK_OWN]);
-    this.asking.set(true);
+    this.ask("question");
   }
-  submitQuestion(event: Event) {
+  /** Opens a field in the dialogue box; call it right after the line that asks for it. */
+  private ask(kind: Asking) {
+    this.answer.set("");
+    this.noPlace.set(false);
+    this.asking.set(kind);
+  }
+  submitAnswer(event: Event) {
     event.preventDefault();
-    const text = this.question().trim();
-    if (text.length >= 5) this.askSpread(text);
+    const text = this.answer().trim();
+    const kind = this.asking();
+    if (kind === "question" && text.length >= 5) {
+      if (this.scene() === "observatory") void this.readSky(text);
+      else this.askSpread(text);
+    } else if (kind === "date" && text) this.setDate(text);
+    else if (kind === "time" && text) this.setTime(text);
+    else if (kind === "place") void this.findPlace(text);
+  }
+  private spoken(text: string) {
+    this.log.update((items) => [...items, { who: "Você", text }]);
   }
   private askSpread(question: string) {
     this.question.set(question);
     this.key = "";
-    this.log.update((items) => [...items, { who: "Você", text: question }]);
+    this.spoken(question);
     this.mood.set("smile");
     this.say([script.ASK_SPREAD], [
       { label: "Três cartas", run: () => this.commit("three_cards") },
@@ -261,6 +302,217 @@ export class RitualPage implements OnInit {
       ]);
     }
   }
+
+  /** The observatory: birth data by conversation, then the real chart and a question about it. */
+  climb() {
+    this.enter();
+    this.scene.set("observatory");
+    this.clearCards();
+    this.chart.set(null);
+    this.lit.set("");
+    this.mood.set("smile");
+    this.frame("talk");
+    if (!this.signedIn()) {
+      const go = (path: string) => () =>
+        void this.router.navigate([path], { queryParams: { returnUrl: `/ritual?cena=${sky.SCENE}` } });
+      return this.say([...sky.GREETING, sky.SIGN_IN], [
+        { label: "Já tenho um diário", run: go("/entrar") },
+        { label: "Criar meu diário", run: go("/cadastro") },
+      ]);
+    }
+    this.say(sky.GREETING, [], () => void this.invite());
+  }
+  private async invite() {
+    const current = this.watch();
+    this.waiting.set(true);
+    try {
+      const [last] = await this.api.request<ChartItem[]>("/astrology/charts?limit=1&offset=0");
+      if (!current()) return;
+      this.say([sky.INVITE], [
+        ...(last ? [{ label: sky.REVISIT(brDate(last.birth_input.birth_date)), run: () => void this.revisit(last.id) }] : []),
+        { label: last ? sky.NEW_SKY : sky.START, run: () => this.askDate() },
+      ]);
+    } catch (e) {
+      if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.invite() }]);
+    }
+  }
+  private watch() {
+    const round = this.round;
+    return () => this.alive && round === this.round && this.mode() === "scene";
+  }
+  private askDate() {
+    this.birth = { date: "", time: null, fold: null };
+    this.mood.set("smile");
+    this.say([sky.ASK_DATE]);
+    this.ask("date");
+  }
+  private setDate(date: string) {
+    if (date > this.today) return;
+    this.birth.date = date;
+    this.spoken(brDate(date));
+    this.askTime(sky.ASK_TIME);
+  }
+  private askTime(line: string) {
+    this.mood.set("thoughtful");
+    this.birth.fold = null;
+    this.say([line], [{ label: sky.NO_TIME, run: () => this.setTime(null) }]);
+    this.ask("time");
+  }
+  private setTime(time: string | null) {
+    this.birth.time = time;
+    this.spoken(time ?? sky.NO_TIME);
+    // The place is already known when only the time had to be corrected.
+    if (this.birth.place) return void this.calculate();
+    this.mood.set("smile");
+    this.say([sky.ASK_PLACE]);
+    this.ask("place");
+    this.places.load().catch(() => {}); // Warms up the list; the search itself reports a failure.
+  }
+  type(text: string) {
+    this.answer.set(text);
+    if (this.asking() === "place") void this.findPlace(text);
+  }
+  private async findPlace(text: string) {
+    const current = () => this.alive && this.asking() === "place" && this.answer().trim() === text.trim();
+    try {
+      const found = await this.places.search(text);
+      if (!current()) return;
+      this.finish();
+      this.noPlace.set(text.trim().length > 2 && !found.length);
+      this.choices.set(found.map((place) => ({ label: place.label, run: () => this.setPlace(place) })));
+    } catch (e) {
+      if (!current()) return;
+      this.say([errorText(e)], [{ label: "Tentar de novo", run: () => this.setTime(this.birth.time) }]);
+    }
+  }
+  readonly noPlaceText = sky.NO_PLACE;
+  private setPlace(place: Place) {
+    this.birth.place = place;
+    this.spoken(place.label);
+    void this.calculate();
+  }
+  private calculate() {
+    const { date, time, place, fold } = this.birth;
+    if (!place) return;
+    return this.openSky(
+      () =>
+        this.api.request<Chart>("/astrology/charts", "POST", {
+          birth_date: date,
+          birth_time: time,
+          latitude: place.latitude,
+          longitude: place.longitude,
+          timezone: place.timezone,
+          fold,
+        }),
+      (e) => {
+        // Daylight saving: the API explains when a local time happened twice or never.
+        const detail = e instanceof ApiError && e.status === 422 ? JSON.stringify(e.detail) : "";
+        const choose = (value: 0 | 1) => () => {
+          this.birth.fold = value;
+          void this.calculate();
+        };
+        if (detail.includes("Ambiguous local time"))
+          this.say([sky.TWICE], [
+            { label: sky.FIRST_TIME, run: choose(0) },
+            { label: sky.SECOND_TIME, run: choose(1) },
+          ]);
+        else if (detail.includes("did not exist")) this.askTime(sky.SKIPPED);
+        else
+          this.say([errorText(e)], [
+            { label: "Tentar de novo", run: () => void this.calculate() },
+            { label: "Mudar os dados", run: () => this.askDate() },
+          ]);
+      },
+    );
+  }
+  private revisit(id: string) {
+    return this.openSky(
+      () => this.api.request<Chart>("/astrology/charts/" + id),
+      (e) =>
+        this.say([errorText(e)], [
+          { label: "Tentar de novo", run: () => void this.revisit(id) },
+          { label: sky.NEW_SKY, run: () => this.askDate() },
+        ]),
+    );
+  }
+  private async openSky(load: () => Promise<Chart>, failed: (e: unknown) => void) {
+    const current = this.watch();
+    this.mood.set("thoughtful");
+    this.say([sky.TURNING]);
+    this.waiting.set(true);
+    try {
+      const [chart] = await Promise.all([
+        load(),
+        new Promise((done) => setTimeout(done, this.still ? 0 : SHUFFLE_MS)),
+      ]);
+      if (!current()) return;
+      this.chart.set(chart);
+      this.showSky();
+    } catch (e) {
+      if (current()) failed(e);
+    }
+  }
+  private showSky() {
+    const chart = this.chart();
+    if (!chart) return;
+    const { sun, moon } = chart.data.planets;
+    const { ascendant } = chart.data;
+    const point = (planet: { sign: string; position: number }, line: (sign: string, at: string) => string) =>
+      line(signName(planet.sign), degree.format(planet.position));
+    const steps: { lit: string; text: string }[] = [
+      { lit: "", text: sky.FOUND },
+      ...(sun ? [{ lit: "sun", text: point(sun, sky.SUN) }] : []),
+      ...(moon ? [{ lit: "moon", text: point(moon, sky.MOON) }] : []),
+      { lit: "", text: chart.data.birth_time_known && ascendant ? sky.RISING(signName(ascendant.sign)) : sky.NO_RISING },
+    ];
+    const tell = (i: number) => {
+      if (i === steps.length) return this.askSky();
+      this.lit.set(steps[i].lit);
+      this.say([steps[i].text], [], () => tell(i + 1));
+    };
+    this.mood.set("surprised");
+    this.frame("sky");
+    tell(0);
+  }
+  private askSky() {
+    this.lit.set("");
+    this.key = "";
+    this.mood.set("smile");
+    this.frame("sky");
+    this.say([sky.ASK_QUESTION], [
+      ...sky.QUESTIONS.map((q) => ({ label: q, run: () => void this.readSky(q) })),
+      { label: script.OWN_QUESTION, run: () => this.askOwn() },
+    ]);
+  }
+  private async readSky(question: string) {
+    const chart = this.chart();
+    if (!chart) return;
+    const current = this.watch();
+    if (this.question() !== question || !this.key) this.spoken(question);
+    this.question.set(question);
+    this.key ||= crypto.randomUUID();
+    this.mood.set("thoughtful");
+    this.say([sky.LISTENING]);
+    this.waiting.set(true);
+    try {
+      const reading = await this.api.request<Reading>(
+        "/readings",
+        "POST",
+        { kind: "astrology", chart_id: chart.id, question },
+        this.key,
+      );
+      if (!current()) return;
+      this.reading.set(reading);
+      this.listen(reading.id, this.round);
+    } catch (e) {
+      if (!current()) return;
+      this.say([errorText(e)], [
+        { label: "Tentar de novo", run: () => void this.readSky(question) },
+        { label: "Mudar a pergunta", run: () => this.askSky() },
+      ]);
+    }
+  }
+
   private meanings = new Map<string, string>();
   private draws(): Draw[] {
     return this.reading()?.facts.cards ?? [];
@@ -313,25 +565,33 @@ export class RitualPage implements OnInit {
   private interpret() {
     const reading = this.reading();
     if (!reading) return;
-    this.frame("talk");
+    const lines = this.scene() === "observatory" ? sky : script;
+    this.frame(this.chart() ? "sky" : "talk");
     if (reading.status === "pending" || reading.status === "processing") {
       this.mood.set("thoughtful");
-      this.say([script.LISTENING]);
+      this.say([lines.LISTENING]);
       this.waiting.set(true);
     } else if (reading.result) {
       this.mood.set("smile");
-      this.say([reading.result.summary, ...reading.result.reflections, script.FAREWELL], this.endings());
+      this.say([reading.result.summary, ...reading.result.reflections, lines.FAREWELL], this.endings());
     } else {
       this.mood.set("serious");
-      this.say([reading.error_code === "llm_not_configured" ? script.NO_READER : script.FAILED], this.endings());
+      this.say([reading.error_code === "llm_not_configured" ? lines.NO_READER : lines.FAILED], this.endings());
     }
   }
   private endings(): Choice[] {
     const id = this.reading()?.id;
     return [
       ...(id ? [{ label: "Abrir no meu diário", run: () => void this.router.navigate(["/app/mesa", id]) }] : []),
-      { label: "Fazer outra pergunta", run: () => this.begin() },
-      { label: "Deixar a mesa", run: () => this.leave() },
+      ...(this.chart()
+        ? [
+            { label: "Fazer outra pergunta", run: () => this.askSky() },
+            { label: sky.LEAVE, run: () => this.leave() },
+          ]
+        : [
+            { label: "Fazer outra pergunta", run: () => this.begin() },
+            { label: "Deixar a mesa", run: () => this.leave() },
+          ]),
     ];
   }
 }

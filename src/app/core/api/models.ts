@@ -64,6 +64,8 @@ export interface ChartData {
   limitations: string[];
   svg: string | null;
   planets: Record<string, { sign: string; position: number }>;
+  /** Only calculated when the birth time is known. */
+  ascendant?: { sign: string; position: number } | null;
 }
 export interface Chart {
   id: string;

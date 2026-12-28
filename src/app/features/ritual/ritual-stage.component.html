@@ -20,6 +20,16 @@
   </div>
 </div>
 
+<div class="view observatory">
+  <div class="plate">
+    <img src="images/ritual/observatory.webp" alt="" />
+    <i class="moon"></i>
+    @for (s of stars; track $index) {
+      <i class="star" [style.left.%]="s.left" [style.top.%]="s.top" [style.width.px]="s.size" [style.animation-delay.s]="s.delay"></i>
+    }
+  </div>
+</div>
+
 @for (full of [host().standing]; track full) {
   <div class="standing"><img [src]="full" alt="" /></div>
 }
@@ -31,6 +41,10 @@
     <img class="blink" [class.on]="mood() === 'smile'" [src]="host().blink" alt="" />
   </div>
 </div>
+
+@if (chart(); as data) {
+  <arcana-sky-wheel class="wheel" [data]="data" [lit]="lit()" />
+}
 
 <div class="spread" [style.--n]="cards().length" [style.--f]="focus()">
   @for (face of cards(); track $index) {

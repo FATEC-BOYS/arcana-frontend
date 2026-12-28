@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Chart, ChartItem, Reading } from "../../core/api/models";
+import { planetName, signName } from "../../shared/sky/zodiac";
 function localDateISO(date = new Date()) {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -21,6 +22,10 @@ function localDateISO(date = new Date()) {
     @if (!chart()) {
       <p class="lead">
         Informe os dados do nascimento para calcular suas posições natais.
+      </p>
+      <a class="button" routerLink="/ritual" [queryParams]="{ cena: 'observatorio' }">Subir ao observatório</a>
+      <p class="muted small">
+        Lá em cima a gente conversa e você só diz a cidade. Se preferir, preencha abaixo.
       </p>
       <form #form="ngForm" (ngSubmit)="calculate()">
         <fieldset [disabled]="busy()">
@@ -334,42 +339,6 @@ export class AstrologyPage {
       await this.loadHistory();
     });
   }
-  planetName(key: string) {
-    return (
-      (
-        {
-          sun: "Sol",
-          moon: "Lua",
-          mercury: "Mercúrio",
-          venus: "Vênus",
-          mars: "Marte",
-          jupiter: "Júpiter",
-          saturn: "Saturno",
-          uranus: "Urano",
-          neptune: "Netuno",
-          pluto: "Plutão",
-        } as Record<string, string>
-      )[key] || key
-    );
-  }
-  signName(key: string) {
-    return (
-      (
-        {
-          Ari: "Áries",
-          Tau: "Touro",
-          Gem: "Gêmeos",
-          Can: "Câncer",
-          Leo: "Leão",
-          Vir: "Virgem",
-          Lib: "Libra",
-          Sco: "Escorpião",
-          Sag: "Sagitário",
-          Cap: "Capricórnio",
-          Aqu: "Aquário",
-          Pis: "Peixes",
-        } as Record<string, string>
-      )[key] || key
-    );
-  }
+  readonly planetName = planetName;
+  readonly signName = signName;
 }
