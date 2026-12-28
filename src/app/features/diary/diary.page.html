@@ -1,7 +1,6 @@
 <section class="diary-page">
   <div class="diary-heading">
-    <p class="eyebrow">CADERNO DE REFLEXÕES</p>
-    <h1>Meu <em>diário</em></h1>
+      <h1>Meu <em>diário</em></h1>
     <p class="lead">Um lugar reservado para aquilo que cada leitura desperta.</p>
     <a class="kit-button" routerLink="/app/leitura"><span>Abrir uma nova leitura</span></a>
   </div>
@@ -35,7 +34,8 @@
               : "Suas leituras serão guardadas aqui, junto das reflexões que você escolher escrever."
           }}
         </p>
-        <img class="rose" src="images/ui/rose.webp" alt="" />
+        <img class="sticker bouquet" src="images/diary/bouquet.webp" alt="" />
+        <img class="sticker butterfly" src="images/diary/butterfly-side.webp" alt="" />
       </article>
       <article class="sheet notes">
         <figure class="photo big"><img [src]="host().portrait" alt="" /><figcaption>à sua espera</figcaption></figure>
@@ -80,6 +80,7 @@
           }
         }
         <a class="scrap-link" [routerLink]="['/app/mesa', r.id]">Reabrir esta leitura</a>
+        <img class="sticker corner-left" [src]="stickers()[0]" alt="" />
       </article>
 
       <article class="sheet notes">
@@ -109,6 +110,7 @@
             </button>
           </form>
         }
+        <img class="sticker beside-note" [src]="stickers()[1]" alt="" />
       </article>
       <div #leaf class="leaf" aria-hidden="true"></div>
       <button class="corner prev" (click)="select(selectedIndex() - 1)" [disabled]="selectedIndex() === 0 || saving()" aria-label="Leitura anterior">‹</button>
@@ -129,8 +131,8 @@
     </div>
   }
   <div class="pagination">
-    <button class="text-link" (click)="paginate(-20)" [disabled]="!offset() || loading() || saving()">← Mais recentes</button>
-    <button class="text-link" (click)="paginate(20)" [disabled]="readings().length < 20 || loading() || saving()">Mais antigas →</button>
+    <button class="text-link" (click)="paginate(-20)" [disabled]="!offset() || loading() || saving()">Mais recentes</button>
+    <button class="text-link" (click)="paginate(20)" [disabled]="readings().length < 20 || loading() || saving()">Mais antigas</button>
   </div>
   @if (notice()) {
     <p class="feedback toast" role="status">{{ notice() }}</p>

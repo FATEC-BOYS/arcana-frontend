@@ -7,12 +7,11 @@ import { Reading } from "../../core/api/models";
   standalone: true,
   imports: [FormsModule, RouterLink],
   template: ` <section class="page narrow">
-    <p class="eyebrow">ANTES DE VIRAR AS CARTAS</p>
     <h1>O que pede<br /><em>sua atenção?</em></h1>
     <p class="lead">Dê espaço à pergunta que trouxe você até aqui.</p>
     <div class="ritual-tabs">
-      <span class="active">✦ Tarot</span
-      ><a routerLink="/app/mapa">☽ Mapa natal</a>
+      <span class="active">Tarot</span
+      ><a routerLink="/app/mapa">Mapa natal</a>
     </div>
     <form #form="ngForm" (ngSubmit)="prepare()">
       <fieldset [disabled]="busy()">
@@ -57,7 +56,7 @@ import { Reading } from "../../core/api/models";
           class="button"
           [disabled]="busy() || form.invalid || question.trim().length < 5"
         >
-          {{ busy() ? "Abrindo sua mesa…" : "Preparar meu ritual ↗" }}
+          {{ busy() ? "Abrindo sua mesa…" : "Preparar meu ritual" }}
         </button>
         @if (error()) {
           <p class="feedback error" role="alert">{{ error() }}</p>
@@ -65,6 +64,7 @@ import { Reading } from "../../core/api/models";
       </fieldset>
     </form>
     <p class="small muted">
+      <a class="text-link" routerLink="/ritual">Prefiro conversar no salão</a><br />
       Uma experiência simbólica para entretenimento e reflexão.
     </p>
   </section>`,

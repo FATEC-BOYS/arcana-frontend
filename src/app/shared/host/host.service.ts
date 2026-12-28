@@ -21,7 +21,7 @@ export const HOSTS: Host[] = [
       smile: art("host", "smile"),
       surprised: art("host", "surprised"),
       thoughtful: art("host", "thoughtful"),
-      serious: art("host", "thoughtful"),
+      serious: art("host", "serious"),
     },
     blink: art("host", "blink"),
     portrait: art("host", "portrait"),

@@ -5,20 +5,22 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `<a class="skip-link" href="#main">Pular para o conteúdo</a>
-    <header>
+    <header class="site-header">
       <a
         class="wordmark"
         [routerLink]="privateArea() ? '/app/diario' : '/'"
         aria-label="Arcana — início"
-        >✧ ARCANA</a
+        >Arcana</a
       >
       <nav
+        class="site-nav"
         aria-label="Navegação principal"
         [class.open]="menuOpen()"
         id="main-nav"
         (click)="menuOpen.set(false)"
       >
         @if (privateArea()) {
+          <a routerLink="/ritual">O ritual</a>
           <a routerLink="/app/leitura" routerLinkActive="active">Consultar</a>
           <a routerLink="/app/mapa" routerLinkActive="active">Mapa natal</a>
           <a routerLink="/app/diario" routerLinkActive="active">Meu diário</a>
@@ -29,6 +31,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
             routerLinkActive="active"
             >Início</a
           >
+          <a routerLink="/ritual">O ritual</a>
           <a routerLink="/biblioteca" routerLinkActive="active">As cartas</a>
           <a routerLink="/entrar" routerLinkActive="active">Entrar</a>
         }
@@ -50,7 +53,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
         [attr.aria-pressed]="soundOn"
         [attr.aria-label]="soundOn ? 'Desativar sons' : 'Ativar sons'"
       >
-        {{ soundOn ? "◉ Som" : "○ Som" }}
+        {{ soundOn ? "Som ligado" : "Som desligado" }}
       </button>
       <a
         class="account-link"
@@ -60,7 +63,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
     </header>
     <main id="main" tabindex="-1"><ng-content /></main>
     <footer>
-      <span>ARCANA · Entre cartas, novas perspectivas.</span
+      <span>Arcana. Entre cartas, novas perspectivas.</span
       ><span>Entretenimento e reflexão.</span>
     </footer>`,
 })

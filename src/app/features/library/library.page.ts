@@ -3,12 +3,13 @@ import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card } from "../../core/api/models";
+import { cardBack } from "../../shared/cards/card-art";
+import { CardFaceComponent } from "../../shared/ui/card-face.component";
 @Component({
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, CardFaceComponent],
   template: ` <section class="library-page">
     <div class="page-heading">
-      <p class="eyebrow">O ARCANO SE REVELA</p>
       <h1>As cartas que <em>falam.</em></h1>
       <p class="lead">
         78 símbolos para explorar seu momento. Conheça os significados que
@@ -47,20 +48,14 @@ import { Card } from "../../core/api/models";
     <div class="library-grid">
       @for (card of filtered(); track card.id) {
         <article class="library-card">
-          <div class="catalog-sigil" aria-hidden="true">
-            {{
-              card.arcana === "major"
-                ? "✦"
-                : card.suit === "cups"
-                  ? "☽"
-                  : card.suit === "swords"
-                    ? "✧"
-                    : "◇"
-            }}
-          </div>
+          @defer (on viewport) {
+            <arcana-card-face [cardId]="card.id" [name]="card.name" />
+          } @placeholder {
+            <img class="back" [src]="cardBack" alt="" />
+          }
           <div>
             <p class="eyebrow">
-              {{ card.arcana === "major" ? "ARCANO MAIOR" : "ARCANO MENOR" }}
+              {{ card.arcana === "major" ? "Arcano maior" : "Arcano menor" }}
             </p>
             <h2>{{ card.name }}</h2>
             <p>{{ card.meaning }}</p>
@@ -71,11 +66,31 @@ import { Card } from "../../core/api/models";
     @if (!loading() && !error() && !filtered().length) {
       <p class="feedback">Nenhuma carta encontrada. Experimente outro termo.</p>
     }
-    <a class="button" routerLink="/app/leitura">Abrir uma tiragem ↗</a>
+    <a class="button" routerLink="/app/leitura">Abrir uma tiragem</a>
   </section>`,
+  styles: `
+    .library-page { max-width: 1240px; margin: auto; padding: 40px 30px 56px; text-align: center; }
+    .lead { margin-inline: auto; }
+    .catalog-filters { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin: 20px 0 6px; }
+    .catalog-filters label { margin: 0; }
+    .catalog-filters input { width: 300px; }
+    .library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 34px 26px; margin: 18px 0 34px; }
+    .library-card { transition: translate .25s; }
+    .library-card:hover { translate: 0 -6px; }
+    .library-card arcana-card-face, .back { display: block; width: 100%; aspect-ratio: 288 / 540; margin-bottom: 12px; filter: drop-shadow(0 12px 18px #000a); }
+    .library-card h2 { margin: 2px 0 6px; font-size: 21px; }
+    .library-card p { margin: 0; font-size: 18px; line-height: 1.35; }
+    @media (max-width: 760px) {
+      .library-page { padding: 28px 14px 40px; }
+      .library-grid { grid-template-columns: 1fr 1fr; gap: 26px 14px; }
+      .library-card h2 { font-size: 18px; }
+      .library-card p { font-size: 17px; }
+    }
+  `,
 })
 export class LibraryPage {
   private readonly api = inject(ArcanaService);
+  readonly cardBack = cardBack;
   readonly cards = signal<Card[]>([]);
   readonly query = signal("");
   readonly arcana = signal("all");

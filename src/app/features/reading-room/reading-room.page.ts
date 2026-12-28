@@ -28,7 +28,7 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
     }
     @if (reading(); as r) {
       <p class="eyebrow">
-        {{ r.kind === "tarot" ? "AS CARTAS NA MESA" : "UM OLHAR PARA O CÉU" }} ·
+        {{ r.kind === "tarot" ? "As cartas na mesa" : "Um olhar para o céu" }},
         {{ r.created_at * 1000 | date: "dd/MM/yyyy" }}
       </p>
       <h1>Um instante.<br /><em>Novas perspectivas.</em></h1>
@@ -39,6 +39,8 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
             <div>
               <p class="eyebrow">{{ card.position }}</p>
               <arcana-tarot-card
+                [cardId]="card.card_id"
+                [reversed]="card.reversed"
                 [position]="i + 1"
                 [label]="card.name"
                 [revealed]="revealed().includes(i)"
@@ -68,7 +70,7 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
       }
       <div class="reading-content">
         @if (r.status === "pending" || r.status === "processing") {
-          <div class="ritual-wait" role="status" aria-live="polite">
+          <div class="ritual-wait notice" role="status" aria-live="polite">
             <span aria-hidden="true">✦</span>
             <h2>Seu momento está tomando forma.</h2>
             <p>
@@ -92,7 +94,6 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
         }
         @if (r.result) {
           <article class="interpretation">
-            <p class="eyebrow">UMA LEITURA PARA REFLETIR</p>
             <h2>O que se abre <em>agora.</em></h2>
             <p class="result-summary">{{ r.result.summary }}</p>
             <ul>
@@ -115,7 +116,6 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
             </details>
           </article>
           <section class="conversation">
-            <p class="eyebrow">CONTINUE A REFLEXÃO</p>
             <h2>O que ficou <em>com você?</em></h2>
             @for (message of messages(); track message.id) {
               <article class="message">
@@ -179,14 +179,13 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
                 {{
                   awaitingMessage()
                     ? "Resposta em preparação…"
-                    : "Abrir a conversa ↗"
+                    : "Abrir a conversa"
                 }}
               </button>
             </form>
           </section>
         }
         <section class="journal-editor">
-          <p class="eyebrow">UMA PÁGINA SUA</p>
           <h2>Escreva o que <em>permanece.</em></h2>
           @if (noteLoading()) {
             <p role="status" class="muted">Carregando suas anotações…</p>
@@ -216,8 +215,8 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
         </section>
       </div>
       <div class="reading-actions">
-        <a class="text-link" routerLink="/app/diario">← Voltar ao meu diário</a
-        ><a class="text-link" routerLink="/app/leitura">Nova leitura ↗</a
+        <a class="text-link" routerLink="/app/diario">Voltar ao meu diário</a
+        ><a class="text-link" routerLink="/app/leitura">Nova leitura</a
         ><button
           class="text-link danger"
           (click)="confirmDelete.set(!confirmDelete())"
@@ -243,6 +242,11 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
       <p class="feedback" role="status">{{ notice() }}</p>
     }
   </section>`,
+  host: { "[class.sky]": "reading()?.kind === 'astrology'" },
+  styles: `
+    :host::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#14040ab3, #14040a80 45%, #14040ab3), url("/images/ritual/table.webp") center / cover; }
+    :host(.sky)::before { background-image: linear-gradient(#0a0614b3, #0a061480 45%, #0a0614b3), url("/images/ritual/observatory.webp"); }
+  `,
 })
 export class ReadingRoomPage implements DraftAware {
   private readonly api = inject(ArcanaService);

@@ -71,7 +71,11 @@ form .heart { position: relative; display: flex; align-items: center; gap: 12px;
 .heart:hover .hearts { scale: 1.08; }
 .heart input:focus-visible + .hearts { outline: 2px dashed var(--wine); outline-offset: 4px; }
 form .kit-button { display: block; width: min(330px, 100%); margin: 0 auto 6px; }
-.rose { display: block; width: 210px; margin: 34px auto 0; }
+.sticker { position: absolute; z-index: 3; pointer-events: none; object-fit: contain; filter: drop-shadow(0 3px 5px #3a170b88); }
+.bouquet { position: static; display: block; width: 190px; margin: 26px auto 0; rotate: 6deg; }
+.butterfly { width: 104px; right: 60px; bottom: 150px; rotate: 12deg; }
+.corner-left { width: 104px; height: 104px; right: 10px; bottom: 8px; rotate: 9deg; }
+.beside-note { width: 104px; height: 104px; right: 74px; bottom: 84px; rotate: -10deg; }
 
 .leaf { position: absolute; z-index: 6; left: 50%; top: 14px; bottom: 14px; right: 14px; transform-origin: 0 50%; opacity: 0; pointer-events: none; background: var(--grain), repeating-linear-gradient(transparent 0 13px, #2b1a171f 13px 15px) content-box, #eadbbb; padding: 60px 34px; box-sizing: border-box; box-shadow: 0 0 40px #3a170b88; }
 .corner { position: absolute; z-index: 7; bottom: 14px; width: 58px; height: 58px; padding: 0; border: 0; color: #fbeeda; font: 700 30px/1 Georgia, serif; cursor: pointer; background: linear-gradient(135deg, #0000 50%, #7c1226 50%); transition: scale .2s; }
@@ -108,6 +112,9 @@ form .kit-button { display: block; width: min(330px, 100%); margin: 0 auto 6px; 
   .collage figcaption { font-size: 17px; }
   .story { columns: auto; }
   .photo { right: 16px; width: 104px; }
+  .corner-left, .beside-note { width: 78px; height: 78px; }
+  .corner-left { right: 4px; bottom: 4px; }
+  .beside-note { display: none; }
   .cuttings { grid-template-columns: 1fr 1fr; gap: 14px 10px; }
   .cuttings button { padding: 14px; }
   .cuttings strong { font-size: 17px; }

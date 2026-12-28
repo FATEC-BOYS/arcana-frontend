@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, inject, signal, viewChild } from "@angular/core";
+import { computed, Component, ElementRef, HostListener, inject, signal, viewChild } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -17,6 +17,8 @@ interface Clipping {
   position: string;
   reversed: boolean;
 }
+const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key-tilted", "ribbon", "letter-stamped", "seal-butterfly"];
+
 @Component({
   standalone: true,
   imports: [RouterLink, FormsModule, DatePipe],
@@ -28,6 +30,12 @@ export class DiaryPage implements DraftAware {
   readonly host = inject(HostService).host;
   readonly readings = signal<Reading[]>([]);
   readonly selectedIndex = signal(0);
+  /** The two stickers of the open page, always the same ones for the same reading. */
+  readonly stickers = computed(() => {
+    const id = this.readings()[this.selectedIndex()]?.id ?? "";
+    const first = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+    return [first, first + 3].map((n) => `images/diary/${STICKERS[n % STICKERS.length]}.webp`);
+  });
   readonly favorites = signal(false);
   readonly offset = signal(0);
   readonly loading = signal(true);
