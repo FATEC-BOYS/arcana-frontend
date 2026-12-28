@@ -587,7 +587,7 @@ export class RitualPage implements OnInit {
       this.say([reading.result.summary, ...reading.result.reflections, lines.FAREWELL], this.endings());
     } else {
       this.mood.set("serious");
-      this.say([reading.error_code === "llm_not_configured" ? lines.NO_READER : lines.FAILED], this.endings());
+      this.say([["llm_not_configured", "ai_release_not_approved"].includes(reading.error_code ?? "") ? lines.NO_READER : lines.FAILED], this.endings());
     }
   }
   private endings(): Choice[] {

@@ -430,9 +430,11 @@ export class ReadingRoomPage implements DraftAware {
   }
   readonly care = careFor;
   failure(code: string | null) {
-    return code === "llm_not_configured"
+    return code === "llm_not_configured" || code === "ai_release_not_approved"
       ? "A interpretação ainda não está disponível neste ambiente. Sua leitura está salva."
-      : code === "worker_retry_limit"
+      : code === "provider_daily_budget_exhausted"
+        ? "O limite diário de interpretações foi atingido. Sua leitura está salva; tente amanhã."
+        : code === "worker_retry_limit"
         ? "O limite de tentativas desta leitura foi atingido."
         : "Não foi possível concluir a interpretação. Sua leitura permanece salva.";
   }
