@@ -1,0 +1,83 @@
+<div class="ritual">
+  <ritual-stage
+    [shot]="shot()"
+    [focus]="focus()"
+    [mood]="mood()"
+    [host]="host()"
+    [cards]="cards()"
+    [flipped]="revealed()"
+    [calling]="calling()"
+    (pick)="reveal()"
+  />
+  <div class="vignette" aria-hidden="true"></div>
+
+  @if (mode() === "title") {
+    <main class="title">
+      <h1>Arcana</h1>
+      <p>Eu estava esperando por você.</p>
+      <div class="who" role="group" aria-label="Quem recebe você">
+        @for (h of hosts; track h.id) {
+          <button type="button" [class.on]="h.id === host().id" [attr.aria-pressed]="h.id === host().id" (click)="choose(h)">
+            <img [src]="h.portrait" alt="" /><span>{{ h.name }}</span>
+          </button>
+        }
+      </div>
+      <nav aria-label="Menu do ritual">
+        <button type="button" class="choice main" (click)="begin()"><span>Sentar à mesa</span></button>
+        <a class="choice" [routerLink]="signedIn() ? '/app/diario' : '/entrar'"><span>{{ signedIn() ? "Abrir meu diário" : "Já tenho um diário" }}</span></a>
+        <a class="choice" routerLink="/biblioteca"><span>Ver o baralho</span></a>
+      </nav>
+    </main>
+  } @else {
+    <header>
+      <button type="button" class="medal leave" (click)="leave()"><span>Sair</span></button>
+      <span>
+        <button type="button" class="medal skip" (click)="skip()" [disabled]="!canAdvance()"><span>Pular</span></button>
+        <button type="button" class="medal story" (click)="logOpen.set(true)"><span>Histórico</span></button>
+      </span>
+    </header>
+    <main class="play">
+      @if (choices().length) {
+        <div class="choices" role="group" aria-label="Escolhas">
+          @for (choice of choices(); track choice.label) {
+            <button type="button" class="choice" (click)="choice.run()"><span>{{ choice.label }}</span></button>
+          }
+        </div>
+      }
+      <section class="box" (click)="advance()">
+        <h2>{{ line()?.who }}</h2>
+        <p class="sr" aria-live="polite">{{ line()?.text }}</p>
+        <p class="text" aria-hidden="true">{{ typed() }}</p>
+        @if (asking()) {
+          <form (submit)="submitQuestion($event)" (click)="$event.stopPropagation()">
+            <label class="sr" for="ritual-question">Sua pergunta</label>
+            <textarea
+              id="ritual-question"
+              rows="2"
+              maxlength="2000"
+              placeholder="Escreva sua pergunta"
+              [value]="question()"
+              (input)="question.set($any($event.target).value)"
+            ></textarea>
+            <button type="submit" [disabled]="question().trim().length < 5">Perguntar</button>
+          </form>
+        } @else if (waiting()) {
+          <span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>
+        } @else if (canAdvance()) {
+          <button type="button" class="more" aria-label="Continuar" (click)="advance(); $event.stopPropagation()"></button>
+        }
+      </section>
+    </main>
+    @if (logOpen()) {
+      <aside class="log" role="dialog" aria-modal="true" aria-label="Histórico" (keydown.escape)="logOpen.set(false)">
+        <button type="button" class="medal leave" aria-label="Fechar histórico" (click)="logOpen.set(false)" autofocus><span>Fechar</span></button>
+        <dl>
+          @for (item of log(); track $index) {
+            <dt>{{ item.who }}</dt>
+            <dd>{{ item.text }}</dd>
+          }
+        </dl>
+      </aside>
+    }
+  }
+</div>

@@ -7,19 +7,16 @@ import {
   errorText,
 } from "../../core/api/arcana.service";
 import { Usage } from "../../core/api/models";
+import { HostService } from "../../shared/host/host.service";
 @Component({
   standalone: true,
   imports: [FormsModule, RouterLink],
   template: `
     <section class="account-page">
       <div class="account-art" aria-hidden="true">
-        <div class="account-card">
-          <span>✦</span><strong>ARCANA</strong
-          ><small>Seu próprio oráculo</small>
-        </div>
+        <img [src]="host().poses.smile" alt="" />
       </div>
-      <div class="account-form">
-        <p class="eyebrow">SEU LIVRO, SEU TEMPO</p>
+      <div class="account-form panel">
         @if (api.signedIn() && mode === "profile") {
           <h1>Seu <em>espaço</em></h1>
           <p class="lead">{{ api.user()?.email }}</p>
@@ -42,7 +39,7 @@ import { Usage } from "../../core/api/models";
               meia-noite UTC.
             </p>
           }
-          <a class="text-link" routerLink="/app/diario">Abrir meu diário →</a
+          <a class="text-link" routerLink="/app/diario">Abrir meu diário</a
           ><button
             class="button secondary"
             (click)="logout()"
@@ -144,14 +141,14 @@ import { Usage } from "../../core/api/models";
                     : mode === "reset"
                       ? "Salvar nova senha"
                       : mode === "login"
-                        ? "Entrar no meu livro ↗"
-                        : "Começar meu diário ↗"
+                        ? "Entrar no meu livro"
+                        : "Começar meu diário"
               }}
             </button>
           </form>
           <p class="account-switch">
-            <a routerLink="/entrar">Entrar</a> ·
-            <a routerLink="/cadastro">Criar conta</a> ·
+            <a routerLink="/entrar">Entrar</a>
+            <a routerLink="/cadastro">Criar conta</a>
             <a routerLink="/recuperar-senha">Esqueci minha senha</a>
           </p>
         }
@@ -164,123 +161,26 @@ import { Usage } from "../../core/api/models";
       </div>
     </section>
   `,
-  styles: [
-    `
-      .account-page {
-        max-width: 1050px;
-        margin: auto;
-        padding: clamp(50px, 9vw, 110px) 28px;
-        display: grid;
-        grid-template-columns: minmax(260px, 0.8fr) minmax(300px, 1fr);
-        gap: clamp(40px, 8vw, 100px);
-        align-items: center;
-      }
-      .account-art {
-        display: grid;
-        place-items: center;
-        min-height: 390px;
-        background: radial-gradient(circle, #6e2c4d88, transparent 65%);
-        position: relative;
-      }
-      .account-art:before {
-        content: "✧  ❧  ✦  ❧  ✧";
-        position: absolute;
-        inset: 18px;
-        border: 1px solid var(--line);
-        color: var(--gold);
-        padding: 18px;
-        font-size: 18px;
-        letter-spacing: 8px;
-      }
-      .account-card {
-        width: 190px;
-        height: 286px;
-        border: 1px solid #c9a46b;
-        padding: 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 18px;
-        background: linear-gradient(135deg, #3e172d, #170e1b);
-        box-shadow:
-          0 20px 40px #05030899,
-          inset 0 0 0 7px #39172c;
-        transform: rotate(-6deg);
-        animation: cardFloat 5s ease-in-out infinite;
-      }
-      .account-card span {
-        font-size: 54px;
-        color: var(--gold-bright);
-      }
-      .account-card strong {
-        font-size: 20px;
-        letter-spacing: 0.28em;
-        color: #ecd09a;
-      }
-      .account-card small {
-        color: #caa879;
-        font-style: italic;
-      }
-      .account-form {
-        max-width: 460px;
-      }
-      .account-form h1 {
-        margin: 10px 0;
-      }
-      .account-form form {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin-top: 30px;
-      }
-      .account-form label {
-        font-size: 12px;
-        color: var(--muted);
-        letter-spacing: 0.08em;
-        margin-top: 8px;
-      }
-      .account-form input {
-        background: #1a101d99;
-        border: 1px solid var(--line);
-        padding: 14px 16px;
-        color: var(--ink);
-        outline: none;
-      }
-      .account-form input:focus {
-        border-color: var(--gold);
-      }
-      .account-switch {
-        color: var(--muted);
-        font-size: 13px;
-        text-align: center;
-      }
-      .account-switch a {
-        color: var(--gold-bright);
-      }
-      @keyframes cardFloat {
-        50% {
-          transform: rotate(-3deg) translateY(-9px);
-        }
-      }
-      @media (max-width: 700px) {
-        .account-page {
-          grid-template-columns: 1fr;
-          padding-top: 48px;
-        }
-        .account-art {
-          min-height: 280px;
-          order: 2;
-        }
-        .account-form {
-          order: 1;
-        }
-      }
-    `,
-  ],
+  styles: `
+    .account-page { display: grid; grid-template-columns: 1fr minmax(300px, 500px); align-items: center; gap: 30px; max-width: 1160px; min-height: 78vh; margin: auto; padding: 24px 30px 50px; }
+    .account-art { align-self: end; margin-bottom: -50px; mask-image: linear-gradient(#000 80%, #0000); }
+    .account-art img { display: block; width: 100%; max-height: 78vh; object-fit: contain; filter: drop-shadow(0 0 26px #000a); }
+    .account-form { padding: 32px 42px 26px; }
+    .account-form h1 { font-size: clamp(32px, 4vw, 46px); }
+    .account-form .lead { overflow-wrap: anywhere; }
+    .account-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 6px 0 0; }
+    .account-switch a { color: var(--gold-bright); }
+    @media (max-width: 760px) {
+      .account-page { grid-template-columns: 1fr; gap: 0; padding: 10px 12px 40px; }
+      .account-art { height: 230px; margin: 0; overflow: hidden; }
+      .account-art img { max-height: none; width: 330px; margin: auto; }
+      .account-form { margin-top: -24px; padding: 26px 24px 20px; }
+    }
+  `,
 })
 export class AccountPage {
   readonly api = inject(ArcanaService);
+  readonly host = inject(HostService).host;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly mode: "register" | "login" | "forgot" | "reset" | "profile" =

@@ -1,0 +1,57 @@
+<div class="view salon">
+  <div class="plate">
+    <img src="images/ritual/salon.webp" alt="" />
+    <i class="glow" style="left: 18%; top: 4%; --s: 26%"></i>
+    <i class="glow" style="left: 5.5%; top: 64%; --s: 19%"></i>
+    <i class="glow" style="left: 66.3%; top: 51%; --s: 15%"></i>
+    <i class="glow" style="left: 82%; top: 75%; --s: 20%"></i>
+    <i class="glow" style="left: 93.4%; top: 72%; --s: 15%"></i>
+    <i class="moon"></i>
+  </div>
+</div>
+<div class="view table">
+  <div class="plate">
+    <img src="images/ritual/table.webp" alt="" />
+    <i class="glow" style="left: 28.2%; top: 2%; --s: 15%"></i>
+    <i class="glow" style="left: 5.7%; top: 65%; --s: 18%"></i>
+    <i class="glow" style="left: 23.5%; top: 81%; --s: 14%"></i>
+    <i class="glow" style="left: 94%; top: 57%; --s: 16%"></i>
+    <i class="glow" style="left: 61%; top: 2%; --s: 15%"></i>
+  </div>
+</div>
+
+@for (full of [host().standing]; track full) {
+  <div class="standing"><img [src]="full" alt="" /></div>
+}
+<div class="near">
+  <div #figure class="host">
+    @for (m of moods; track m) {
+      <img class="pose" [class.on]="m === mood()" [src]="host().poses[m]" alt="" />
+    }
+    <img class="blink" [class.on]="mood() === 'smile'" [src]="host().blink" alt="" />
+  </div>
+</div>
+
+<div class="spread" [style.--n]="cards().length" [style.--f]="focus()">
+  @for (face of cards(); track $index) {
+    <div
+      class="card"
+      [style.--i]="$index"
+      [class.calling]="calling() === $index"
+      [class.flipped]="$index < flipped()"
+      [class.focus]="shot() === 'card' && focus() === $index"
+      (click)="calling() === $index && pick.emit()"
+    >
+      <div class="turn">
+        <img src="images/ui/card-back.webp" alt="" />
+        <img class="front" [src]="face" alt="" />
+      </div>
+    </div>
+  }
+</div>
+
+<div class="petals">
+  @for (p of petals; track $index) {
+    <i [style.left.%]="p.left" [style.--size.px]="p.size" [style.--fall.s]="p.fall" [style.animation-delay.s]="p.delay"><b></b></i>
+  }
+</div>

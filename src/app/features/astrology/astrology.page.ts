@@ -13,11 +13,10 @@ function localDateISO(date = new Date()) {
   standalone: true,
   imports: [FormsModule, RouterLink, DatePipe, KeyValuePipe, DecimalPipe],
   template: ` <section class="page narrow">
-    <p class="eyebrow">O CÉU DO SEU PRIMEIRO INSTANTE</p>
     <h1>Seu mapa.<br /><em>Outros olhares.</em></h1>
     <div class="ritual-tabs">
-      <a routerLink="/app/leitura">✦ Tarot</a
-      ><span class="active">☽ Mapa natal</span>
+      <a routerLink="/app/leitura">Tarot</a
+      ><span class="active">Mapa natal</span>
     </div>
     @if (!chart()) {
       <p class="lead">
@@ -112,7 +111,7 @@ function localDateISO(date = new Date()) {
             class="button"
             [disabled]="form.invalid || !date || date > today"
           >
-            {{ busy() ? "Calculando seu céu…" : "Calcular meu mapa ↗" }}
+            {{ busy() ? "Calculando seu céu…" : "Calcular meu mapa" }}
           </button>
         </fieldset>
       </form>
@@ -127,7 +126,7 @@ function localDateISO(date = new Date()) {
                 {{
                   item.birth_input.birth_time || "Horário desconhecido"
                 }}</strong
-              ><small>Abrir →</small>
+              ><small>Abrir</small>
             </button>
           }
         </div>
@@ -137,13 +136,13 @@ function localDateISO(date = new Date()) {
             (click)="page(-20)"
             [disabled]="offset() === 0 || busy()"
           >
-            ← Mais recentes</button
+            Mais recentes</button
           ><button
             class="text-link"
             (click)="page(20)"
             [disabled]="history().length < 20 || busy()"
           >
-            Mais antigos →
+            Mais antigos
           </button>
         </div>
       }
@@ -193,11 +192,11 @@ function localDateISO(date = new Date()) {
             busy() || readingForm.invalid || question.trim().length < 5
           "
         >
-          Interpretar meu mapa ↗
+          Interpretar meu mapa
         </button>
       </form>
       <button class="text-link" (click)="back()" [disabled]="busy()">
-        ← Voltar aos meus mapas
+        Voltar aos meus mapas
       </button>
       <details>
         <summary>Excluir este mapa</summary>
@@ -214,6 +213,11 @@ function localDateISO(date = new Date()) {
       <p class="feedback error" role="alert">{{ error() }}</p>
     }
   </section>`,
+  styles: `
+    .page.narrow { background: radial-gradient(ellipse at 30% 0, #1c2450ed, #0d1030ed 60%, #0a0a20f2); box-shadow: inset 0 0 0 4px #0a0a20, inset 0 0 0 5px #e9bd7266, 0 18px 44px #000a; }
+    @media (min-width: 1100px) { .page.narrow { max-width: 620px; margin-left: max(30px, calc(50% - 600px)); } }
+    :host::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#0a061466, #0a061426 40%, #0a061499), url("/images/ritual/observatory.webp") 62% 50% / cover; }
+  `,
 })
 export class AstrologyPage {
   private readonly api = inject(ArcanaService);

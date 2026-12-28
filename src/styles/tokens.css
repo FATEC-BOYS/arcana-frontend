@@ -1,1 +1,22 @@
-:root{color-scheme:dark;--bg:#100b13;--surface:#1b111b;--surface-raised:#241523;--surface-soft:#2b1a2b;--ruby:#8f2343;--ruby-bright:#c44763;--gold:#c9a46b;--gold-bright:#f0cc8a;--ink:#f4e9d7;--muted:#b9a8b5;--line:#c9a46b55;--focus:#f1c77e;font-family:Georgia,'Times New Roman',serif}
+:root {
+  color-scheme: dark;
+  --bg: #14040a;
+  --surface: #2a0812;
+  --surface-raised: #3d0a16;
+  --ruby: #8f1730;
+  --ruby-bright: #c4283f;
+  --gold: #e9bd72;
+  --gold-bright: #ffe6b0;
+  --ink: #fbeeda;
+  --muted: #e0c3b2;
+  --line: #e9bd7259;
+  --focus: #ffe6b0;
+  --paper: #f4e9d3;
+  --paper-ink: #2b1a17;
+  --wine: #7c1226;
+  --body: "Cormorant Garamond", Georgia, serif;
+  --title: "Cinzel Decorative", Georgia, serif;
+  --hand: Caveat, cursive;
+  --velvet: radial-gradient(ellipse at 30% 0, #6b0f22f2, #3a0813f2 55%, #22050cf5);
+  font-family: var(--body);
+}

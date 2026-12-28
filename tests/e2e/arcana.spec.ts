@@ -387,3 +387,39 @@ test("ignores a stale unauthorized response after a newer login", async ({
   await expect(page.getByRole("heading", { name: "Meu diário" })).toBeVisible();
   expect(refreshCalls).toBe(0);
 });
+
+test("plays the ritual scene with the drawn card and its interpretation", async ({
+  page,
+}) => {
+  await session(page);
+  await mock(page);
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "A Anfitriã" }).click();
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  await expect(page.getByRole("heading", { name: "A Anfitriã" })).toBeVisible();
+  const skip = page.getByRole("button", { name: "Pular" });
+  await skip.click();
+  await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
+  await page.getByLabel("Sua pergunta").fill(reading.question);
+  await page.getByRole("button", { name: "Perguntar" }).click();
+  await skip.click();
+  const request = page.waitForRequest(
+    (req) => req.url().endsWith("/readings") && req.method() === "POST",
+  );
+  await page.getByRole("button", { name: "Só uma" }).click();
+  const sent = await request;
+  expect(sent.postDataJSON()).toMatchObject({ question: reading.question, spread: "daily" });
+  expect(sent.headers()["idempotency-key"]).toBeTruthy();
+  const spoken = page.locator(".box [aria-live]");
+  await expect(spoken).toContainText("Posso virar a primeira");
+  await skip.click();
+  await page.getByRole("button", { name: "Virar: Reflexão do dia" }).click();
+  await expect(spoken).toContainText("O Louco");
+  await skip.click();
+  await expect(spoken).toContainText("Começos e abertura.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(spoken).toContainText(result.summary);
+  await skip.click();
+  await page.getByRole("button", { name: "Abrir no meu diário" }).click();
+  await expect(page).toHaveURL(/app\/mesa\/reading-1/);
+});

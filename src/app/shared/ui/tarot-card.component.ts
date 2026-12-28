@@ -1,54 +1,40 @@
 import { Component, input, output } from "@angular/core";
+import { cardBack } from "../cards/card-art";
+import { CardFaceComponent } from "./card-face.component";
 
-const artwork = [
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/3e3cf6ab0b3186595f6d8cf06ded5d8e-xqT3WyL9U0J41DdGoxXvwvXm1Q8bK2.jpg",
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/393afa5cc1e5749c1e05c6be3aa34434-wUPyyojrRVSEp5IfcrQhpQVZk2WvEG.jpg",
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/58df37f87a63e44710e988bef5c4a33b-jitTgPD1RGmaafVV2Muyfx5lGkdHmO.jpg",
-  "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/a2fba52328b2feb366f4e8995a9a6746-ZJxiw3FZVvYY7JSiv6PYMWfRjMrKdE.jpg",
-];
-
+/** A face-down card that turns over once revealed. */
 @Component({
   selector: "arcana-tarot-card",
   standalone: true,
+  imports: [CardFaceComponent],
   template: `
-    @if (decorative()) {
-      <div
-        class="tarot-card"
-        [style.background-image]="imageStyle()"
-        aria-hidden="true"
-      >
-        <span class="card-corner">✧</span
-        ><span class="card-sigil">◇<span>✦</span>◇</span
-        ><span class="card-brand">ARCANA</span>
-      </div>
-    } @else {
-      <button
-        type="button"
-        class="tarot-card"
-        [style.background-image]="revealed() ? null : imageStyle()"
-        [class.revealed]="revealed()"
-        [attr.aria-label]="
-          revealed()
-            ? 'Carta revelada: ' + label()
-            : 'Revelar carta ' + position()
-        "
-        (click)="reveal.emit()"
-      >
-        <span class="card-corner">✧</span
-        ><span class="card-sigil"
-          >{{ revealed() ? "☼" : "◇" }}<span>✦</span>◇</span
-        ><span class="card-brand">{{ revealed() ? label() : "ARCANA" }}</span>
-      </button>
-    }
+    <button
+      type="button"
+      [class.revealed]="revealed()"
+      [attr.aria-label]="revealed() ? 'Carta revelada: ' + label() : 'Revelar carta ' + position()"
+      (click)="reveal.emit()"
+    >
+      <img [src]="cardBack" alt="" />
+      @if (revealed()) {
+        <arcana-card-face [cardId]="cardId()" [name]="label()" [reversed]="reversed()" />
+      }
+    </button>
+  `,
+  styles: `
+    :host { display: block; width: 100%; perspective: 1200px; }
+    button { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.4, .1, .2, 1), translate .25s; }
+    button:hover { translate: 0 -6px; }
+    .revealed { transform: rotateY(180deg); }
+    img { display: block; width: 100%; aspect-ratio: 288 / 540; backface-visibility: hidden; }
+    arcana-card-face { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; }
   `,
 })
 export class TarotCardComponent {
-  decorative = input(false);
-  revealed = input(false);
-  label = input("O Sol");
-  position = input(1);
-  reveal = output<void>();
-  imageStyle() {
-    return `url("${artwork[(this.position() - 1) % artwork.length]}")`;
-  }
+  readonly cardId = input.required<string>();
+  readonly label = input.required<string>();
+  readonly position = input.required<number>();
+  readonly reversed = input(false);
+  readonly revealed = input(false);
+  readonly reveal = output<void>();
+  readonly cardBack = cardBack;
 }
