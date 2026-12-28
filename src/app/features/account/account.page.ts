@@ -1,4 +1,4 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, ViewChild, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import {
@@ -6,11 +6,12 @@ import {
   ApiError,
   errorText,
 } from "../../core/api/arcana.service";
+import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { Usage } from "../../core/api/models";
 import { HostService } from "../../shared/host/host.service";
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, CaptchaComponent],
   template: `
     <section class="account-page">
       <div class="account-art" aria-hidden="true">
@@ -127,10 +128,20 @@ import { HostService } from "../../shared/host/host.service";
               />
               <p class="muted small">Use de 10 a 128 caracteres.</p>
             }
+            @if (captchaRequired) {
+              <arcana-captcha
+                [siteKey]="siteKey"
+                [action]="mode"
+                (tokenChange)="captchaToken.set($event)"
+              />
+            }
             <button
               class="button"
               [disabled]="
-                busy() || form.invalid || (mode === 'reset' && !resetToken)
+                busy() ||
+                form.invalid ||
+                (mode === 'reset' && !resetToken) ||
+                (captchaRequired && !captchaToken())
               "
             >
               {{
@@ -162,19 +173,67 @@ import { HostService } from "../../shared/host/host.service";
     </section>
   `,
   styles: `
-    .account-page { display: grid; grid-template-columns: 1fr minmax(300px, 500px); align-items: center; gap: 30px; max-width: 1160px; min-height: 78vh; margin: auto; padding: 24px 30px 50px; }
-    .account-art { align-self: end; margin-bottom: -50px; mask-image: linear-gradient(#000 80%, #0000); }
-    .account-art img { display: block; width: 100%; max-height: 78vh; object-fit: contain; filter: drop-shadow(0 0 26px #000a); }
-    .account-form { padding: 32px 42px 26px; }
-    .account-form h1 { font-size: clamp(32px, 4vw, 46px); }
-    .account-form .lead { overflow-wrap: anywhere; }
-    .account-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 6px 0 0; }
-    .account-switch a { color: var(--gold-bright); }
+    .account-page {
+      display: grid;
+      grid-template-columns: 1fr minmax(300px, 500px);
+      align-items: center;
+      gap: 30px;
+      max-width: 1160px;
+      min-height: 78vh;
+      margin: auto;
+      padding: 24px 30px 50px;
+    }
+    .account-art {
+      align-self: end;
+      margin-bottom: -50px;
+      mask-image: linear-gradient(#000 80%, #0000);
+    }
+    .account-art img {
+      display: block;
+      width: 100%;
+      max-height: 78vh;
+      object-fit: contain;
+      filter: drop-shadow(0 0 26px #000a);
+    }
+    .account-form {
+      padding: 32px 42px 26px;
+    }
+    .account-form h1 {
+      font-size: clamp(32px, 4vw, 46px);
+    }
+    .account-form .lead {
+      overflow-wrap: anywhere;
+    }
+    .account-switch {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px 22px;
+      margin: 6px 0 0;
+    }
+    .account-switch a {
+      color: var(--gold-bright);
+    }
     @media (max-width: 760px) {
-      .account-page { grid-template-columns: 1fr; gap: 0; padding: 10px 12px 40px; }
-      .account-art { height: 230px; margin: 0; overflow: hidden; }
-      .account-art img { max-height: none; width: 330px; margin: auto; }
-      .account-form { margin-top: -24px; padding: 26px 24px 20px; }
+      .account-page {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 10px 12px 40px;
+      }
+      .account-art {
+        height: 230px;
+        margin: 0;
+        overflow: hidden;
+      }
+      .account-art img {
+        max-height: none;
+        width: 330px;
+        margin: auto;
+      }
+      .account-form {
+        margin-top: -24px;
+        padding: 26px 24px 20px;
+      }
     }
   `,
 })
@@ -189,6 +248,12 @@ export class AccountPage {
   readonly error = signal("");
   readonly notice = signal("");
   readonly usage = signal<Usage | null>(null);
+  readonly siteKey = window.ARCANA_CONFIG?.turnstileSiteKey || "";
+  readonly captchaRequired = Boolean(
+    this.siteKey && ["register", "login", "forgot"].includes(this.mode),
+  );
+  readonly captchaToken = signal("");
+  @ViewChild(CaptchaComponent) private captcha?: CaptchaComponent;
   name = "";
   email = "";
   password = "";
@@ -233,12 +298,16 @@ export class AccountPage {
     }
   }
   async submit() {
+    if (this.busy() || (this.captchaRequired && !this.captchaToken())) return;
+    const challenge = this.captchaRequired
+      ? { captcha_token: this.captchaToken() }
+      : {};
     await this.perform(async () => {
       if (this.mode === "forgot") {
         await this.api.request(
           "/auth/forgot-password",
           "POST",
-          { email: this.email },
+          { email: this.email, ...challenge },
           undefined,
           false,
         );
@@ -261,6 +330,7 @@ export class AccountPage {
           this.mode === "login" ? "login" : "register",
           {
             email: this.email,
+            ...challenge,
             password: this.password,
             ...(this.mode === "register" ? { name: this.name.trim() } : {}),
           },
@@ -274,6 +344,7 @@ export class AccountPage {
         );
       }
     });
+    this.captcha?.reset();
   }
   async saveProfile() {
     await this.perform(async () => {
