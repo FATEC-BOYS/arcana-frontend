@@ -20,13 +20,15 @@
   </div>
 </div>
 
-<div class="standing"><img src="images/ritual/host-standing.webp" alt="" /></div>
+@for (full of [host().standing]; track full) {
+  <div class="standing"><img [src]="full" alt="" /></div>
+}
 <div class="near">
-  <div #host class="host">
+  <div #figure class="host">
     @for (m of moods; track m) {
-      <img class="pose" [class.on]="m === mood()" [src]="'images/ritual/host-' + m + '.webp'" alt="" />
+      <img class="pose" [class.on]="m === mood()" [src]="host().poses[m]" alt="" />
     }
-    <img class="blink" [class.on]="mood() === 'smile'" src="images/ritual/host-blink.webp" alt="" />
+    <img class="blink" [class.on]="mood() === 'smile'" [src]="host().blink" alt="" />
   </div>
 </div>
 

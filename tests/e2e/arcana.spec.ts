@@ -394,7 +394,9 @@ test("plays the ritual scene with the drawn card and its interpretation", async 
   await session(page);
   await mock(page);
   await page.goto("/ritual");
+  await page.getByRole("button", { name: "A Anfitriã" }).click();
   await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  await expect(page.getByRole("heading", { name: "A Anfitriã" })).toBeVisible();
   const skip = page.getByRole("button", { name: "Pular" });
   await skip.click();
   await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();

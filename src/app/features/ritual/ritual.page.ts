@@ -3,6 +3,7 @@ import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Draw, Reading } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
+import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
 import { RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
 import * as script from "./ritual.script";
@@ -50,6 +51,9 @@ export class RitualPage implements OnInit {
   private key = "";
   private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  private readonly hostService = inject(HostService);
+  readonly host = this.hostService.host;
+  readonly hosts = HOSTS;
   readonly signedIn = this.api.signedIn;
   readonly mode = signal<"title" | "scene">("title");
   readonly line = signal<Line | null>(null);
@@ -64,7 +68,7 @@ export class RitualPage implements OnInit {
   readonly reading = signal<Reading | null>(null);
   readonly revealed = signal(0);
   readonly typed = computed(() => this.line()?.text.slice(0, this.shown()) ?? "");
-  readonly mood = signal<script.Mood>("smile");
+  readonly mood = signal<Mood>("smile");
   readonly shot = signal<Shot>("title");
   readonly focus = signal(0);
   readonly cards = signal<string[]>([]);
@@ -88,6 +92,9 @@ export class RitualPage implements OnInit {
     }
   }
 
+  choose(host: Host) {
+    this.hostService.choose(host);
+  }
   begin() {
     this.enter();
     this.clearCards();
@@ -124,7 +131,7 @@ export class RitualPage implements OnInit {
   }
 
   /** Queues spoken lines; choices appear with the last one, otherwise `after` runs on the next tap. */
-  private say(texts: string[], choices: Choice[] = [], after: () => void = () => {}, who = script.HOST_NAME) {
+  private say(texts: string[], choices: Choice[] = [], after: () => void = () => {}, who = this.host().name) {
     this.queue = texts.flatMap(pages).map((text) => ({ who, text }));
     this.pending.set(choices);
     this.after = after;
@@ -315,7 +322,7 @@ export class RitualPage implements OnInit {
       this.mood.set("smile");
       this.say([reading.result.summary, ...reading.result.reflections, script.FAREWELL], this.endings());
     } else {
-      this.mood.set("surprised");
+      this.mood.set("serious");
       this.say([reading.error_code === "llm_not_configured" ? script.NO_READER : script.FAILED], this.endings());
     }
   }

@@ -9,6 +9,7 @@ import {
 } from "../../core/api/arcana.service";
 import { Journal, Reading } from "../../core/api/models";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
+import { HostService } from "../../shared/host/host.service";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 interface Clipping {
   image: string;
@@ -24,6 +25,7 @@ interface Clipping {
 })
 export class DiaryPage implements DraftAware {
   private readonly api = inject(ArcanaService);
+  readonly host = inject(HostService).host;
   readonly readings = signal<Reading[]>([]);
   readonly selectedIndex = signal(0);
   readonly favorites = signal(false);

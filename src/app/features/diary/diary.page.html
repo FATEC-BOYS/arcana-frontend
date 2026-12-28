@@ -38,7 +38,7 @@
         <img class="rose" src="images/ui/rose.webp" alt="" />
       </article>
       <article class="sheet notes">
-        <figure class="photo big"><img src="images/ritual/host-portrait.webp" alt="" /><figcaption>à sua espera</figcaption></figure>
+        <figure class="photo big"><img [src]="host().portrait" alt="" /><figcaption>à sua espera</figcaption></figure>
         <p class="scrawl">Uma pergunta pode ser a primeira linha de uma nova história.</p>
         <a class="kit-button" routerLink="/app/leitura"><span>Fazer minha primeira leitura</span></a>
       </article>
@@ -83,7 +83,7 @@
       </article>
 
       <article class="sheet notes">
-        <figure class="photo" aria-hidden="true"><img src="images/ritual/host-portrait.webp" alt="" /></figure>
+        <figure class="photo" aria-hidden="true"><img [src]="host().portrait" alt="" /></figure>
         <h2 class="scrawl">O que ficou?</h2>
         @if (noteLoading()) {
           <p role="status">Abrindo anotação…</p>

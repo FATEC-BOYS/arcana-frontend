@@ -3,6 +3,7 @@
     [shot]="shot()"
     [focus]="focus()"
     [mood]="mood()"
+    [host]="host()"
     [cards]="cards()"
     [flipped]="revealed()"
     [calling]="calling()"
@@ -14,6 +15,13 @@
     <main class="title">
       <h1>Arcana</h1>
       <p>Eu estava esperando por você.</p>
+      <div class="who" role="group" aria-label="Quem recebe você">
+        @for (h of hosts; track h.id) {
+          <button type="button" [class.on]="h.id === host().id" [attr.aria-pressed]="h.id === host().id" (click)="choose(h)">
+            <img [src]="h.portrait" alt="" /><span>{{ h.name }}</span>
+          </button>
+        }
+      </div>
       <nav aria-label="Menu do ritual">
         <button type="button" class="choice main" (click)="begin()"><span>Sentar à mesa</span></button>
         <a class="choice" [routerLink]="signedIn() ? '/app/diario' : '/entrar'"><span>{{ signedIn() ? "Abrir meu diário" : "Já tenho um diário" }}</span></a>

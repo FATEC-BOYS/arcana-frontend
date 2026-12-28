@@ -1,3 +1,5 @@
+import type { Mood } from "../../shared/host/host.service";
+
 /** Spoken lines and choices. Cards, positions and interpretations always come from the API. */
 export interface Theme {
   label: string;
@@ -5,9 +7,6 @@ export interface Theme {
   mood: Mood;
   questions: string[];
 }
-/** Each expression is an illustration in public/images/ritual/host-<mood>.webp. */
-export type Mood = "smile" | "surprised" | "thoughtful";
-export const HOST_NAME = "O Anfitrião";
 export const GREETING = [
   "Você veio. Confesso que deixei o chá esfriar duas vezes, só para ter o que fazer enquanto esperava.",
   "Sente-se perto de mim. Aqui ninguém recebe resposta pronta, mas as cartas adoram uma boa conversa. E eu também.",
