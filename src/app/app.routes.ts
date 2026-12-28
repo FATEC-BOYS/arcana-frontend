@@ -50,6 +50,12 @@ export const routes: Routes = [
       { path: "**", redirectTo: "diario" },
     ],
   },
+  {
+    path: "ritual",
+    title: "O ritual | Arcana",
+    loadComponent: () =>
+      import("./features/ritual/ritual.page").then((m) => m.RitualPage),
+  },
   // Preserve previously shared URLs; the destination applies the authentication guard.
   { path: "leitura", redirectTo: "app/leitura" },
   { path: "mapa", redirectTo: "app/mapa" },

@@ -1,4 +1,15 @@
 @import "./styles/tokens.css";
+@import "@fontsource/caveat/latin-500.css";
+@import "@fontsource/caveat/latin-600.css";
+@import "@fontsource/old-standard-tt/latin-400.css";
+@import "@fontsource/old-standard-tt/latin-400-italic.css";
+@import "@fontsource/old-standard-tt/latin-700.css";
+@import "@fontsource/playfair-display/latin-900.css";
+@import "@fontsource/unifrakturmaguntia/latin-400.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/cinzel-decorative/latin-700.css";
+@import "@fontsource/cormorant-garamond/latin-500.css";
+@import "@fontsource/cormorant-garamond/latin-600.css";
 
 * {
   box-sizing: border-box;
@@ -950,37 +961,6 @@ blockquote p {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-}
-.book-page form {
-  position: relative;
-  z-index: 1;
-}
-.book-page label {
-  color: #623944;
-}
-.book-page textarea {
-  background: #ffffff22;
-  color: #4b2730;
-  border-color: #95613b88;
-  font-size: 16px;
-}
-.book-page .check {
-  color: #623944;
-  font-size: 14px;
-}
-.book-page .excerpt {
-  display: -webkit-box;
-  -webkit-line-clamp: 6;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.book-page .ink-button {
-  position: relative;
-  text-align: center;
-  text-decoration: none;
-}
-.book-page:before {
-  pointer-events: none;
 }
 .field-row {
   display: grid;
