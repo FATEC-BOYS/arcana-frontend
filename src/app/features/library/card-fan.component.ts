@@ -35,6 +35,13 @@ const DRAG = 6, GLIDE_MS = 160;
         </li>
       }
     </ol>
+    @for (side of sides(); track side.way) {
+      @if (side.more) {
+        <button type="button" class="plate more" [class.right]="side.way > 0" [attr.aria-label]="side.label" (pointerdown)="$event.stopPropagation()" (click)="slide(side.way)">
+          <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M9 0H-8M-2-7-9 0-2 7" /></svg><span>Mais {{ side.more }} {{ side.more > 1 ? "cartas" : "carta" }}</span>
+        </button>
+      }
+    }
   `,
   styles: `
     :host { --tall: calc(var(--fan) * 1.875); --raise: calc(var(--tall) * .13); position: relative; display: block; height: calc(var(--tall) * .74 + var(--raise)); perspective-origin: 50% 0; touch-action: pan-y; cursor: grab; user-select: none; }
@@ -45,12 +52,17 @@ const DRAG = 6, GLIDE_MS = 160;
     .away { visibility: hidden; }
     @keyframes deal { from { translate: 0 60%; } }
     li { transform-origin: 50% 0; }
-    button { display: block; width: 100%; padding: 0; border: 0; border-radius: 9px; background: none; cursor: inherit; }
+    li button { display: block; width: 100%; padding: 0; border: 0; border-radius: 9px; background: none; cursor: inherit; }
     arcana-card-face { filter: saturate(.7) brightness(.8) drop-shadow(-3px 3px 3px #0009); transition: translate .22s ease-out, filter .22s; pointer-events: none; }
     [aria-checked="true"] arcana-card-face { translate: 0 calc(var(--raise) * -.92); filter: saturate(.78) brightness(1.2) drop-shadow(0 0 5px #e6c88a88) drop-shadow(-3px 5px 4px #000b); }
-    @media (hover: hover) { :host(:not(.dragging)) button:hover:not([aria-checked="true"]) arcana-card-face { translate: 0 calc(var(--raise) * -.55); filter: saturate(.74) brightness(1); } }
-    button:focus-visible { outline: none; }
-    button:focus-visible arcana-card-face { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 9px; }
+    @media (hover: hover) { :host(:not(.dragging)) li button:hover:not([aria-checked="true"]) arcana-card-face { translate: 0 calc(var(--raise) * -.55); filter: saturate(.74) brightness(1); } }
+    li button:focus-visible { outline: none; }
+    li button:focus-visible arcana-card-face { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 9px; }
+    /* What is beyond each end of the fan, in sight and within reach of a touch. */
+    .more { position: absolute; z-index: 2; bottom: 14px; left: 18px; display: flex; align-items: center; gap: 9px; }
+    .more svg { width: 15px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.4; }
+    .right { left: auto; right: 18px; flex-direction: row-reverse; }
+    .right svg { rotate: 180deg; }
     @media (prefers-reduced-motion: reduce) { li { transition: none; animation: none; } arcana-card-face { transition: none; } }
   `,
   host: {
@@ -94,6 +106,16 @@ export class CardFanComponent {
     return at >= 0 && !this.places()[at].away ? at : Math.round(this.middle());
   });
 
+  /** How many cards are beyond each end, and how the button that brings them is called. */
+  readonly sides = computed(() => {
+    const edge = this.arc().seen / 2, middle = this.middle(), last = this.cards().length - 1;
+    const side = (way: number, room: number) => {
+      const more = Math.max(Math.ceil(room - edge - 0.01), 0);
+      return { way, more, label: `Ver mais ${more} ${more > 1 ? "cartas" : "carta"} à ${way > 0 ? "direita" : "esquerda"}` };
+    };
+    return [side(-1, middle), side(1, last - middle)];
+  });
+
   constructor() {
     const watch = new ResizeObserver(() => this.measure());
     watch.observe(this.host);
@@ -124,6 +146,10 @@ export class CardFanComponent {
   private show(i: number) {
     const room = Math.max(this.arc().seen / 2 - 0.5, 0), middle = this.middle();
     if (Math.abs(i - middle) > room) this.wanted.set(this.within(i - Math.sign(i - middle) * room));
+  }
+  /** Brings the cards beyond one end, and leaves one of those in sight as a guide. */
+  slide(way: number) {
+    this.wanted.set(this.within(this.middle() + way * Math.max(this.arc().seen - 1, 1)));
   }
   /** Where a card lies on the screen, raised as the chosen one is. Without the card, the middle of the fan. */
   slot(id: string): Slot {
