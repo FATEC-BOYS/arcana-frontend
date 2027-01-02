@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { firmament, phaseName } from "../../src/app/shared/sky/firmament";
 import { instants } from "../../src/app/shared/sky/instant";
+import { readFile } from "node:fs/promises";
 
 const height = (up: number) => (Math.asin(up) * 180) / Math.PI;
 const SAO_PAULO = { latitude: -23.55, longitude: -46.63, zone: "America/Sao_Paulo" };
@@ -32,7 +33,7 @@ test("puts the sky where astronomy says it was", () => {
 });
 test("a visitor makes the frame of a night without sending anything", async ({ page }) => {
   const sent: string[] = [];
-  page.on("request", (r) => void (r.url().includes("/api/v1/") && sent.push(r.url())));
+  page.on("request", (r) => void (r.url().includes("/api/v1/") && !r.url().endsWith("/orders/offer") && sent.push(r.url())));
   await page.goto("/ceu");
   const frame = page.getByRole("button", { name: "Ver o quadro de perto" }), canvas = frame.locator("canvas");
   await expect(frame).toHaveClass(/ready/);
@@ -61,5 +62,63 @@ test("a visitor makes the frame of a night without sending anything", async ({ p
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Fechar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The picture for the phone is made here too.
+  const [picture] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Guardar imagem" }).click()]);
+  expect(picture.suggestedFilename()).toBe("arcana-ceu-2018-11-04.jpg");
+  // Without an open sale nobody is invited to buy.
+  await expect(page.getByRole("button", { name: "Quero o arquivo" })).toHaveCount(0);
   expect(sent).toEqual([]);
+});
+test("sells the file by Pix and hands it over only after the release", async ({ page }) => {
+  const recipe = {
+    model: "line", palette: "night", date: "2019-07-13", time: "20:30", second: false,
+    place: { label: "São Paulo, SP", latitude: -23.5475, longitude: -46.63611, timezone: "America/Sao_Paulo" },
+    title: "O céu do nosso sim", names: "",
+  };
+  let status = "waiting";
+  const calls: { path: string; body: unknown }[] = [];
+  const order = () => ({ id: "order", number: 7, price_cents: 1490, hours: 24, email: "a@example.com", recipe, status, pix: status === "waiting" ? { code: "00020126PIX", receiver: "Estúdio" } : null });
+  await page.route("**/api/v1/orders**", (route) => route.fulfill({ status: 201, json: { ...order(), key: "buyer" } }));
+  await page.route("**/api/v1/orders/*", (route) => {
+    const path = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    calls.push({ path, body: route.request().postDataJSON() });
+    if (path === "offer") return route.fulfill({ json: { available: true, price_cents: 1490, hours: 24 } });
+    if (path === "paid") status = "checking";
+    if (path === "release") status = "released";
+    return route.fulfill({ json: path === "review" || path === "release" ? { number: 7, price_cents: 1490, email: "a@example.com", title: recipe.title, status, pix_id: "ARCANA7", created_at: 1799020800 } : order() });
+  });
+  await page.goto("/ceu");
+  await expect(page.getByRole("button", { name: "Quero o arquivo" })).toBeDisabled();
+  await page.getByRole("radio", { name: "Linha" }).check();
+  await page.getByRole("radio", { name: "Casamento" }).check();
+  await page.getByLabel("Data").fill(recipe.date);
+  await page.getByLabel("Hora", { exact: true }).fill(recipe.time);
+  await page.getByRole("combobox", { name: "Cidade" }).fill("sao paulo");
+  await page.getByRole("option", { name: "São Paulo, SP", exact: true }).click();
+  await page.getByRole("button", { name: "Quero o arquivo" }).click();
+  await page.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
+  const [created] = await Promise.all([page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/orders")), page.getByRole("button", { name: "Ir para o Pix" }).click()]);
+  const sent = created.postDataJSON();
+  expect(sent).toMatchObject({ email: "a@example.com", recipe: { ...recipe, place: { label: recipe.place.label, timezone: recipe.place.timezone } } });
+  // The server refuses any field that it does not know.
+  expect(Object.keys(sent.recipe).sort()).toEqual(Object.keys(recipe).sort());
+  expect(Object.keys(sent.recipe.place).sort()).toEqual(Object.keys(recipe.place).sort());
+  await expect(page).toHaveURL("/ceu/pedido#order.buyer");
+  await expect(page.getByRole("heading", { name: "Pague com Pix" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code do Pix" })).toBeVisible();
+  await expect(page.getByLabel("Pix copia e cola")).toHaveValue("00020126PIX");
+  await expect(page.getByText(/R\$\s14,90/)).toBeVisible();
+  await page.getByRole("button", { name: "Já paguei" }).click();
+  await expect(page.getByRole("heading", { name: "Pix em análise" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar o arquivo" })).toHaveCount(0);
+
+  await page.goto("/ceu/liberar#order.seller");
+  await page.getByRole("button", { name: "Liberar o arquivo" }).click();
+  await expect(page.getByRole("status")).toContainText("Arquivo liberado");
+  expect(calls.at(-1)).toEqual({ path: "release", body: { id: "order", key: "seller" } });
+
+  await page.goto("/ceu/pedido#order.buyer");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar o arquivo" }).click()]);
+  const bytes = await readFile(await file.path()), size = bytes.indexOf(Buffer.from([0xff, 0xc0]));
+  expect([bytes.readUInt16BE(size + 7), bytes.readUInt16BE(size + 5), bytes.readUInt16BE(14)]).toEqual([3543, 4724, 300]);
 });

@@ -1,0 +1,61 @@
+<section class="desk">
+  <div class="booklet">
+    <div class="leaf letter who">
+      <header><h1>Seu <em>passaporte</em></h1><span aria-hidden="true">Arcana</span></header>
+      <div class="identity">
+        <div class="photo">
+          <img [src]="face()" alt="" />
+          @if (nights(); as n) { <span class="seal"><arcana-nameless-figure [path]="n.found" [total]="n.total" /></span> }
+        </div>
+        <form #form="ngForm" (ngSubmit)="save()">
+          <label for="profile-name">Como podemos chamar você?</label>
+          <input id="profile-name" name="profileName" [(ngModel)]="name" required maxlength="80" autocomplete="name" />
+          @if (name.trim() && name.trim() !== api.user()?.name) {
+            <button class="text-link" [disabled]="busy() || form.invalid">Salvar nome</button>
+          }
+          <p class="field"><span>E-mail</span>{{ api.user()?.email }}</p>
+          @if (reading(); as r) {
+            <p class="field"><span>Leituras de hoje</span>{{ r.used }} de {{ r.limit }}, renova às {{ renews() }}</p>
+          }
+          <p class="signature" aria-hidden="true">{{ api.user()?.name }}</p>
+        </form>
+      </div>
+      @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+      @if (notice()) { <p class="feedback" role="status">{{ notice() }}</p> }
+      <p class="foot" aria-hidden="true">@for (line of foot(); track $index) { <span>{{ line }}</span> }</p>
+    </div>
+    <div class="leaf letter stamps">
+      <header>
+        <h2>Encontros</h2>
+        @if (nights(); as n) { <p><b>{{ n.found.length }}</b> de {{ n.total }} arcanos</p> }
+      </header>
+      <ol>
+        @for (p of places(); track p.roman) {
+          <li [class.found]="p.art" [style.rotate.deg]="p.art ? p.lean : 0">
+            @if (p.art) {
+              <img [src]="p.art" alt="" loading="lazy" /><span class="number" aria-hidden="true">{{ p.roman }}</span><span class="name">{{ p.name }}, </span><span class="date">{{ p.night }}</span>
+            } @else {
+              <span aria-hidden="true">{{ p.roman }}</span>
+            }
+          </li>
+        }
+      </ol>
+      @if (nights(); as n) {
+        @if (!n.tonight && n.found.length < n.total) { <a class="text-link" routerLink="/">Virar a carta desta noite</a> }
+      }
+    </div>
+  </div>
+  <div class="counter">
+    <a class="button" routerLink="/app/diario">Abrir meu diário</a>
+    <button type="button" class="plate" (click)="logout()" [disabled]="busy()">Sair de todos os dispositivos</button>
+    <details>
+      <summary class="text-link">Excluir minha conta</summary>
+      <div class="letter farewell">
+        <p>Isso remove permanentemente suas leituras, mapas e anotações. Digite seu e-mail para confirmar.</p>
+        <label for="delete-email">Seu e-mail</label>
+        <input id="delete-email" type="email" autocomplete="off" [(ngModel)]="confirmation" />
+        <button type="button" class="button secondary" [disabled]="busy() || confirmation !== api.user()?.email" (click)="remove()">Excluir definitivamente</button>
+      </div>
+    </details>
+  </div>
+</section>

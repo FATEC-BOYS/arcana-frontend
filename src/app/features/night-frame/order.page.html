@@ -1,0 +1,58 @@
+<section class="counter" [class.alone]="!order()">
+  @if (order(); as o) {
+    <div class="wall"><div class="frame"><canvas #canvas width="3" height="4" aria-hidden="true"></canvas></div></div>
+    <arcana-ticket class="pass" kind="Seu pedido" [tone]="o.status === 'released' ? 'blue' : 'rust'" stamp="images/diary/letter-stamped.webp">
+      <p class="number">Pedido {{ o.number }}</p>
+      <h1>
+        @switch (o.status) {
+          @case ("waiting") { Pague com <em>Pix</em> }
+          @case ("checking") { Pix em <em>análise</em> }
+          @default { Seu céu <em>chegou</em> }
+        }
+      </h1>
+      <ol class="steps">
+        @for (s of steps; track s[0]; let i = $index) {
+          <li [class.done]="i < step()" [attr.aria-current]="i === step() ? 'step' : null">{{ s[1] }}</li>
+        }
+      </ol>
+      @if (o.status === "waiting" && o.pix) {
+        <div class="pay">
+          @if (code(); as c) { <svg class="code" [attr.viewBox]="c.box" role="img" aria-label="QR code do Pix" shape-rendering="crispEdges"><path [attr.d]="c.d" /></svg> }
+          <dl>
+            <div><dt>Valor</dt><dd class="price">{{ price(o.price_cents) }}</dd></div>
+            <div><dt>Quem recebe</dt><dd>{{ o.pix.receiver }}</dd></div>
+            <div><dt>Arquivo</dt><dd>{{ print.label }}, em alta</dd></div>
+          </dl>
+        </div>
+        <label for="pix-code">Pix copia e cola</label>
+        <div class="paste">
+          <input #field id="pix-code" readonly [value]="o.pix.code" (focus)="field.select()" />
+          <button type="button" class="plate" (click)="copy(field)">{{ copied() ? "Copiado" : "Copiar" }}</button>
+        </div>
+        <p class="small">Confira o nome de quem recebe antes de pagar. Depois volte aqui e avise.</p>
+        <button type="button" class="button" [disabled]="busy()" (click)="paid()">{{ busy() ? "Aguarde…" : "Já paguei" }}</button>
+      } @else if (o.status === "waiting") {
+        <p class="lead">A venda está fechada agora. Não faça o Pix; seu pedido continua guardado neste endereço.</p>
+      } @else if (o.status === "checking") {
+        <p class="lead">Recebemos seu aviso. Assim que o pagamento for conferido, em até {{ o.hours }} horas, o link do arquivo vai para <strong>{{ o.email }}</strong>.</p>
+        <p class="small">Pode fechar esta página. Se preferir, guarde o endereço dela: o arquivo também aparece aqui.</p>
+      } @else if (o.status === "released") {
+        <p class="lead">O arquivo tem {{ print.label }} em {{ print.dpi }} pontos por polegada. Leve a uma gráfica ou imprima em casa.</p>
+        <button type="button" class="button" [disabled]="busy()" (click)="download()">{{ busy() ? "Desenhando…" : "Baixar o arquivo" }}</button>
+        <p class="small">Este link continua valendo se você precisar baixar de novo.</p>
+      }
+      <p class="small">Algo saiu errado ou mudou de ideia? Responda ao e-mail do pedido em até 7 dias e devolvemos o valor.</p>
+      @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+    </arcana-ticket>
+  } @else if (lost()) {
+    <arcana-ticket class="pass" kind="Sem destino" tone="blue" stamp="images/diary/butterfly-side.webp">
+      <h1>Pedido não <em>encontrado</em></h1>
+      <p class="lead">Abra o link completo que mandamos por e-mail.</p>
+      <a class="button" routerLink="/ceu">Voltar ao quadro</a>
+    </arcana-ticket>
+  } @else if (error()) {
+    <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p>
+  } @else {
+    <p class="lead" role="status">Procurando seu pedido…</p>
+  }
+</section>

@@ -287,6 +287,26 @@ test("keeps the destination between the doors and writes the name on the ticket"
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/app/conta");
 });
+test("the passport shows the arcana found and keeps a new name", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  await nameless(page, [night(0), night(1)]);
+  await page.goto("/app/conta");
+  await expect(page.locator(".stamps li")).toHaveCount(majors.length);
+  await expect(page.locator(".stamps li.found")).toHaveCount(2);
+  const name = page.getByLabel("Como podemos chamar você?");
+  await expect(name).toHaveValue(user.name);
+  await expect(page.getByRole("button", { name: "Salvar nome" })).toHaveCount(0);
+  await name.fill("Outro nome");
+  const [saved] = await Promise.all([page.waitForRequest((r) => r.method() === "PATCH"), page.getByRole("button", { name: "Salvar nome" }).click()]);
+  expect(saved.postDataJSON()).toEqual({ name: "Outro nome" });
+  await expect(page.getByRole("status")).toContainText("Nome atualizado");
+  await page.getByText("Excluir minha conta").click();
+  const remove = page.getByRole("button", { name: "Excluir definitivamente" });
+  await expect(remove).toBeDisabled();
+  await page.getByLabel("Seu e-mail").fill(user.email);
+  await expect(remove).toBeEnabled();
+});
 test("account pages do not link to themselves", async ({ page }) => {
   await mock(page);
   const switches = page.locator(".account-switch");
@@ -416,7 +436,7 @@ test("public navigation hides private destinations and private layout has its ow
   await page.goto("/entrar");
   await expect(page).toHaveURL("/app/diario");
   await page.goto("/app/conta");
-  await expect(page.getByRole("heading", { name: "Seu espaço" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
 });
 
 test("warns before abandoning private diary changes", async ({ page }) => {
@@ -484,7 +504,7 @@ test("ignores a stale unauthorized response after a newer login", async ({
   await started;
   await openMenu(page);
   await page.getByRole("link", { name: "Minha conta" }).click();
-  await expect(page.getByRole("heading", { name: "Seu espaço" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
   await page.getByRole("button", { name: "Sair de todos os dispositivos" }).click();
   await expect(page).toHaveURL("/");
   await openMenu(page);

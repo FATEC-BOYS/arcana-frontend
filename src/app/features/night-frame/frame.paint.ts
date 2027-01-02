@@ -854,3 +854,32 @@ export function paint(canvas: HTMLCanvasElement, width: number, model: Model, sk
   canvas.height = c.canvas.height;
   canvas.getContext("2d")!.drawImage(c.canvas, 0, 0);
 }
+/** The picture for the phone: the frame hung on the wall of the salon, signed by the site. */
+export function paintStory(canvas: HTMLCanvasElement, art: HTMLCanvasElement, address: string) {
+  const w = (canvas.width = 1080), h = (canvas.height = 1920), c = canvas.getContext("2d")!;
+  c.fillStyle = "#1a070c";
+  c.fillRect(0, 0, w, h);
+  const light = c.createRadialGradient(w / 2, 560, 0, w / 2, 760, 1150);
+  light.addColorStop(0, "#a3541f");
+  light.addColorStop(.45, "#4a1620");
+  light.addColorStop(1, "#12040800");
+  c.fillStyle = light;
+  c.fillRect(0, 0, w, h);
+  const width = 860, height = (width * SHEET.h) / SHEET.w, x = (w - width) / 2, y = 250, edge = 20;
+  const gold = c.createLinearGradient(x, y, x + width, y + height);
+  ["#fff0c0", "#a8702c", "#f0cf86", "#74480f", "#dcae5c", "#6b410e", "#ffe7ae", "#8a5818"].forEach((color, i, all) => gold.addColorStop(i / (all.length - 1), color));
+  c.save();
+  c.shadowColor = "#000d";
+  c.shadowBlur = 70;
+  c.shadowOffsetY = 38;
+  c.fillStyle = gold;
+  c.fillRect(x - edge, y - edge, width + edge * 2, height + edge * 2);
+  c.restore();
+  c.drawImage(art, x, y, width, height);
+  c.textAlign = "center";
+  c.fillStyle = "#ffe6b0";
+  c.font = `700 62px ${TITLE}`;
+  c.fillText("Arcana", w / 2, y + height + 190);
+  c.font = `600 34px ${TEXT}`;
+  c.fillText(address, w / 2, y + height + 244);
+}

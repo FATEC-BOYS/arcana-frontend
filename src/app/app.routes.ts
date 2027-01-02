@@ -50,7 +50,7 @@ export const routes: Routes = [
             (m) => m.AstrologyPage,
           ),
       },
-      { path: "conta", title: "Minha conta | Arcana", data: { mode: "profile" }, loadComponent: account },
+      { path: "conta", title: "Minha conta | Arcana", loadComponent: () => import("./features/account/passport.page").then((m) => m.PassportPage) },
       { path: "**", redirectTo: "diario" },
     ],
   },
@@ -96,6 +96,18 @@ export const routes: Routes = [
         title: "Quadro do céu | Arcana",
         loadComponent: () =>
           import("./features/night-frame/night-frame.page").then((m) => m.NightFramePage),
+      },
+      {
+        path: "ceu/pedido",
+        title: "Seu pedido | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/order.page").then((m) => m.OrderPage),
+      },
+      {
+        path: "ceu/liberar",
+        title: "Liberar pedido | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/release.page").then((m) => m.ReleasePage),
       },
       {
         path: "cadastro",
