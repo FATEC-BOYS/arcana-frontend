@@ -229,6 +229,46 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
     "Quero guardar esta reflexão.",
   );
 });
+test("confirms reading deletion in a dialog outside the scrollable paper", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  let deletes = 0;
+  await page.route("**/api/v1/readings/reading-1", async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    deletes++;
+    if (deletes === 1) return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/app/mesa/reading-1");
+  await page.getByRole("button", { name: "Abrir a carta" }).click();
+  await page.getByRole("button", { name: "Notas" }).click();
+  const note = page.getByLabel("Suas anotações privadas");
+  await expect(note).toBeEnabled();
+  const trigger = page.getByRole("button", { name: "Excluir esta leitura" });
+  const paper = page.locator("section.page");
+  const height = await paper.evaluate((element) => element.scrollHeight);
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Excluir esta leitura" });
+  await expect(dialog).toBeInViewport();
+  expect(await paper.evaluate((element) => element.scrollHeight)).toBe(height);
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(deletes).toBe(0);
+  await note.fill("Rascunho para exclusão.");
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(note).toHaveValue("Rascunho para exclusão.");
+  expect(deletes).toBe(0);
+  await trigger.click();
+  await dialog.getByRole("button", { name: "Sim, excluir leitura" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Sim, excluir leitura" }).click();
+  await expect(page).toHaveURL(/app\/diario$/);
+  expect(deletes).toBe(2);
+});
 test("refreshes concurrent expired requests only once", async ({ page }) => {
   await session(page);
   await mock(page);

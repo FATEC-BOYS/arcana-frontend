@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
+import { Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, untracked, viewChild } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -45,6 +45,7 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   readonly actionError = signal("");
   readonly notice = signal("");
   readonly confirmDelete = signal(false);
+  private readonly deleteDialog = viewChild<ElementRef<HTMLDialogElement>>("deleteDialog");
   note = "";
   favorite = false;
   question = "";
@@ -118,6 +119,8 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
       this.scene?.look(at);
     });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.deleteDialog()?.nativeElement.close();
+      this.confirmDelete.set(false);
       this.id = params.get("id") || "";
       this.generation++;
       clearTimeout(this.timer);
@@ -177,7 +180,22 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   }
   turnTo(side: Side) {
     this.side.set(side);
+    this.closeDelete();
+  }
+  openDelete() {
+    const dialog = this.deleteDialog()?.nativeElement;
+    if (!dialog || dialog.open || this.busy()) return;
+    this.actionError.set("");
+    this.confirmDelete.set(true);
+    dialog.showModal();
+  }
+  closeDelete() {
+    if (this.busy()) return;
+    this.deleteDialog()?.nativeElement.close();
     this.confirmDelete.set(false);
+  }
+  cancelDelete(event: Event) {
+    if (this.busy()) event.preventDefault();
   }
   awaitingMessage() {
     return this.messages().some(
@@ -291,8 +309,14 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     });
   }
   async remove() {
+    if (!this.confirmDelete()) return;
     await this.attempt(async () => {
       await this.api.request("/readings/" + this.id, "DELETE");
+      // Confirming deletion also explicitly discards the notes for this reading.
+      this.savedNote = this.note;
+      this.savedFavorite = this.favorite;
+      this.deleteDialog()?.nativeElement.close();
+      this.confirmDelete.set(false);
       await this.router.navigate(["/app/diario"]);
     });
   }
