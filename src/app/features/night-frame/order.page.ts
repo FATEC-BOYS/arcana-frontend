@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-import qrcode from "qrcode-generator";
 import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
+import { qrPath } from "../../shared/ui/qr";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 import { Order, OrdersService, price, ticketOf } from "./orders.service";
 import { FileKind, FILES, handOver } from "./sky-press";
@@ -9,8 +9,6 @@ import { SkyPreviewComponent } from "./sky-preview.component";
 
 /** How often the page asks whether the payment was found. */
 const ASK_MS = 20_000;
-/** Dots around the code, as the readers ask for. */
-const QUIET = 4;
 const day = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
 /** An order of a frame: the Pix to pay, the wait, and the file. Whoever holds the link holds the order, until it expires; the account keeps it for good. */
@@ -42,17 +40,9 @@ export class OrderPage {
   private readonly door = this.kept ? this.orders.byAccount(this.kept) : this.orders.byLink(this.ticket);
   readonly steps = [["waiting", "Pagar"], ["checking", "Conferir"], ["released", "Receber"]] as const;
   readonly step = computed(() => this.steps.findIndex(([status]) => status === this.order()?.status));
-  /** The code as one path of squares, sharp in any size. */
   readonly code = computed(() => {
     const text = this.order()?.pix?.code;
-    if (!text) return null;
-    const qr = qrcode(0, "M");
-    qr.addData(text);
-    qr.make();
-    const n = qr.getModuleCount();
-    let d = "";
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    return { d, box: `${-QUIET} ${-QUIET} ${n + QUIET * 2} ${n + QUIET * 2}` };
+    return text ? qrPath(text) : null;
   });
 
   constructor() {

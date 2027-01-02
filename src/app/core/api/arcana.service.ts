@@ -17,6 +17,8 @@ export class ApiError extends Error {
             ? "Muita gente olhando para o céu agora. Tente de novo em instantes."
             : detail === "wrong_password"
             ? "Senha incorreta. Confira e tente novamente."
+            : detail === "wrong_code"
+            ? "Este código não confere ou já foi usado. Espere o próximo e tente de novo."
             : status === 0
             ? "Não foi possível conectar ao Arcana. Tente novamente em instantes."
             : status === 401

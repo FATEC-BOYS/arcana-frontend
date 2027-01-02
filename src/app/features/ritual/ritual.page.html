@@ -93,6 +93,8 @@
             <small class="hint" role="status">
               @if (noPlace()) { {{ noPlaceText }} } @else { Cidades: GeoNames, CC BY 4.0 }
             </small>
+          } @else if (kind === "question") {
+            <small class="hint" (click)="$event.stopPropagation()">Uma inteligência artificial pode ler sua pergunta. Em um momento difícil, o CVV ouve você: <a href="tel:188">188</a>, de graça, a qualquer hora.</small>
           }
         } @else if (waiting()) {
           <span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>
