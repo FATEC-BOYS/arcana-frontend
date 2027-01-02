@@ -1,5 +1,5 @@
 <div class="room" [class.open]="chart()">
-  <div class="sky"><arcana-sky-watch [data]="chart()?.data" [lit]="lit()" [side]="side()" (pick)="lit.set(lit() === $event ? '' : $event)" /></div>
+  <div class="sky"><arcana-sky-watch [data]="chart()?.data" [lit]="lit()" [focusVeil]="true" [side]="side()" (pick)="lit.set(lit() === $event ? '' : $event)" /></div>
   @if (!chart()) {
     <div class="papers" #papers>
       <section class="letter">

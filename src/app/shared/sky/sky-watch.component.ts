@@ -11,7 +11,7 @@ const degree = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   selector: "arcana-sky-watch",
   standalone: true,
   imports: [SkyWheelComponent],
-  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[class.focusing]": "!!lit()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()", "[style.--side.px]": "side()" },
+  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[class.focusing]": "focusVeil() && !!lit()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()", "[style.--side.px]": "side()" },
   template: `
     <img class="dome" src="images/ritual/observatory.webp" alt="" />
     <div class="orbits" aria-hidden="true"></div>
@@ -32,6 +32,8 @@ export class SkyWatchComponent {
   readonly data = input<ChartData>();
   /** Key of the planet being talked about. */
   readonly lit = input("");
+  /** Blur e fade no resto ao focar; só onde a pessoa clica, nunca na narração do ritual. */
+  readonly focusVeil = input(false);
   /** Height, in pixels, covered by something else at the bottom. */
   readonly foot = input(0);
   /** The same at the top. */
@@ -79,7 +81,7 @@ export class SkyWatchComponent {
       const data = this.data();
       if (data) this.scene()?.show(bodiesOf(data), startOf(data)).catch((e) => console.warn("The medals could not be drawn", e));
     });
-    effect(() => this.scene()?.tell(this.lit()));
+    effect(() => this.scene()?.tell(this.lit(), this.focusVeil()));
     effect(() => this.scene()?.label(this.tags().map(({ nativeElement: element }) => ({ key: element.dataset["key"]!, element }))));
     effect(() => {
       this.scene();
