@@ -60,11 +60,12 @@
                 <textarea
                   id="ritual-question"
                   rows="2"
-                  maxlength="2000"
+                  [maxLength]="questionMax"
                   placeholder="Escreva sua pergunta"
                   [value]="answer()"
                   (input)="type($any($event.target).value)"
                 ></textarea>
+                <arcana-text-count [used]="answer().length" />
                 <button type="submit" [disabled]="answer().trim().length < 5">Perguntar</button>
               }
               @case ("date") {

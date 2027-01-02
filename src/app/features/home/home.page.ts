@@ -294,7 +294,7 @@ export class HomePage extends TablePage<HomeScene> {
     arrive?.();
     const meaning = this.majors().find((x) => x.id === card.card_id)?.meaning;
     const opening = first ? script.REVEALED(card.name) : script.REVIEW(card.name);
-    const spoken = [opening, ...(meaning ? [`${meaning[0].toUpperCase()}${meaning.slice(1)}.`] : [])];
+    const spoken = [opening, ...(meaning ? [meaning] : [])];
     if (this.signedIn()) {
       this.say([...spoken, script.ASK_WORDS], first ? "surprised" : "smile");
       this.words.set(card.words);

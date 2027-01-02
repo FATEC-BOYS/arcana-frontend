@@ -1,4 +1,4 @@
-<main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="sealed()">
+<main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="covered()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   @if (!drawn() && book() !== "flat") {
@@ -183,10 +183,11 @@
               (ngModelChange)="messageKey = ''"
               required
               minlength="5"
-              maxlength="2000"
+              [maxlength]="questionMax"
               rows="3"
               [disabled]="busy() || awaitingMessage()"
             ></textarea>
+            <arcana-text-count [used]="question.length" />
             <button class="slip" [disabled]="busy() || awaitingMessage() || chatForm.invalid || question.trim().length < 5">
               {{ awaitingMessage() ? "Resposta em preparação…" : "Abrir a conversa" }}
             </button>

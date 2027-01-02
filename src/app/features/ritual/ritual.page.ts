@@ -12,6 +12,7 @@ import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
 import * as script from "./ritual.script";
 import * as sky from "./observatory.script";
+import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 
 interface Choice {
   label: string;
@@ -39,11 +40,12 @@ const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 
 
 @Component({
   standalone: true,
-  imports: [RouterLink, RitualStageComponent],
+  imports: [TextCountComponent, RouterLink, RitualStageComponent],
   templateUrl: "./ritual.page.html",
   styleUrl: "./ritual.page.css",
 })
 export class RitualPage implements OnInit {
+  readonly questionMax = QUESTION_MAX;
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly store = inject(RitualStore);
@@ -276,7 +278,7 @@ export class RitualPage implements OnInit {
         new Promise((done) => setTimeout(done, this.still ? 0 : SHUFFLE_MS)),
       ]);
       if (!current()) return;
-      this.meanings = new Map(cards.map((c) => [c.id, c.meaning]));
+      this.meanings = new Map(cards.map((c) => [c.id, c]));
       this.reading.set(reading);
       this.listen(reading.id, round);
       const dealt = await Promise.all(this.draws().map((d) => cardFront(d.card_id, d.name, d.reversed)));
@@ -507,7 +509,7 @@ export class RitualPage implements OnInit {
     }
   }
 
-  private meanings = new Map<string, string>();
+  private meanings = new Map<string, Card>();
   private draws(): Draw[] {
     return this.reading()?.facts.cards ?? [];
   }
@@ -522,7 +524,7 @@ export class RitualPage implements OnInit {
     this.revealed.set(index + 1);
     this.calling.set(-1);
     this.frame("card", index);
-    const meaning = this.meanings.get(card.card_id);
+    const meaning = this.meanings.get(card.card_id)?.[card.reversed ? "reversed" : "meaning"];
     this.say(
       [`${card.position}: ${card.name}${card.reversed ? ", invertida" : ""}.`, ...(meaning ? [meaning] : [])],
       [],

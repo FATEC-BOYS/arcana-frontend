@@ -15,6 +15,7 @@ export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) *
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 interface Tween { start: number; ms: number; step: (t: number) => void; done: () => void }
+interface TabRow { group: Group; spots: readonly Spot[]; names: readonly string[]; active: number; up: boolean }
 export type Paper = Mesh<PlaneGeometry, MeshStandardMaterial>;
 /** A thing left on the table: file or size, place and turn. */
 export type Sticker = [file: string, w: number, x: number, y: number, z: number, turn: number];
@@ -55,9 +56,7 @@ export abstract class TableScene {
   private sparks?: { points: Points<BufferGeometry, PointsMaterial>; speed: Float32Array; born: number };
   private ticketSpot!: Spot;
   private ticketState = { text: "", enabled: false, visible: true };
-  private readonly tabGroup = new Group();
-  private tabSpots: readonly Spot[] = [];
-  private tabs: { names: readonly string[]; active: number } = { names: [], active: 0 };
+  private readonly tabs = new Map<string, TabRow>();
   private raised = false;
   private lit = -1;
   private frameId = 0;
@@ -365,21 +364,28 @@ export abstract class TableScene {
   }
 
   /** Dividers that stick out of a paper: to its side or, on narrow screens, above it. */
-  protected layTabs(spots: readonly Spot[], parent: Object3D) {
-    this.tabSpots = spots;
-    parent.add(this.tabGroup);
-    this.paintTabs();
+  protected layTabs(spots: readonly Spot[], parent: Object3D, name = "side", up = this.kind !== "wide") {
+    const row = this.tabRow(name);
+    Object.assign(row, { spots, up });
+    parent.add(row.group);
+    this.paintTabs(row);
   }
-  private paintTabs() {
-    this.clear(this.tabGroup);
-    this.tabs.names.forEach((name, i) => {
-      const at = this.tabSpots[i], active = i === this.tabs.active, out = active ? 0.08 : 0, wide = this.kind === "wide";
-      if (at) this.tabGroup.add(this.put(this.sheet(papers.tab(this.paper, name, at, active), at.w, at.h, 0.01), { ...at, x: at.x + (wide ? out : 0), y: at.y + (wide ? 0 : out) }));
+  private tabRow(name: string) {
+    const row = this.tabs.get(name) ?? { group: new Group(), spots: [], names: [], active: 0, up: false };
+    this.tabs.set(name, row);
+    return row;
+  }
+  private paintTabs({ group, spots, names, active, up }: TabRow) {
+    this.clear(group);
+    names.forEach((name, i) => {
+      const at = spots[i], out = i === active ? 0.08 : 0;
+      if (at) group.add(this.put(this.sheet(papers.tab(this.paper, name, at, i === active), at.w, at.h, 0.01), { ...at, x: at.x + (up ? 0 : out), y: at.y + (up ? out : 0) }));
     });
   }
-  setTabs(names: readonly string[], active: number) {
-    this.tabs = { names, active };
-    this.paintTabs();
+  setTabs(names: readonly string[], active: number, row = "side") {
+    const tabs = this.tabRow(row);
+    Object.assign(tabs, { names, active });
+    this.paintTabs(tabs);
     this.wake();
   }
 
@@ -465,10 +471,21 @@ export abstract class TableScene {
     this.camera.updateMatrixWorld();
   }
 
+  /** Length on the table of one pixel of the screen. */
+  get pixel() {
+    return (Math.max(this.view.h, this.view.w / this.camera.aspect) * 1.02) / this.size.h;
+  }
+
   private awake = 0;
   /** Something on the table changed: draws it, and its shadow, for a moment. */
   protected wake() {
     this.awake = performance.now() + 700;
+  }
+  private seen: (() => void)[] = [];
+  /** Ends once what changed is on the screen, which can take a while on slow devices. */
+  protected painted() {
+    this.wake();
+    return new Promise<void>((done) => this.seen.push(done));
   }
   private slow = 0;
   /** Gives up some sharpness on devices that cannot keep up. */
@@ -506,6 +523,7 @@ export abstract class TableScene {
     this.idle(now / 1000, dt);
     this.renderer.render(this.scene, this.camera);
     this.project();
+    for (const done of this.seen.splice(0)) done();
   };
   private idle(s: number, dt: number) {
     const slow = this.still ? 0 : 1;
@@ -555,6 +573,7 @@ export abstract class TableScene {
     parent.add(o);
     const known = this.anchors.get(name);
     if (known) this.anchor(name, known.element);
+    return o;
   }
   /** Ties an element of the page to a paper, so its text stays selectable, readable aloud and sharp. */
   anchor(name: string, element: HTMLElement) {

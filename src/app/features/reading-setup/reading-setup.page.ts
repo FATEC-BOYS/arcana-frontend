@@ -3,9 +3,10 @@ import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Reading } from "../../core/api/models";
+import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [TextCountComponent, FormsModule, RouterLink],
   template: ` <section class="page narrow">
     <h1>O que pede<br /><em>sua atenção?</em></h1>
     <p class="lead">Dê espaço à pergunta que trouxe você até aqui.</p>
@@ -22,15 +23,13 @@ import { Reading } from "../../core/api/models";
           [(ngModel)]="question"
           required
           minlength="5"
-          maxlength="2000"
+          [maxlength]="questionMax"
           rows="4"
           placeholder="Sobre o que você gostaria de refletir?"
           (ngModelChange)="changed()"
         ></textarea>
-        <p class="muted small">
-          Entre 5 e 2.000 caracteres. Sua leitura será guardada no seu
-          histórico.
-        </p>
+        <arcana-text-count [used]="question.length" />
+        <p class="muted small">Sua leitura será guardada no seu histórico.</p>
         <label for="spread">Sua tiragem</label
         ><select
           id="spread"
@@ -70,6 +69,7 @@ import { Reading } from "../../core/api/models";
   </section>`,
 })
 export class ReadingSetupPage {
+  readonly questionMax = QUESTION_MAX;
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   question = "";

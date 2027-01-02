@@ -1,4 +1,4 @@
-.table { --hand-ink: #3b1a16; position: fixed; inset: 0; z-index: 10; min-height: 0; overflow: hidden; background: #0d0508; color: var(--hand-ink); font: 600 25px/1.3 var(--body); }
+.table { --hand-ink: #3b1a16; position: fixed; inset: 0; z-index: 10; min-height: 0; overflow: hidden; background: #0d0508; color: var(--hand-ink); font: 600 25px/1.3 var(--body); font-variant-numeric: lining-nums; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, #0000 52%, #0a030799 100%); }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 700 clamp(40px, 7vw, 76px)/1 var(--title); color: var(--gold); animation: breathe 1.8s ease-in-out infinite alternate; }

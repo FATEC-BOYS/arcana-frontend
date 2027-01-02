@@ -80,6 +80,10 @@ async function mock(page: Page) {
           arcana: "major",
           suit: null,
           meaning: "Começos e abertura.",
+          reversed: "O salto trava.",
+          love: "Conhecer de novo.",
+          work: "Um projeto novo.",
+          question: "O que você faria sem saber fazer?",
         },
       ];
     else if (path === "/readings")
@@ -193,6 +197,9 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
     page.getByRole("status").filter({ hasText: "Sua página foi guardada." }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Conversa" }).click();
+  await page.getByLabel("Sua próxima pergunta").fill("a".repeat(480));
+  await expect(page.getByText("480/500")).toBeVisible();
+  await expect(page.getByText("Restam 20 caracteres")).toHaveCount(1);
   await page
     .getByLabel("Sua próxima pergunta")
     .fill("Como posso aprofundar essa reflexão?");
@@ -292,7 +299,7 @@ test("catalogue search uses server cards and pages fit the viewport", async ({
   await expect(page.getByRole("heading", { name: "O Louco" })).toBeVisible();
   await page.getByLabel("Buscar uma carta").fill("inexistente");
   await expect(
-    page.getByText("Nenhuma carta encontrada.", { exact: false }),
+    page.getByText("Nenhuma carta encontrada"),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -301,12 +308,37 @@ test("catalogue search uses server cards and pages fit the viewport", async ({
   ).toBe(true);
 });
 
+test("goes through the deck, turns a card upside down and finds another one", async ({ page }) => {
+  await nameless(page);
+  await page.goto("/biblioteca");
+  const paper = page.getByRole("region", { name: "Significado" });
+  await expect(paper).toContainText("Sentido de O Louco.");
+  await expect(paper).toContainText("Pergunta de O Louco?");
+  await expect(page.getByRole("button", { name: "Voltar uma carta" })).toBeDisabled();
+  await page.getByRole("button", { name: "Próxima carta, 2 no monte" }).click();
+  await expect(paper).toContainText("Sentido de O Mago.");
+  await page.getByRole("button", { name: "Amor", exact: true }).click();
+  await expect(paper).toContainText("Amor em O Mago.");
+  await page.getByRole("button", { name: "O Mago. Inverter a carta" }).click();
+  await expect(paper).toContainText("Avesso de O Mago.");
+  await page.getByLabel("Buscar uma carta").fill("sacerdo");
+  await page.getByRole("button", { name: "A Sacerdotisa", exact: true }).click();
+  await expect(paper).toContainText("Sentido de A Sacerdotisa.");
+  await expect(page.getByRole("button", { name: "Próxima carta, 0 no monte" })).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(paper).toContainText("Sentido de O Mago.");
+  await page.getByRole("button", { name: "Embaralhar" }).click();
+  await expect(paper).toContainText("1 de 3");
+  await page.getByRole("button", { name: "Pôr em ordem" }).click();
+  await expect(paper).toContainText("Sentido de O Louco.");
+});
+
 test("public navigation hides private destinations and private layout has its own routes", async ({
   page,
   isMobile,
 }) => {
   await mock(page);
-  await page.goto("/biblioteca");
+  await page.goto("/cadastro");
   if (isMobile)
     await page.getByRole("button", { name: "Abrir navegação" }).click();
   const nav = page.getByRole("navigation");
@@ -519,7 +551,11 @@ const majors = ["O Louco", "O Mago", "A Sacerdotisa"].map((name, i) => ({
   name,
   arcana: "major",
   suit: null,
-  meaning: `sentido de ${name}`,
+  meaning: `Sentido de ${name}.`,
+  reversed: `Avesso de ${name}.`,
+  love: `Amor em ${name}.`,
+  work: `Trabalho em ${name}.`,
+  question: `Pergunta de ${name}?`,
 }));
 const claim = { card_id: "major-01", name: "O Mago", claim: "major-01.1.signed" };
 const soon = () => Math.floor(Date.now() / 1000) + 3600;

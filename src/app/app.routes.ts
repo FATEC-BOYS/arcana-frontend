@@ -66,6 +66,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./features/ritual/ritual.page").then((m) => m.RitualPage),
   },
+  {
+    path: "biblioteca",
+    title: "O baralho | Arcana",
+    loadComponent: () =>
+      import("./features/library/library.page").then((m) => m.LibraryPage),
+  },
   // Preserve previously shared URLs; the destination applies the authentication guard.
   { path: "leitura", redirectTo: "app/leitura" },
   { path: "mapa", redirectTo: "app/mapa" },
@@ -84,12 +90,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./layouts/public.layout").then((m) => m.PublicLayout),
     children: [
-      {
-        path: "biblioteca",
-        title: "Biblioteca de cartas | Arcana",
-        loadComponent: () =>
-          import("./features/library/library.page").then((m) => m.LibraryPage),
-      },
       {
         path: "cadastro",
         title: "Criar conta | Arcana",

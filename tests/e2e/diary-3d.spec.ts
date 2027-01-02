@@ -72,3 +72,32 @@ test("shows help in front of the person, and not across the table", async ({ pag
   await expect(page.locator("main.open")).toBeVisible(SLOW);
   await expect(page.getByRole("link", { name: "Ligar para o CVV, 188" })).toBeInViewport(SLOW);
 });
+
+test("pulls a card from the deck to the open pile, and back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const cards = ["O Louco", "O Mago"].map((name, i) => ({
+    id: `major-0${i}`, name, arcana: "major", suit: null, meaning: `Sentido de ${name}.`, reversed: "Avesso.", love: "Amor.", work: "Trabalho.", question: "Pergunta?",
+  }));
+  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: cards }));
+  await page.goto("/biblioteca");
+  await expect(page.locator("main.open")).toBeVisible(SLOW);
+  const paper = page.getByRole("region", { name: "Significado" });
+  await expect(paper).toContainText("Sentido de O Louco.");
+  const pull = async (name: RegExp, way: number) => {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + way * 40, y, { steps: 3 });
+    await page.mouse.move(x + way * 130, y, { steps: 3 });
+    await page.mouse.up();
+  };
+  await expect(async () => {
+    await pull(/^Próxima carta/, 1);
+    await expect(paper).toContainText("Sentido de O Mago.", { timeout: 1500 });
+  }).toPass(SLOW);
+  await expect(async () => {
+    await pull(/Inverter a carta/, -1);
+    await expect(paper).toContainText("Sentido de O Louco.", { timeout: 1500 });
+  }).toPass(SLOW);
+});

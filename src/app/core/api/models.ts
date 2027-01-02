@@ -14,7 +14,12 @@ export interface Card {
   name: string;
   arcana: "major" | "minor";
   suit: string | null;
+  /** What the card says in its normal position. */
   meaning: string;
+  reversed: string;
+  love: string;
+  work: string;
+  question: string;
 }
 export interface Source {
   source_id: string;

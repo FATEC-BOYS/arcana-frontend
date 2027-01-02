@@ -1,0 +1,122 @@
+<main id="main" class="table" [class]="kind() + ' ' + book()">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  @if (!drawn() && book() !== "flat") {
+    <p class="loading" aria-hidden="true">{{ title }}</p>
+  }
+  <h1 class="sr">O baralho</h1>
+
+  <nav class="account" aria-label="Lugares do Arcana">
+    <a routerLink="/">Início</a>
+    @if (signedIn()) {
+      <a routerLink="/app/diario">Meu diário</a>
+      <a routerLink="/app/leitura">Nova leitura</a>
+    } @else {
+      <a routerLink="/ritual">Abrir as cartas</a>
+      <a routerLink="/entrar">Entrar</a>
+    }
+  </nav>
+
+  <search class="paper search sheet-of-paper" data-paper="search">
+    <label>
+      <span class="sr">Buscar uma carta</span>
+      <input type="search" placeholder="Buscar uma carta ou um tema" autocomplete="off" maxlength="80" [value]="query()" (input)="query.set(field.value)" #field />
+    </label>
+  </search>
+
+  <div role="group" aria-label="Partes do baralho" class="parts">
+    @for (p of parts; track p.name; let i = $index) {
+      <div class="paper tab" [attr.data-paper]="'suit-' + i">
+        <button type="button" [attr.aria-pressed]="part() === i" [disabled]="!cards().length" (click)="choosePart(i)">{{ p.name }}</button>
+      </div>
+    }
+  </div>
+
+  <div class="paper pile deck" data-paper="deck">
+    @if (card()) {
+      <button
+        type="button"
+        [attr.aria-label]="'Próxima carta, ' + (order().length - index() - 1) + ' no monte'"
+        [disabled]="index() + 1 >= order().length"
+        (pointerdown)="press($event, 'deck')"
+        (pointermove)="move($event)"
+        (pointerup)="letGo()"
+        (pointercancel)="letGo(true)"
+        (click)="touch('deck')"
+      >
+        @if (book() === "flat" && index() + 1 < order().length) { <img [src]="cardBack" alt="" /> }
+      </button>
+    }
+  </div>
+  <div class="paper pile open" data-paper="open">
+    @if (card(); as c) {
+      <button
+        type="button"
+        [attr.aria-label]="c.name + (reversed() ? ', invertida. Deixar na posição normal' : '. Inverter a carta')"
+        (pointerdown)="press($event, 'open')"
+        (pointermove)="move($event)"
+        (pointerup)="letGo()"
+        (pointercancel)="letGo(true)"
+        (click)="touch('open')"
+      >
+        @if (book() === "flat" && face()) { <img [src]="face()" alt="" /> }
+      </button>
+    }
+  </div>
+
+  <div class="paper ticket" data-paper="ticket">
+    <button type="button" [disabled]="!cards().length" (click)="shuffle()" (pointerenter)="scene?.raise(true)" (pointerleave)="scene?.raise(false)">Embaralhar</button>
+  </div>
+  <div class="paper back" data-paper="back">
+    <button type="button" [disabled]="!index()" (click)="previous()">Voltar uma carta</button>
+  </div>
+
+  <div role="group" aria-label="O que a carta diz">
+    @for (name of sides; track name; let i = $index) {
+      <div class="paper tab" [attr.data-paper]="'tab-' + i">
+        @if (card() && !query().trim()) {
+          <button type="button" [attr.aria-pressed]="side() === i" (click)="side.set(i)">{{ name }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  <section class="paper page sheet-of-paper" data-paper="page" aria-label="Significado">
+    @if (loading()) {
+      <p role="status">Abrindo o baralho…</p>
+    } @else if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" class="link" (click)="load()">Tentar novamente</button>
+    } @else if (query().trim()) {
+      <p class="count" role="status">{{ found(results().length) }}</p>
+      <ul>
+        @for (c of results(); track c.id) {
+          <li><button type="button" (click)="pick(c)">{{ c.name }}</button></li>
+        } @empty {
+          <li>Experimente outro nome ou tema.</li>
+        }
+      </ul>
+    } @else if (card(); as c) {
+      <p class="count">
+        <span>{{ index() + 1 }} de {{ order().length }}</span>
+        @if (mixed()) { <button type="button" class="link" (click)="sort()">Pôr em ordem</button> }
+        @if (reversed()) { <span>Invertida</span> }
+      </p>
+      <div aria-live="polite">
+        <h2>{{ c.name }}</h2>
+        <p class="text">{{ text() }}</p>
+      </div>
+      <p class="question">{{ c.question }}</p>
+      @if (met(); as night) {
+        <div class="met">
+          <img src="images/diary/seal-rose.webp" alt="" />
+          <p>
+            Encontrou você em {{ night.night | date: "dd/MM/yyyy" }}
+            @if (night.words) { <q>{{ night.words }}</q> }
+          </p>
+        </div>
+      }
+    }
+  </section>
+  <small class="fine">Entretenimento e reflexão.</small>
+</main>

@@ -17,16 +17,18 @@ import { cardBack, cardFront } from "../../shared/cards/card-art";
 import { TablePage } from "../../shared/book/table.page";
 import { TITLE } from "../home/home.script";
 import type { ReadingScene } from "./table/reading.scene";
+import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [CareNoteComponent, NamelessFigureComponent, FormsModule, RouterLink, DatePipe],
+  imports: [TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, RouterLink, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })
 export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAware {
+  readonly questionMax = QUESTION_MAX;
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -65,6 +67,8 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     return r?.kind === "tarot" && r.facts.spread !== "portrait" ? r.facts.cards ?? [] : [];
   });
   readonly sealed = computed(() => !!this.reading()?.result && !!this.cards().length && !this.opened());
+  /** The envelope is still over the letter: its text waits until it leaves. */
+  readonly covered = signal(false);
   readonly sides = computed<Side[]>(() =>
     !this.reading() || this.sealed() ? [] : this.reading()!.result ? ["Carta", "Conversa", "Notas"] : ["Carta", "Notas"],
   );
@@ -83,7 +87,9 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     });
     effect(() => {
       this.drawn();
-      void this.scene?.seal(this.sealed());
+      const sealed = this.sealed(), moving = this.scene?.seal(sealed);
+      if (sealed || !moving) this.covered.set(sealed);
+      else void moving.then(() => this.covered.set(this.sealed()));
     });
     effect(() => {
       this.drawn();

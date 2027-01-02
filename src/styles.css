@@ -101,13 +101,13 @@ summary { padding: 12px 0; color: var(--gold-bright); font-weight: 600; cursor: 
 .interpretation, .conversation, .journal-editor { padding: 30px 40px 34px; border-radius: 4px; background: var(--paper); color: var(--paper-ink); box-shadow: 0 14px 34px #000a, 4px 4px 0 #dcc7a0, 8px 8px 0 #cdb58b; }
 .interpretation :is(h2, .eyebrow, summary, label, em, .text-link), .conversation :is(h2, .eyebrow, summary, label, em, .text-link), .journal-editor :is(h2, .eyebrow, summary, label, em, .muted) { color: var(--wine); }
 .reading-content details { border-color: #7c122655; }
-.reading-content textarea { border: 0; border-radius: 0; background: repeating-linear-gradient(#0000 0 33px, #7c122655 33px 34px) local; color: #3d1420; font: 400 21px/34px var(--hand); padding: 0 4px; }
+.reading-content textarea { border: 0; border-radius: 0; background: repeating-linear-gradient(#0000 0 33px, #7c122655 33px 34px) local; color: #3d1420; font: 400 21px/34px var(--hand); -webkit-text-stroke: .35px; padding: 0 4px; }
 .reading-content ::placeholder { color: #85594e; }
 .result-summary { font-size: 22px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 li { margin: 10px 0; }
 blockquote { margin: 16px 0; padding: 12px 20px; border-block: 1px solid #7c122655; background: #7c12260d; overflow-wrap: anywhere; }
 .message { margin: 18px 0; padding: 4px 0 14px; border-bottom: 1px solid #7c122655; }
-.message-question { margin: 10px 0; color: var(--wine); font: 400 23px/1.15 var(--hand); }
+.message-question { margin: 10px 0; color: var(--wine); font: 400 23px/1.15 var(--hand); -webkit-text-stroke: .35px; }
 .reading-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 30px 0 0; }
 .ritual-wait { text-align: center; }
 .ritual-wait > span { display: inline-block; color: var(--gold); font-size: 40px; animation: twinkle 1.6s infinite alternate; }

@@ -86,6 +86,12 @@ function write(c: Ctx, text: string, x: number, y: number, size: number, font: s
   if (width > max) c.font = `${weight} ${(size * max) / width}px ${font}`;
   c.fillStyle = color;
   c.fillText(text, x, y);
+  // The handwriting is thin: a little more ink keeps it readable from afar.
+  if (font === HAND) {
+    c.strokeStyle = color;
+    c.lineWidth = size * 0.014;
+    c.strokeText(text, x, y);
+  }
 }
 function cover(c: Ctx, image: HTMLImageElement, x: number, y: number, w: number, h: number, fx = 0.5, fy = 0.5) {
   const k = Math.max(w / image.naturalWidth, h / image.naturalHeight);

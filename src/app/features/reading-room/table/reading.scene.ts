@@ -139,6 +139,7 @@ export class ReadingScene extends TableScene {
     this.sealed = sealed;
     if (!sealed) this.burst(this.envelope.children[0]);
     await this.run(900, (t) => this.placeLetter(sealed ? 1 - ease(t) : ease(t)));
+    await this.painted();
   }
   /** From 0, closed in the envelope, to 1, open on the table. */
   private placeLetter(t: number) {

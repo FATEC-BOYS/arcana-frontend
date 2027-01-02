@@ -5,6 +5,7 @@ import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Chart, ChartItem, Reading } from "../../core/api/models";
 import { planetName, signName } from "../../shared/sky/zodiac";
+import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 function localDateISO(date = new Date()) {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -12,7 +13,7 @@ function localDateISO(date = new Date()) {
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, KeyValuePipe, DecimalPipe],
+  imports: [TextCountComponent, FormsModule, RouterLink, DatePipe, KeyValuePipe, DecimalPipe],
   template: ` <section class="page narrow">
     <h1>Seu mapa.<br /><em>Outros olhares.</em></h1>
     <div class="ritual-tabs">
@@ -187,11 +188,12 @@ function localDateISO(date = new Date()) {
           (ngModelChange)="key = ''"
           required
           minlength="5"
-          maxlength="2000"
+          [maxlength]="questionMax"
           rows="3"
           [disabled]="busy()"
-        ></textarea
-        ><button
+        ></textarea>
+        <arcana-text-count [used]="question.length" />
+        <button
           class="button"
           [disabled]="
             busy() || readingForm.invalid || question.trim().length < 5
@@ -225,6 +227,7 @@ function localDateISO(date = new Date()) {
   `,
 })
 export class AstrologyPage {
+  readonly questionMax = QUESTION_MAX;
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   readonly chart = signal<Chart | null>(null);
