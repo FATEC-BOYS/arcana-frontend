@@ -7,9 +7,12 @@ h1, h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; letter-spacing
 .question { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px 36px; text-align: center; }
 .question p { margin: 0; }
 .question .date { margin-bottom: 7px; font-size: 18px; line-height: 1; }
-.question h1 { max-height: 100%; overflow: hidden; font-size: 26px; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
+.question h1 { --lines: 4; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; padding-block: 2px; font-size: 26px; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
 .question .long { font-size: 20px; }
 .question .longer { font-size: 15px; }
+.tall .question h1 { --lines: 6; }
+.table .question.whole { z-index: 5; height: auto !important; background: url("/images/book/paper.webp") center / 420px; box-shadow: 0 8px 22px #000b; outline: 1px solid #a87a3599; outline-offset: -9px; }
+.question.whole h1 { display: block; }
 
 .result { margin: 0; font: 600 26px/1 var(--caption); white-space: nowrap; text-align: center; color: #ffe6b0; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
 .tall .result { font-size: 22px; }

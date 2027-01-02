@@ -12,14 +12,17 @@
     }
   </div>
 
-  <header class="paper question sheet-of-paper" data-paper="question">
+  <header class="paper question sheet-of-paper" data-paper="question" [class.whole]="whole()">
     @if (loading()) {
       <p role="status">Abrindo sua leitura…</p>
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
       <button type="button" class="link" (click)="reload()">Tentar carregar novamente</button>
     } @else if (reading(); as r) {
-      <p class="date">{{ r.created_at * 1000 | date: "dd/MM/yyyy" }}</p>
+      <p class="date">
+        {{ r.created_at * 1000 | date: "dd/MM/yyyy" }}
+        @if (r.question.length > 200) { · <button type="button" class="link" [attr.aria-expanded]="whole()" (click)="whole.set(!whole())">{{ whole() ? "Recolher" : "Ler inteira" }}</button> }
+      </p>
       <h1 [class.long]="r.question.length > 60" [class.longer]="r.question.length > 130">{{ r.facts.spread === "portrait" ? "A carta sem nome é você" : r.question }}</h1>
     }
   </header>

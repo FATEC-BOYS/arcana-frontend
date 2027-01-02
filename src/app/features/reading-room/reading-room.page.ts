@@ -60,6 +60,8 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   readonly faces = signal<string[]>([]);
   readonly side = signal<Side>("Carta");
   /** On narrow screens the camera sees the cards or the letter. */
+  /** A long question is shown cut, with an ellipsis, until the person asks for all of it. */
+  readonly whole = signal(false);
   readonly looking = signal<"cards" | "letter">("cards");
   readonly opened = signal(false);
   /** Drawing of the sky, in the readings of a birth chart. */
