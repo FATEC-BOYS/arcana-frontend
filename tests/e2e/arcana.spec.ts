@@ -952,3 +952,39 @@ test("turns the pages of the diary, by the corners and by the index", async ({ p
   await expect(page.getByRole("heading", { name: questions[0] })).toBeVisible();
   await expect(page.getByLabel("Anotação privada")).toBeEnabled();
 });
+
+test("counts a visit once a day, without saying who came", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  let answer = 503;
+  const sent: { body: string | null; account: string | undefined }[] = [];
+  await page.route("**/api/v1/visits", (route) => {
+    const request = route.request();
+    sent.push({ body: request.postData(), account: request.headers()["authorization"] });
+    return route.fulfill({ status: answer });
+  });
+  await page.goto("/");
+  await expect.poll(() => sent.length).toBe(1);
+  answer = 204;
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("arcana.visit"))).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "O Anfitrião" })).toBeVisible();
+  expect(sent).toEqual(Array(2).fill({ body: null, account: undefined }));
+});
+
+test("two tabs that open together are one visit", async ({ page, context }) => {
+  const other = await context.newPage(), sent: string[] = [];
+  for (const tab of [page, other]) {
+    await mock(tab);
+    await tab.route("**/api/v1/visits", async (route) => {
+      sent.push(route.request().url());
+      await new Promise((done) => setTimeout(done, 600));
+      await route.fulfill({ status: 204 });
+    });
+  }
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("arcana.visit"))).toBeTruthy();
+  await page.waitForTimeout(900);
+  expect(sent.length).toBe(1);
+});
