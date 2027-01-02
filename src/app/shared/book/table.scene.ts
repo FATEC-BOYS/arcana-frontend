@@ -1,0 +1,628 @@
+import {
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, FrontSide, Group, HalfFloatType,
+  HemisphereLight, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera, PCFShadowMap,
+  PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, RepeatWrapping, Scene, Shape, SpotLight, SRGBColorSpace, Texture,
+  TextureLoader, Vector2, WebGLRenderer, WebGLRenderTarget,
+} from "three";
+import { frameAt, Kind, PAGE, PX, Spot, View } from "./measures";
+import * as papers from "./papers";
+
+const TILT = 0.17;
+const FOV = 26;
+const BLOCK = 0.3;
+const MAJORS = 22;
+export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+export const out = (t: number) => 1 - (1 - t) ** 3;
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+interface Tween { start: number; ms: number; step: (t: number) => void; done: () => void }
+export type Paper = Mesh<PlaneGeometry, MeshStandardMaterial>;
+/** A thing left on the table: file or size, place and turn. */
+export type Sticker = [file: string, w: number, x: number, y: number, z: number, turn: number];
+export type Loose = [w: number, h: number, tint: string, line: string, x: number, y: number, z: number, turn: number];
+
+/**
+ * The host's table with the open book: light, leather, pages, loose papers and the camera above them.
+ * Each screen extends it with what lies on its pages; what those things mean is decided by the page.
+ */
+export abstract class TableScene {
+  protected readonly renderer: WebGLRenderer;
+  protected readonly scene = new Scene();
+  protected readonly camera = new PerspectiveCamera(FOV, 1, 1, 60);
+  protected readonly book = new Group();
+  protected readonly left = new Group();
+  protected readonly right = new Group();
+  protected readonly pile = new Group();
+  protected readonly loader = new TextureLoader();
+  protected readonly tweens = new Set<Tween>();
+  private readonly anchors = new Map<string, { element: HTMLElement; holder: Object3D }>();
+  private readonly holders: Record<string, Object3D> = {};
+  private readonly candles: { light: PointLight; base: number; seed: number }[] = [];
+  private readonly glints: { mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; seed: number }[] = [];
+  private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  private readonly view: View = { x: 0, y: 0, w: 14, h: 8 };
+
+  protected paper!: HTMLImageElement;
+  protected backMap!: Texture;
+  protected leftPage!: Mesh<BufferGeometry, MeshStandardMaterial>;
+  protected rightPage!: Mesh<BufferGeometry, MeshStandardMaterial>;
+  protected ticketMesh?: Paper;
+  protected kind: Kind = "wide";
+  protected dead = false;
+  private paperMap!: Texture;
+  private cloth!: Mesh;
+  private frameMeshes: Mesh<PlaneGeometry, MeshStandardMaterial>[] = [];
+  private motes!: Points<BufferGeometry, PointsMaterial>;
+  private sparks?: { points: Points<BufferGeometry, PointsMaterial>; speed: Float32Array; born: number };
+  private ticketSpot!: Spot;
+  private ticketState = { text: "", enabled: false };
+  private raised = false;
+  private lit = -1;
+  private frameId = 0;
+  private last = 0;
+  private size = { w: 1, h: 1 };
+  private closed = 1;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    protected readonly title: string,
+    protected readonly still: boolean,
+  ) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.scene.background = new Color("#0d0508");
+    this.scene.add(this.pile, this.book);
+    this.book.add(this.left, this.right);
+  }
+
+  /** Loads the materials of the table and lights it, with the book still closed. */
+  protected async prepare() {
+    const [paper, map, leather, leatherNormal, table, back] = await Promise.all([
+      papers.picture("images/book/paper.webp"),
+      this.load("images/book/paper.webp", false),
+      this.load("images/book/leather.webp"),
+      this.load("images/book/leather-normal.webp", false),
+      this.load("images/ritual/table.webp"),
+      this.load("images/ui/card-back.webp"),
+      papers.fonts(),
+    ]);
+    if (this.dead) return;
+    this.paper = paper;
+    this.paperMap = map;
+    this.paperMap.wrapS = this.paperMap.wrapT = RepeatWrapping;
+    this.backMap = back;
+    this.light();
+    this.table(table);
+    this.cover(leather, leatherNormal);
+    this.air();
+  }
+  /** Lays the papers of the screen for the current kind of layout. */
+  protected abstract arrange(): void;
+  protected abstract viewOf(): View;
+  protected begin() {
+    if (this.dead) return;
+    this.arrange();
+    this.openTo(0);
+    this.frameId = requestAnimationFrame(this.tick);
+  }
+
+  dispose() {
+    this.dead = true;
+    cancelAnimationFrame(this.frameId);
+    this.clear(this.scene);
+    this.renderer.dispose();
+  }
+
+  protected async load(src: string, colour = true) {
+    const map = await this.loader.loadAsync(src);
+    if (colour) map.colorSpace = SRGBColorSpace;
+    map.anisotropy = 8;
+    this.wake();
+    return map;
+  }
+
+  protected clear(root: Object3D) {
+    root.traverse((o) => {
+      if (!(o instanceof Mesh || o instanceof Points)) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat() as Material[]) {
+        const map = (m as MeshStandardMaterial).map;
+        if (map && map !== this.backMap) map.dispose();
+        m.dispose();
+      }
+    });
+    root.clear();
+  }
+
+  private light() {
+    this.scene.add(new HemisphereLight("#d9d4ee", "#6a3020", 1.5));
+    const lamp = new SpotLight("#ffebcf", 540, 0, 0.72, 0.75, 1.9);
+    lamp.position.set(-4, 6, 13.5);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.camera.near = 6;
+    lamp.shadow.camera.far = 26;
+    lamp.shadow.radius = 2.2;
+    lamp.shadow.bias = -0.0006;
+    lamp.shadow.normalBias = 0.012;
+    this.scene.add(lamp, lamp.target);
+    for (const [x, y, power] of [[-7.6, 4.2, 9], [7.6, -2.6, 12], [-4.6, -4.6, 7]]) {
+      const light = new PointLight("#ff9d4a", power, 9, 1.7);
+      light.position.set(x, y, 1.5);
+      this.scene.add(light);
+      this.candles.push({ light, base: power, seed: x });
+    }
+  }
+
+  private table(map: Texture) {
+    const cloth = (this.cloth = new Mesh(new PlaneGeometry(19.4, 19.4 * (1152 / 2048)), new MeshStandardMaterial({ map, roughness: 0.95 })));
+    cloth.position.set(-0.6, 0, -0.62);
+    cloth.receiveShadow = true;
+    this.scene.add(cloth);
+  }
+
+  /** The leather and the two blocks of pages, whose surface falls into the gutter. */
+  private cover(leather: Texture, normal: Texture) {
+    for (const map of [leather, normal]) {
+      map.wrapS = map.wrapT = RepeatWrapping;
+      map.repeat.set(0.42, 0.42);
+    }
+    const hide = new MeshStandardMaterial({ map: leather, normalMap: normal, normalScale: new Vector2(0.9, 0.9), roughness: 0.52, metalness: 0.05 });
+    const gold = new MeshStandardMaterial({ map: papers.gilding(this.title, MAJORS), transparent: true, metalness: 0.55, roughness: 0.35, emissive: "#6b4512", emissiveIntensity: 0.35 });
+    const edges = new MeshStandardMaterial({ color: "#cfae74", roughness: 0.6, metalness: 0.15 });
+    for (const [group, dir] of [[this.left, -1], [this.right, 1]] as const) {
+      const w = PAGE.w + 0.34, h = PAGE.h + 0.56, r = 0.22;
+      const shape = new Shape();
+      shape.moveTo(0, -h / 2);
+      shape.lineTo(dir * (w - r), -h / 2);
+      shape.quadraticCurveTo(dir * w, -h / 2, dir * w, -h / 2 + r);
+      shape.lineTo(dir * w, h / 2 - r);
+      shape.quadraticCurveTo(dir * w, h / 2, dir * (w - r), h / 2);
+      shape.lineTo(0, h / 2);
+      shape.closePath();
+      const board = new Mesh(new ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 4, curveSegments: 8 }), hide);
+      board.position.z = -BLOCK - 0.16;
+      board.castShadow = board.receiveShadow = true;
+      group.add(board);
+      const block = new Mesh(new BoxGeometry(PAGE.w - 0.72, PAGE.h - 0.05, BLOCK), edges);
+      block.position.set(dir * (PAGE.w / 2 + 0.33), 0, -BLOCK / 2 - 0.035);
+      block.castShadow = block.receiveShadow = true;
+      group.add(block);
+    }
+    const stamped = new Mesh(new PlaneGeometry(PAGE.w, PAGE.h), gold);
+    stamped.rotation.y = Math.PI;
+    stamped.position.set(-PAGE.w / 2 - 0.15, 0, -BLOCK - 0.225);
+    stamped.name = "gilding";
+    this.left.add(stamped);
+
+    const page = (dir: number) => {
+      const g = new PlaneGeometry(PAGE.w, PAGE.h, 48, 1);
+      const p = g.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        const t = (p.getX(i) * dir + PAGE.w / 2) / PAGE.w;
+        p.setZ(i, t < 0.12 ? -0.2 * (1 - t / 0.12) ** 2.2 : -0.05 * Math.max(0, t - 0.93) * 14);
+      }
+      g.computeVertexNormals();
+      const mesh = new Mesh(g, this.matt());
+      mesh.position.x = (dir * PAGE.w) / 2;
+      mesh.receiveShadow = true;
+      return mesh;
+    };
+    this.leftPage = page(-1);
+    this.rightPage = page(1);
+    this.left.add(this.leftPage);
+    this.right.add(this.rightPage);
+  }
+
+  private matt(map: Texture | null = null, extra = {}) {
+    return new MeshStandardMaterial({ map, roughness: 0.86, bumpMap: this.paperMap, bumpScale: 0.6, ...extra });
+  }
+
+  /** A loose paper: its corners lift a little, so the lamp draws a soft shadow under them. */
+  protected sheet(map: Texture, w: number, h: number, curl = 0.05, extra = {}): Paper {
+    const g = new PlaneGeometry(w, h, 14, 14);
+    const p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      const u = (p.getX(i) / w) * 2, v = (p.getY(i) / h) * 2;
+      p.setZ(i, curl * (Math.abs(u * v) ** 2.4 + 0.35 * u * u * u * u));
+    }
+    g.computeVertexNormals();
+    const mesh = new Mesh(g, this.matt(map, { alphaTest: 0.45, side: DoubleSide, ...extra }));
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  protected put<T extends Object3D>(o: T, s: Spot) {
+    o.position.set(s.x, s.y, s.z);
+    o.rotation.z = s.turn;
+    return o;
+  }
+
+  /** Gold dust, a beam of light and the sparkle of the metals. */
+  private air() {
+    const n = 70, at = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) at.set([(Math.random() - 0.5) * 17, (Math.random() - 0.5) * 10, 0.6 + Math.random() * 3.5], i * 3);
+    const map = papers.glint();
+    const g = new BufferGeometry().setAttribute("position", new BufferAttribute(at, 3));
+    this.motes = new Points(g, new PointsMaterial({ map, size: 0.13, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }));
+    this.scene.add(this.motes);
+    const beam = new Mesh(new PlaneGeometry(15, 11), new MeshBasicMaterial({ map: papers.beam(), transparent: true, opacity: 0.2, blending: AdditiveBlending, depthWrite: false }));
+    beam.position.set(-0.5, 0.6, 3.2);
+    beam.rotation.z = 0.18;
+    beam.name = "beam";
+    this.scene.add(beam);
+    const spots = [[-2.25, 2.05, 0.9], [-0.35, 1.95, 1], [-5.35, 3.45, 0.5], [5.45, -3.55, 0.6], [-4.95, 1.2, 1]];
+    for (const [x, y, z] of spots) {
+      const mesh = new Mesh(new PlaneGeometry(0.75, 0.75), new MeshBasicMaterial({ map, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+      mesh.position.set(x, y, z);
+      this.book.add(mesh);
+      this.glints.push({ mesh, seed: x * 3 + y });
+    }
+  }
+
+  protected burst(from: Object3D) {
+    if (this.still) return;
+    if (this.still) return;
+    const n = 240, at = new Float32Array(n * 3), speed = new Float32Array(n * 3);
+    const { x, y, z } = from.position;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 1.6 + Math.random() * 5;
+      at.set([x, y, z - 0.1], i * 3);
+      speed.set([Math.cos(a) * v, Math.sin(a) * v, (Math.random() - 0.3) * 1.5], i * 3);
+    }
+    const g = new BufferGeometry().setAttribute("position", new BufferAttribute(at, 3));
+    const points = new Points(g, new PointsMaterial({ map: papers.glint(), size: 0.3, transparent: true, blending: AdditiveBlending, depthWrite: false }));
+    this.book.add(points);
+    this.sparks = { points, speed, born: performance.now() };
+  }
+
+  /** Opens the cover from closed to the double page. */
+  async open() {
+    await this.run(300, () => undefined);
+    await this.run(2100, (t) => this.openTo(ease(t)));
+    this.openTo(1);
+  }
+
+  private openTo(t: number) {
+    this.closed = 1 - t;
+    this.left.rotation.y = this.closed * Math.PI;
+    this.left.position.z = Math.sin(this.closed * Math.PI * 0.5) * 1.5;
+    this.frameView();
+  }
+  get opened() {
+    return this.closed === 0;
+  }
+
+  protected run(ms: number, step: (t: number) => void) {
+    return new Promise<void>((done) => {
+      if (this.still || this.dead) {
+        step(1);
+        this.wake();
+        return done();
+      }
+      this.tweens.add({ start: performance.now(), ms, step, done });
+    });
+  }
+
+  /** A strip of film with one picture for each choice; the chosen one gets its colours back. */
+  protected addFilm(frames: readonly papers.Frame[], slots: number, at: Spot) {
+    const strip = this.put(this.sheet(papers.film(frames, slots, at, false), at.w, at.h, 0.04, { roughness: 0.55, bumpScale: 0 }), at);
+    this.pile.add(strip);
+    const lit = papers.film(frames, slots, at, true);
+    this.frameMeshes = frames.map((_, i) => {
+      const f = frameAt(i, slots, at);
+      const g = new PlaneGeometry(f.w, f.h);
+      const uv = g.getAttribute("uv");
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, (f.x + uv.getX(k) * f.w) / at.w, 1 - (f.y + (1 - uv.getY(k)) * f.h) / at.h);
+      const mesh = new Mesh(g, new MeshStandardMaterial({ map: lit, transparent: true, opacity: 0, roughness: 0.5 }));
+      mesh.position.set(f.x + f.w / 2 - at.w / 2, at.h / 2 - f.y - f.h / 2, 0.03);
+      mesh.castShadow = true;
+      mesh.visible = false;
+      strip.add(mesh);
+      return mesh;
+    });
+    return strip;
+  }
+  shine(index: number) {
+    this.wake();
+    this.lit = index;
+  }
+
+  /** The red ticket that works as the main button of the page. */
+  protected addTicket(at: Spot) {
+    this.ticketSpot = at;
+    this.ticketMesh = this.put(this.sheet(papers.ticket(this.paper, this.ticketState.text, at, this.ticketState.enabled), at.w, at.h, 0.05), at);
+    this.left.add(this.ticketMesh);
+    return this.ticketMesh;
+  }
+  setTicket(text: string, enabled: boolean, visible: boolean) {
+    this.wake();
+    const mesh = this.ticketMesh;
+    if (!mesh) return;
+    if (text !== this.ticketState.text || enabled !== this.ticketState.enabled) {
+      this.ticketState = { text, enabled };
+      mesh.material.map?.dispose();
+      mesh.material.map = papers.ticket(this.paper, text, this.ticketSpot, enabled);
+    }
+    const from = mesh.position.z, x0 = mesh.position.x;
+    const to = this.ticketSpot;
+    if (visible) mesh.visible = true;
+    void this.run(420, (t) => {
+      const e = ease(t);
+      mesh.position.set(mix(x0, visible ? to.x : to.x - 7.5, e), to.y, mix(from, visible ? to.z : 1.2, e));
+    }).then(() => (mesh.visible = visible));
+  }
+  raise(on: boolean) {
+    this.wake();
+    this.raised = on;
+  }
+
+  /** A card with its back, ready to be turned. */
+  protected playingCard() {
+    const body = new PlaneGeometry(2.1, 3.94);
+    const matt = { alphaTest: 0.5, roughness: 0.78 };
+    const front = new Mesh(body, new MeshStandardMaterial({ ...matt, side: FrontSide }));
+    front.position.z = 0.012;
+    const rear = new Mesh(body, new MeshStandardMaterial({ map: this.backMap, ...matt }));
+    rear.rotation.y = Math.PI;
+    rear.position.z = -0.012;
+    front.castShadow = rear.castShadow = true;
+    return { group: new Group().add(front, rear), front };
+  }
+
+  /** Things left around and under the book. */
+  protected scatter(loose: readonly Loose[], cards: readonly [number, number, number][], stickers: readonly Sticker[]) {
+    const put = (o: Mesh, x: number, y: number, z: number, turn: number) => {
+      o.position.set(x, y, z);
+      o.rotation.z = turn;
+      this.pile.add(o);
+    };
+    for (const [w, h, tint, line, x, y, z, turn] of loose) put(this.sheet(papers.card(this.paper, w, h, tint, line), w, h, 0.05), x, y, z, turn);
+    cards.forEach(([x, y, turn], i) => put(this.sheet(this.backMap, 1.55, 2.9, 0.02, { roughness: 0.45, bumpScale: 0 }), x, y, -0.42 + i * 0.03, turn));
+    const laid = this.pile;
+    for (const [file, w, x, y, z, turn] of stickers) {
+      const place = new Group();
+      laid.add(place);
+      void this.load(`images/diary/${file}.webp`).then((map) => {
+        // The screen may have turned, and this pile with it, while the picture was loading.
+        if (this.dead || !place.parent) return map.dispose();
+        const mesh = this.sheet(map, w, (w * map.image.height) / map.image.width, 0.05, { roughness: 0.5, bumpScale: 0 });
+        mesh.position.set(x, y, z);
+        mesh.rotation.z = turn;
+        place.add(mesh);
+      });
+    }
+  }
+
+  point(x: number, y: number) {
+    this.pointer.tx = x;
+    this.pointer.ty = y;
+  }
+
+  /** Fits the camera and, when the screen turns, lays the papers out again. */
+  resize(w: number, h: number, kind: Kind) {
+    this.wake();
+    this.size = { w, h };
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    const turned = kind !== this.kind;
+    this.kind = kind;
+    if (this.cloth) this.cloth.scale.setScalar(kind === "wide" ? 1.12 : 1.45);
+    if (turned && this.frameId) this.relay();
+    this.move(true);
+  }
+  protected relay() {
+    this.clear(this.pile);
+    this.arrange();
+  }
+  /** Takes the camera to what the screen is showing now. */
+  protected move(now = false) {
+    this.wake();
+    const from = { ...this.view }, to = this.viewOf();
+    const step = (t: number) => {
+      const e = ease(t);
+      for (const k of ["x", "y", "w", "h"] as const) this.view[k] = mix(from[k], to[k], e);
+      this.frameView();
+    };
+    if (now) step(1);
+    else void this.run(850, step);
+  }
+  private frameView() {
+    const { x, y, w, h } = this.view;
+    const half = Math.tan((FOV * Math.PI) / 360);
+    const d = Math.max(h / (2 * half), w / (2 * half * this.camera.aspect)) * 1.02;
+    const tx = mix(x, PAGE.w / 2 - 0.4, this.closed), lean = this.pointer;
+    this.camera.position.set(tx + lean.x * 0.5, y - Math.sin(TILT) * d + lean.y * 0.35, Math.cos(TILT) * d);
+    this.camera.lookAt(tx, y, 0);
+    this.camera.updateMatrixWorld();
+  }
+
+  private awake = 0;
+  /** Something on the table changed: draws it, and its shadow, for a moment. */
+  protected wake() {
+    this.awake = performance.now() + 700;
+  }
+  private slow = 0;
+  /** Gives up some sharpness on devices that cannot keep up. */
+  private pace(ms: number) {
+    this.slow = ms > 45 && ms < 400 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    const ratio = this.renderer.getPixelRatio();
+    if (this.slow < 24 || ratio <= 1) return;
+    this.slow = 0;
+    this.renderer.setPixelRatio(Math.max(1, ratio * 0.75));
+  }
+
+  private readonly tick = (now: number) => {
+    this.frameId = requestAnimationFrame(this.tick);
+    const leaning = Math.abs(this.pointer.tx - this.pointer.x) + Math.abs(this.pointer.ty - this.pointer.y) > 0.004;
+    const moving = this.tweens.size > 0 || now < this.awake;
+    const busy = moving || leaning || !!this.sparks;
+    // Candles alone do not need every frame; with reduced motion nothing changes by itself.
+    if (document.hidden || (!busy && (this.still || now - this.last < 32))) return;
+    // The lamp and the papers are still most of the time, and so are their shadows.
+    this.renderer.shadowMap.needsUpdate = moving;
+    this.pace(now - this.last);
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    for (const tween of [...this.tweens]) {
+      const t = Math.min(1, Math.max(0, (now - tween.start) / tween.ms));
+      tween.step(t);
+      if (t === 1) {
+        this.tweens.delete(tween);
+        tween.done();
+      }
+    }
+    this.pointer.x += (this.pointer.tx - this.pointer.x) * Math.min(1, dt * 5);
+    this.pointer.y += (this.pointer.ty - this.pointer.y) * Math.min(1, dt * 5);
+    this.frameView();
+    this.idle(now / 1000, dt);
+    this.renderer.render(this.scene, this.camera);
+    this.project();
+  };
+  private idle(s: number, dt: number) {
+    const slow = this.still ? 0 : 1;
+    for (const { light, base, seed } of this.candles) light.intensity = base * (this.kind === "wide" ? 1 : 0.3) * (1 + slow * 0.16 * Math.sin(s * 9 + seed) * Math.sin(s * 3.7 + seed * 2));
+    for (const { mesh, seed } of this.glints) {
+      const a = Math.max(0, Math.sin(s * 0.9 + seed)) ** 6;
+      mesh.material.opacity = this.opened ? (slow ? a : 0.4) * 0.9 : 0;
+      mesh.scale.setScalar(0.5 + a * 0.6);
+    }
+    this.motes.position.y = Math.sin(s * 0.12) * 0.5 * slow;
+    this.motes.position.x = Math.sin(s * 0.09) * 0.6 * slow;
+    if (this.ticketMesh?.visible && !this.tweens.size) {
+      const to = this.ticketSpot.z + (this.raised ? 0.22 : 0);
+      this.ticketMesh.position.z += (to - this.ticketMesh.position.z) * Math.min(1, dt * 10);
+    }
+    this.frameMeshes.forEach((mesh, i) => {
+      const to = i === this.lit ? 1 : 0;
+      mesh.material.opacity += (to - mesh.material.opacity) * Math.min(1, dt * 9);
+      mesh.position.z = 0.03 + mesh.material.opacity * 0.12;
+      mesh.visible = mesh.material.opacity > 0.01;
+    });
+    if (this.sparks) {
+      const { points, speed, born } = this.sparks, age = (performance.now() - born) / 1700;
+      const p = points.geometry.getAttribute("position") as BufferAttribute, a = p.array as Float32Array;
+      for (let i = 0; i < a.length; i++) {
+        a[i] += speed[i] * dt;
+        speed[i] *= 1 - dt * 1.9;
+      }
+      p.needsUpdate = true;
+      points.material.opacity = Math.max(0, 1 - age);
+      if (age >= 1) {
+        points.removeFromParent();
+        points.geometry.dispose();
+        points.material.map?.dispose();
+        points.material.dispose();
+        this.sparks = undefined;
+      }
+    }
+  }
+
+  /** Names a place where an element of the page can lie. */
+  protected holder(name: string, s: Spot, parent: Object3D, lift = 0.02) {
+    const o = this.put(new Object3D(), { ...s, z: s.z + lift });
+    o.userData["size"] = s;
+    this.holders[name]?.removeFromParent();
+    this.holders[name] = o;
+    parent.add(o);
+    const known = this.anchors.get(name);
+    if (known) this.anchor(name, known.element);
+  }
+  /** Ties an element of the page to a paper, so its text stays selectable, readable aloud and sharp. */
+  anchor(name: string, element: HTMLElement) {
+    const holder = this.holders[name];
+    this.anchors.set(name, { element, holder });
+    if (!holder) return;
+    const s = holder.userData["size"] as Spot;
+    element.style.width = `${s.w * PX}px`;
+    element.style.height = `${s.h * PX}px`;
+  }
+  private readonly matrix = new Matrix4();
+  private readonly flat = new Matrix4();
+  private readonly screen = new Matrix4();
+  private project() {
+    const { w, h } = this.size;
+    this.screen.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, h / 2, 0, 0, 1, 0, 0, 0, 0, 1).multiply(this.camera.projectionMatrix).multiply(this.camera.matrixWorldInverse);
+    for (const { element, holder } of this.anchors.values()) {
+      if (!holder) continue;
+      const s = holder.userData["size"] as Spot;
+      holder.updateWorldMatrix(true, false);
+      this.flat.makeScale(1 / PX, -1 / PX, 1).setPosition(-s.w / 2, s.h / 2, 0);
+      this.matrix.copy(this.screen).multiply(holder.matrixWorld).multiply(this.flat);
+      const e = this.matrix.elements;
+      // Depth is dropped: the elements only need the perspective of the paper.
+      e[2] = e[6] = e[14] = 0;
+      e[10] = 1;
+      e[8] = e[9] = e[11] = 0;
+      element.style.transform = `matrix3d(${e.map((n) => +(n / e[15]).toFixed(7)).join()})`;
+    }
+  }
+
+  /**
+   * Turns one leaf of the book. Its front is a photograph of the page as it was; `swap` changes the
+   * papers of the page it leaves as soon as it lifts, and those of the other page once it covers them.
+   */
+  protected async turnLeaf(forward: boolean, swap: (side: "left" | "right") => void) {
+    const from = forward ? "right" : "left", to = forward ? "left" : "right";
+    if (this.still || this.dead) {
+      swap(from);
+      swap(to);
+      return this.wake();
+    }
+    const old = this.photograph(from), dir = forward ? 1 : -1;
+    const g = new PlaneGeometry(PAGE.w, PAGE.h, 28, 1);
+    const at = g.getAttribute("position") as BufferAttribute, uv = g.getAttribute("uv") as BufferAttribute;
+    const along = Array.from({ length: at.count }, (_, i) => at.getX(i) / PAGE.w + 0.5);
+    // The plane is measured from the spine; on the left page that is its right edge.
+    if (!forward) for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - along[i]);
+    const front = new MeshBasicMaterial({ map: old.texture, side: forward ? FrontSide : BackSide, transparent: true });
+    const back = this.matt(this.blankPage(), { side: forward ? BackSide : FrontSide, transparent: true });
+    const leaf = new Group().add(new Mesh(g, front), new Mesh(g, back));
+    (leaf.children[1] as Mesh).castShadow = true;
+    this.book.add(leaf);
+    const steps = 28, xs = new Float32Array(steps + 1), zs = new Float32Array(steps + 1);
+    const pose = (t: number) => {
+      const turn = Math.PI * t, curl = Math.sin(turn) * 0.95;
+      for (let k = 1; k <= steps; k++) {
+        const a = turn - curl * (k / steps - 0.35);
+        xs[k] = xs[k - 1] + (Math.cos(a) * PAGE.w) / steps;
+        zs[k] = zs[k - 1] + (Math.sin(a) * PAGE.w) / steps;
+      }
+      for (let i = 0; i < at.count; i++) {
+        const k = Math.round(along[i] * steps);
+        at.setX(i, dir * xs[k]);
+        at.setZ(i, 0.62 + Math.max(0, zs[k]));
+      }
+      at.needsUpdate = true;
+      g.computeVertexNormals();
+    };
+    pose(0);
+    swap(from);
+    await this.run(1050, (t) => pose(ease(t)));
+    swap(to);
+    await this.run(240, (t) => (front.opacity = back.opacity = 1 - t));
+    leaf.removeFromParent();
+    g.dispose();
+    front.dispose();
+    back.map?.dispose();
+    back.dispose();
+    old.dispose();
+  }
+  protected abstract blankPage(): Texture;
+  private photograph(side: "left" | "right") {
+    const target = new WebGLRenderTarget(1040, 1360, { type: HalfFloatType, samples: 4 });
+    const eye = new OrthographicCamera(-PAGE.w / 2, PAGE.w / 2, PAGE.h / 2, -PAGE.h / 2, 0.1, 20);
+    const turn = this.book.rotation.z;
+    this.book.rotation.z = 0;
+    eye.position.set((side === "left" ? -1 : 1) * (PAGE.w / 2), 0, 8);
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.scene, eye);
+    this.renderer.setRenderTarget(null);
+    this.book.rotation.z = turn;
+    return target;
+  }
+}

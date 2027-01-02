@@ -637,3 +637,31 @@ test("the diary leads to every place and survives an unavailable API", async ({ 
   await page.getByRole("button", { name: "Observatório" }).click();
   await expect(page).toHaveURL("/ritual?cena=observatorio");
 });
+
+test("the person chooses who receives them on the first screen", async ({ page }) => {
+  await mock(page);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "O Anfitrião" })).toBeVisible();
+  await page.getByRole("button", { name: "Chamar a Anfitriã" }).last().click();
+  await expect(page.getByRole("region", { name: "A Anfitriã" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "A Anfitriã" })).toBeVisible();
+});
+
+test("turns the pages of the diary, by the corners and by the index", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  const questions = ["Primeira pergunta guardada?", "Segunda pergunta guardada?"];
+  await page.route("**/api/v1/readings?**", (route) =>
+    route.fulfill({ json: questions.map((question, i) => ({ ...reading, id: "reading-" + (i + 1), question })) }),
+  );
+  await page.goto("/app/diario");
+  await expect(page.getByRole("heading", { name: questions[0] })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Leitura anterior" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Próxima leitura" }).click();
+  await expect(page.getByRole("heading", { name: questions[1] })).toBeVisible();
+  await page.getByRole("button", { name: "Índice" }).click();
+  await page.getByRole("button", { name: new RegExp(questions[0].replace("?", "")) }).click();
+  await expect(page.getByRole("heading", { name: questions[0] })).toBeVisible();
+  await expect(page.getByLabel("Anotação privada")).toBeEnabled();
+});

@@ -21,10 +21,18 @@ Sem sincronização de rascunhos: salvar explicitamente antes de trocar de pági
 ## Áreas de navegação
 
 PublicLayout contém início, biblioteca, cadastro, login e recuperação de acesso.
-PrivateLayout agrupa `/app/diario`, `/app/leitura`, `/app/mapa`, `/app/mesa/:id`
+`/app/diario` ocupa a tela inteira, fora dos layouts, com o mesmo authGuard.
+PrivateLayout agrupa `/app/leitura`, `/app/mapa`, `/app/mesa/:id`
 e `/app/conta`. O pai e seus filhos usam authGuard. GuestGuard encaminha sessões
 existentes de login/cadastro para o diário. Login respeita returnUrl da rota protegida.
 Os menus são próprios de cada layout; o formulário de perfil exige modo profile privado.
 URLs antigas de leitura/mapa/diário/mesa redirecionam para /app; /conta preserva a
 compatibilidade, levando visitantes a /cadastro e sessões existentes a /app/conta.
 O backend continua responsável por autenticar e autorizar cada requisição.
+
+## Mesa em 3D
+
+`shared/book` guarda o que as telas de papel têm em comum: `TableScene` (mesa, luz, livro, câmera,
+folha que vira), `TablePage` (abre a cena e mede a tela) e `papers` (papéis desenhados com os dados
+recebidos). Cada tela estende os dois. Textos e controles são HTML sobre os papéis; sem WebGL, os
+mesmos elementos aparecem em versão plana, usada pelos testes de regras.

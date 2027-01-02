@@ -1,7 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
-import { numeralOf } from "../../../shared/cards/card-ranks";
-import { figureOf } from "../../../shared/nameless/figure";
-import { frameAt, Kind, PAGE, Spot, stampGrid } from "./layout";
+import { numeralOf } from "../cards/card-ranks";
+import { figureOf } from "../nameless/figure";
+import { frameAt, Kind, PAGE, Spot, stampGrid } from "./measures";
 
 /** Draws the printed things of the diary. Every name, number and date comes from who calls. */
 type Ctx = CanvasRenderingContext2D;
@@ -169,6 +169,15 @@ export function titlePage(paper: CanvasImageSource, title: string, subtitle: str
     c.fillText(subtitle, w - 0.6, 0.82);
   });
 }
+/** A page with nothing on it but its border. */
+export function blankPage(paper: CanvasImageSource) {
+  return texture(PAGE.w, PAGE.h, (c, w, h) => {
+    c.beginPath();
+    c.rect(0, 0, w, h);
+    fillPaper(c, paper, w, h);
+    border(c, 0.3, 0.2, w - 0.6, h - 0.4, "#a87a35cc");
+  });
+}
 /** The sheet for the stamps, with an empty place for every arcana. */
 export function stampPage(paper: CanvasImageSource, cards: readonly { id: string }[], sheet: Spot, kind: Kind) {
   return texture(PAGE.w, PAGE.h, (c, w, h) => {
@@ -278,7 +287,22 @@ export function label(paper: CanvasImageSource, name: string, { w, h }: Spot) {
     c.strokeRect(0.1, 0.1, w - 0.2, h - 0.2);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    write(c, name, w / 2, h / 2 + 0.01, 0.29, CAPS, WINE, w - 0.7);
+    write(c, name, w / 2 - 0.16, h / 2 + 0.01, 0.27, CAPS, WINE, w - 1);
+    // Two arrows in a circle: this label can be touched to change who receives.
+    c.translate(w - 0.34, h / 2);
+    c.strokeStyle = c.fillStyle = GOLD;
+    c.lineWidth = 0.026;
+    for (let i = 0; i < 2; i++) {
+      c.rotate(Math.PI);
+      c.beginPath();
+      c.arc(0, 0, 0.115, 0.35, Math.PI - 0.15);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-0.185, 0.03);
+      c.lineTo(-0.045, 0.03);
+      c.lineTo(-0.115, -0.07);
+      c.fill();
+    }
   });
 }
 /** The torn letter where the host writes. */
@@ -311,7 +335,7 @@ export function photo(paper: CanvasImageSource, scene: HTMLImageElement, { w, h 
   });
 }
 export interface Frame { name: string; image: HTMLImageElement; fx: number; fy: number }
-export function film(frames: readonly Frame[], spot: Spot, lit: boolean) {
+export function film(frames: readonly Frame[], slots: number, spot: Spot, lit: boolean) {
   const { w, h } = spot, down = h > w;
   return texture(w, h, (c) => {
     if (!lit) {
@@ -338,7 +362,7 @@ export function film(frames: readonly Frame[], spot: Spot, lit: boolean) {
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
     frames.forEach((f, i) => {
-      const at = frameAt(i, frames.length, spot);
+      const at = frameAt(i, slots, spot);
       c.save();
       c.beginPath();
       c.rect(at.x, at.y, at.w, at.h);
@@ -491,5 +515,59 @@ export function beam() {
     side.addColorStop(1, "#0000");
     c.fillStyle = side;
     c.fillRect(0, 0, w, h);
+  });
+}
+/** A page of the diary: one side keeps the cards, the other has lines to write on from `lines` down. */
+export function diaryPage(paper: CanvasImageSource, left: boolean, lines?: Spot) {
+  return texture(PAGE.w, PAGE.h, (c, w, h) => {
+    c.beginPath();
+    c.rect(0, 0, w, h);
+    fillPaper(c, paper, w, h);
+    if (!lines) wheel(c, w / 2, h * 0.55, 2.3, "#a87a3530", 22);
+    gutter(c, w, h, left);
+    border(c, left ? 0.2 : 0.3, 0.2, w - 0.5, h - 0.4, "#a87a35cc");
+    if (!lines) return;
+    const x = lines.x + (left ? w / 2 : -w / 2) + w / 2 - lines.w / 2, y = h / 2 - lines.y - lines.h / 2;
+    c.fillStyle = "#7c122650";
+    for (let k = LINE; k < lines.h + 0.01; k += LINE) c.fillRect(x, y + k, lines.w, 0.012);
+  });
+}
+/** Distance between two written lines; the text of the page uses the same one. */
+export const LINE = 0.38;
+/** A coloured divider that sticks out of the book. */
+export function tab(paper: CanvasImageSource, name: string, { w, h }: Spot, active: boolean) {
+  return texture(w, h, (c) => {
+    c.beginPath();
+    c.roundRect(0, 0, w, h, 0.09);
+    fillPaper(c, paper, w, h, active ? "#b01f2e" : "#c9a06a");
+    c.strokeStyle = active ? "#f3cf9a" : "#7a4a2199";
+    c.lineWidth = 0.012;
+    c.strokeRect(0.06, 0.06, w - 0.12, h - 0.12);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    write(c, name, w / 2, h / 2 + 0.01, 0.2, CAPS, active ? CREAM : "#4a2113", w - 0.2);
+  });
+}
+/** The corner of a page that can be turned. */
+export function corner(paper: CanvasImageSource, { w, h }: Spot, forward: boolean) {
+  return texture(w, h, (c) => {
+    if (!forward) {
+      c.translate(w, 0);
+      c.scale(-1, 1);
+    }
+    c.beginPath();
+    c.moveTo(w, 0);
+    c.quadraticCurveTo(w * 0.72, h * 0.72, 0, h);
+    c.lineTo(w, h);
+    c.closePath();
+    fillPaper(c, paper, w, h, "#a81f30");
+    c.strokeStyle = "#f3cf9a";
+    c.lineWidth = 0.05;
+    c.lineCap = c.lineJoin = "round";
+    c.beginPath();
+    c.moveTo(w * 0.72, h * 0.6);
+    c.lineTo(w * 0.87, h * 0.75);
+    c.lineTo(w * 0.72, h * 0.9);
+    c.stroke();
   });
 }

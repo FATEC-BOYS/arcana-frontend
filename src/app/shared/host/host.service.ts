@@ -48,6 +48,7 @@ const KEY = "arcana.host";
 export class HostService {
   private readonly id = signal(localStorage.getItem(KEY) ?? HOSTS[0].id);
   readonly host = computed(() => HOSTS.find((h) => h.id === this.id()) ?? HOSTS[0]);
+  readonly other = computed(() => HOSTS.find((h) => h !== this.host()) ?? HOSTS[0]);
   choose(host: Host) {
     this.id.set(host.id);
     localStorage.setItem(KEY, host.id);

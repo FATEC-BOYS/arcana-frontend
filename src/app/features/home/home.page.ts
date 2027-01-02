@@ -1,4 +1,4 @@
-import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters, Reading, VisitorCard } from "../../core/api/models";
@@ -7,8 +7,10 @@ import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
 import { pages } from "../../shared/dialogue/pages";
 import { HostService, Mood } from "../../shared/host/host.service";
-import type { BookScene, Side } from "./book/book.scene";
-import { frameAt, kindFor, layoutFor, stampGrid } from "./book/layout";
+import { filmFrames, stampGrid } from "../../shared/book/measures";
+import { TablePage } from "../../shared/book/table.page";
+import type { HomeScene, Side } from "./book/home.scene";
+import { layoutFor } from "./book/layout";
 import * as script from "./home.script";
 import { VisitorCardStore } from "./visitor-card.store";
 
@@ -29,30 +31,25 @@ const hour = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
   standalone: true,
   imports: [RouterLink],
   templateUrl: "./home.page.html",
-  styleUrl: "./home.page.css",
-  host: {
-    "(window:resize)": "measure()",
-    "(document:visibilitychange)": "clock.set(seconds())",
-    "(document:pointermove)": "lean($event)",
-  },
+  styleUrls: ["../../shared/book/table.page.css", "./home.page.css"],
+  host: { "(document:visibilitychange)": "clock.set(seconds())" },
 })
-export class HomePage {
+export class HomePage extends TablePage<HomeScene> {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly store = inject(VisitorCardStore);
-  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
-  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
-  private scene?: BookScene;
-  private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  private alive = true;
   private typing?: ReturnType<typeof setInterval>;
   private poll?: ReturnType<typeof setTimeout>;
   private queue: string[] = [];
   private pending: Choice[] = [];
 
   readonly seconds = () => Math.floor(Date.now() / 1000);
-  readonly host = inject(HostService).host;
+  private readonly hosts = inject(HostService);
+  readonly host = this.hosts.host;
+  readonly other = this.hosts.other;
+  /** The other host in the middle of a sentence. */
+  readonly otherName = computed(() => this.other().name.replace(/^./, (x) => x.toLowerCase()));
   readonly signedIn = this.api.signedIn;
   readonly places = script.PLACES;
   readonly wordsUse = script.WORDS_USE;
@@ -60,22 +57,11 @@ export class HomePage {
   readonly moods: Mood[] = ["smile", "surprised", "thoughtful", "serious"];
 
   readonly titles = { title: script.TITLE, subtitle: script.SUBTITLE };
-  readonly size = signal({ width: innerWidth, height: innerHeight });
-  readonly kind = computed(() => kindFor(this.size().width, this.size().height));
-  /** The book is drawn in 3D; without WebGL the same papers are laid out flat. */
-  readonly book = signal<"closed" | "open" | "flat">("closed");
-  readonly drawn = signal(false);
   /** On narrow screens the stamps are on the other page. */
   readonly looking = signal<"card" | "stamps">("card");
   readonly hovered = signal(-1);
   readonly grid = computed(() => stampGrid(this.majors().length, this.kind()).stamps);
-  readonly frames = computed(() => {
-    const { film } = layoutFor(this.kind());
-    return this.places.map((_, i) => {
-      const at = frameAt(i, this.places.length, film);
-      return { x: at.x / film.w, y: at.y / film.h, w: at.w / film.w, h: at.h / film.h };
-    });
-  });
+  readonly frames = computed(() => filmFrames(this.places.length, layoutFor(this.kind()).film));
 
   readonly majors = signal<Card[]>([]);
   readonly state = signal<Encounters | null>(null);
@@ -124,13 +110,11 @@ export class HomePage {
   });
 
   constructor() {
+    super();
     inject(DestroyRef).onDestroy(() => {
-      this.alive = false;
       clearInterval(this.typing);
       clearTimeout(this.poll);
-      this.scene?.dispose();
     });
-    afterNextRender(() => void this.lay());
     effect(() => {
       this.drawn();
       this.scene?.setCards(this.majors());
@@ -157,39 +141,18 @@ export class HomePage {
     });
     void this.open();
   }
-  /** Lays the diary on the table and opens it. */
-  private async lay() {
-    let scene: BookScene | undefined;
-    try {
-      const { BookScene } = await import("./book/book.scene");
-      if (!this.alive) return;
-      scene = new BookScene(this.canvas().nativeElement, this.titles, this.still);
-      scene.resize(innerWidth, innerHeight, this.kind());
-      await scene.build(this.places, this.host());
-      if (!this.alive) return scene.dispose();
-      const book = (this.scene = scene);
-      book.resize(innerWidth, innerHeight, this.kind());
-      this.root.nativeElement.querySelectorAll<HTMLElement>("[data-paper]").forEach((el) => book.anchor(el.dataset["paper"]!, el));
-      scene.setHostName(this.host().name);
-      this.drawn.set(true);
-      await scene.open();
-      if (this.alive) this.book.set("open");
-    } catch (e) {
-      if (!this.alive) return;
-      console.warn("The diary could not be drawn in 3D", e);
-      scene?.dispose();
-      this.scene = undefined;
-      this.book.set("flat");
-    }
+  protected async create(canvas: HTMLCanvasElement) {
+    const { HomeScene } = await import("./book/home.scene");
+    return new HomeScene(canvas, this.titles.title, this.still);
   }
-  measure() {
-    // The on-screen keyboard only takes height away; the diary must not shrink under it.
-    if (innerWidth === this.size().width && document.activeElement instanceof HTMLTextAreaElement) return;
-    this.size.set({ width: innerWidth, height: innerHeight });
-    this.scene?.resize(innerWidth, innerHeight, this.kind());
+  protected async build(scene: HomeScene) {
+    await scene.build(this.titles.subtitle, this.places, this.host());
+    scene.setHostName(this.host().name);
   }
-  lean(e: PointerEvent) {
-    if (!this.still && e.pointerType !== "touch") this.scene?.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  /** Calls the other host to the diary; the choice is the same one of the ritual. */
+  changeHost() {
+    this.hosts.choose(this.other());
+    void this.scene?.changeHost(this.host());
   }
   raise(on: boolean) {
     this.scene?.raise(on);

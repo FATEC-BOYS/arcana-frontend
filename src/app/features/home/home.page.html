@@ -1,4 +1,4 @@
-<main id="main" class="home" [class]="kind() + ' ' + book()">
+<main id="main" class="table" [class]="kind() + ' ' + book()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   @if (!drawn() && book() !== "flat") {
@@ -46,6 +46,9 @@
       <button type="button" [disabled]="busy() || !ready()" (click)="look()" (focus)="looking.set('card')" (pointerenter)="raise(true)" (pointerleave)="raise(false)">{{ action() }}</button>
     }
   </section>
+  <div class="paper tag" data-paper="tag">
+    <button type="button" [attr.aria-label]="'Chamar ' + otherName()" [title]="'Chamar ' + otherName()" (click)="changeHost()"></button>
+  </div>
   <section class="paper caption" data-paper="caption">
     @if (face(); as f) {
       @if (f.kind === "arcana" && book() === "flat") {
@@ -92,6 +95,8 @@
         }
         @if (face().kind === "arcana" || waiting()) {
           <button type="button" class="link" (click)="close()">Voltar ao diário</button>
+        } @else if (face().kind === "blank" && !busy()) {
+          <button type="button" class="link" (click)="changeHost()">Chamar {{ otherName() }}</button>
         }
       </div>
     }

@@ -1,143 +1,194 @@
-<section class="diary-page">
-  <div class="diary-heading">
-      <h1>Meu <em>diário</em></h1>
-    <p class="lead">Um lugar reservado para aquilo que cada leitura desperta.</p>
-    <a class="kit-button" routerLink="/app/leitura"><span>Abrir uma nova leitura</span></a>
-  </div>
-  <div class="tabs" role="group" aria-label="Filtrar leituras">
-    <button [class.active]="!favorites()" [attr.aria-pressed]="!favorites()" (click)="filter(false)">Todas as leituras</button>
-    <button [class.active]="favorites()" [attr.aria-pressed]="favorites()" (click)="filter(true)">Favoritas</button>
-  </div>
-  @if (loading()) {
-    <p class="feedback" role="status">Buscando suas páginas…</p>
+<main id="main" class="table" [class]="kind() + ' ' + book() + ' ' + spread()" [class.turning]="turning()">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  @if (!drawn() && book() !== "flat") {
+    <p class="loading" aria-hidden="true">{{ title }}</p>
   }
-  @if (error()) {
-    <p class="feedback error" role="alert">
-      {{ error() }}
-      <button class="text-link" (click)="load()">Tentar novamente</button>
-    </p>
-  }
+  <h1 class="sr">Meu diário</h1>
 
-  @if (!loading() && !error() && !readings().length) {
-    <div class="book">
-      <article class="sheet news">
-        <header class="masthead">
-          <span class="ear">Edição particular</span>
-          <p class="paper-name">Arcana</p>
-          <span class="ear">Exemplar único</span>
-        </header>
-        <h2 class="headline">As páginas ainda esperam por você</h2>
-        <p class="story">
-          {{
-            favorites()
-              ? "Marque uma leitura como favorita para encontrá-la aqui."
-              : "Suas leituras serão guardadas aqui, junto das reflexões que você escolher escrever."
-          }}
-        </p>
-        <img class="sticker bouquet" src="images/diary/bouquet.webp" alt="" />
-        <img class="sticker butterfly" src="images/diary/butterfly-side.webp" alt="" />
-      </article>
-      <article class="sheet notes">
-        <figure class="photo big"><img [src]="host().portrait" alt="" /><figcaption>à sua espera</figcaption></figure>
-        <p class="scrawl">Uma pergunta pode ser a primeira linha de uma nova história.</p>
-        <a class="kit-button" routerLink="/app/leitura"><span>Fazer minha primeira leitura</span></a>
-      </article>
-    </div>
-  }
+  <nav class="account" aria-label="Sua conta">
+    @if (kind() === "tall" && book() === "open") {
+      <button type="button" class="leaf" (click)="looking.set(looking() === 'left' ? 'right' : 'left')">
+        {{ looking() === "right" ? "Voltar" : spread() === "reading" ? "Minhas anotações" : "Outra página" }}
+      </button>
+    }
+    <a routerLink="/app/leitura" aria-label="Abrir uma nova leitura">{{ kind() === "tall" ? "Nova leitura" : "Abrir uma nova leitura" }}</a>
+    <a routerLink="/app/conta">Minha conta</a>
+  </nav>
 
-  @if (selected(); as r) {
-    <div class="book">
-      <article class="sheet news">
-        <header class="masthead">
-          <span class="ear">Página {{ offset() + selectedIndex() + 1 }}</span>
-          <p class="paper-name">Arcana</p>
-          <span class="ear">{{ r.kind === "tarot" ? "Tarot" : "Mapa natal" }}</span>
-        </header>
-        <p class="dateline">{{ r.created_at * 1000 | date: "dd/MM/yyyy" }} <i></i> {{ statusLabel(r.status) }}</p>
-        <h2 class="headline">{{ r.question }}</h2>
-        @if (r.facts.spread === "portrait") {
-          <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
-        }
-        @if (clippings().length) {
-          <div class="collage" [class.single]="clippings().length === 1">
-            @for (c of clippings(); track $index) {
-              <figure>
-                <button
-                  type="button"
-                  [class.turned]="turned().has($index)"
-                  [attr.aria-label]="c.position + ': ' + c.name + (c.reversed ? ', invertida' : '') + '. Virar carta'"
-                  (click)="turnCard($index)"
-                >
-                  <img [src]="c.image" alt="" />
-                  <img class="back" [src]="cardBack" alt="" />
-                </button>
-                <figcaption>{{ c.position }}</figcaption>
-              </figure>
+  <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">
+    @for (p of places; track p.name; let i = $index) {
+      @let at = frames()[i];
+      <a
+        [routerLink]="p.path"
+        [queryParams]="p.query"
+        [style.left.%]="at.x * 100"
+        [style.top.%]="at.y * 100"
+        [style.width.%]="at.w * 100"
+        [style.height.%]="at.h * 100"
+        (pointerenter)="hovered.set(i)"
+        (pointerleave)="hovered.set(-1)"
+        (focus)="hovered.set(i)"
+        (blur)="hovered.set(-1)"
+      >{{ p.name }}</a>
+    }
+  </nav>
+
+  <div role="group" aria-label="Partes do diário">
+    @for (name of tabs; track name; let i = $index) {
+      <div class="paper tab" [attr.data-paper]="'tab-' + i">
+        <button type="button" [attr.aria-pressed]="activeTab() === i" [disabled]="saving()" (click)="choose(i)">{{ name }}</button>
+      </div>
+    }
+  </div>
+
+  <header class="paper head" data-paper="head">
+    @if (spread() === "reading" && selected(); as r) {
+      <p class="date">
+        <span>{{ r.created_at * 1000 | date: "dd/MM/yyyy" }}, {{ r.kind === "tarot" ? "Tarot" : "Mapa natal" }}</span>
+        <span>{{ offset() + selectedIndex() + 1 }}</span>
+      </p>
+      <h2 [class.long]="r.question.length > 70" [class.longer]="r.question.length > 130">{{ r.question }}</h2>
+    } @else if (spread() === "empty" && !loading() && !error()) {
+      <h2>As páginas ainda esperam por você</h2>
+    }
+  </header>
+
+  <section class="paper cards" data-paper="cards" aria-label="Cartas da leitura">
+    @if (spread() === "reading" && selected(); as r) {
+      @if (r.facts.spread === "portrait") {
+        <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
+      } @else if (sky()) {
+        <img class="sky" [src]="sky()" alt="Desenho do mapa natal" />
+      }
+      @for (c of clippings(); track $index) {
+        @let at = cardBoxes()[$index];
+        <figure [style.left.%]="at.x * 100" [style.top.%]="at.y * 100" [style.width.%]="at.w * 100">
+          <button
+            type="button"
+            [style.aspect-ratio]="'288 / 540'"
+            [attr.aria-label]="c.position + ': ' + c.name + (c.reversed ? ', invertida' : '') + '. Virar carta'"
+            (click)="turnCard($index)"
+          >
+            @if (book() === "flat") {
+              <img [src]="turned().has($index) ? cardBack : c.image" alt="" />
             }
-          </div>
-        }
-        @if (r.result; as result) {
-          <p class="story">{{ result.summary }}</p>
-          @if (result.reflections[0]; as thought) {
-            <blockquote class="pull">{{ thought }}</blockquote>
-          }
-        }
-        <a class="scrap-link" [routerLink]="['/app/mesa', r.id]">Reabrir esta leitura</a>
-        <img class="sticker corner-left" [src]="stickers()[0]" alt="" />
-      </article>
+          </button>
+          <figcaption>{{ c.position }}</figcaption>
+        </figure>
+      }
+    }
+  </section>
+  <div class="paper ticket" data-paper="ticket">
+    @if (spread() === "reading" && selected(); as r) {
+      <a [routerLink]="['/app/mesa', r.id]">{{ reopen }}</a>
+    } @else if (spread() === "empty" && !loading() && !error()) {
+      <a routerLink="/app/leitura">{{ start() }}</a>
+    }
+  </div>
 
-      <article class="sheet notes">
-        <figure class="photo" aria-hidden="true"><img [src]="host().portrait" alt="" /></figure>
-        <h2 class="scrawl">O que ficou?</h2>
-        @if (noteLoading()) {
-          <p role="status">Abrindo anotação…</p>
-        } @else {
-          <form (ngSubmit)="save()">
-            <label for="diary-note">Anotação privada</label>
-            <textarea
-              id="diary-note"
-              name="note"
-              [(ngModel)]="note"
-              [disabled]="saving()"
-              rows="8"
-              maxlength="10000"
-              placeholder="Escreva o que esta leitura despertou…"
-            ></textarea>
+  <section class="paper letter" data-paper="letter" [attr.aria-label]="host().name">
+    @if (loading()) {
+      <p role="status">Buscando suas páginas…</p>
+    } @else if (error() && !selected()) {
+      <p role="alert">{{ error() }}</p>
+      <button type="button" class="slip" (click)="load()">Tentar novamente</button>
+    } @else if (spread() === "reading" && selected(); as r) {
+      @if (r.result; as result) {
+        <p>{{ result.summary }}</p>
+        @if (result.reflections[0]; as thought) {
+          <blockquote>{{ thought }}</blockquote>
+        }
+      } @else {
+        <p>{{ statusLabel(r.status) }}.</p>
+      }
+    } @else if (spread() === "empty") {
+      <p>
+        {{
+          favorites()
+            ? "Marque uma leitura como favorita para encontrá-la aqui."
+            : "Suas leituras serão guardadas aqui, junto das reflexões que você escolher escrever."
+        }}
+      </p>
+      <p>Uma pergunta pode ser a primeira linha de uma nova história.</p>
+    }
+  </section>
+
+  <section class="paper notes" data-paper="notes" aria-label="Suas anotações">
+    @if (spread() === "reading" && selected()) {
+      <h2>O que ficou?</h2>
+      @if (noteLoading()) {
+        <p role="status">Abrindo anotação…</p>
+      } @else {
+        <form (ngSubmit)="save()">
+          <label class="sr" for="diary-note">Anotação privada</label>
+          <textarea
+            id="diary-note"
+            name="note"
+            [(ngModel)]="note"
+            [disabled]="saving()"
+            maxlength="10000"
+            placeholder="Escreva o que esta leitura despertou…"
+            (focus)="looking.set('right')"
+          ></textarea>
+          <div class="keep">
             <label class="heart">
               <input type="checkbox" name="favorite" [(ngModel)]="favorite" [disabled]="saving()" />
               <span class="hearts" aria-hidden="true"><img src="images/ui/heart-empty.webp" alt="" /><img class="full" src="images/ui/heart-full.webp" alt="" /></span>
-              Marcar como favorita
+              Favorita
             </label>
-            <button class="kit-button" [disabled]="saving()">
-              <span>{{ saving() ? "Guardando…" : hasUnsavedChanges() ? "Salvar alterações" : "Guardar esta página" }}</span>
-            </button>
-          </form>
+            @if (error()) {
+              <small role="alert">{{ error() }}</small>
+            } @else if (notice() && !hasUnsavedChanges()) {
+              <small role="status">{{ notice() }}</small>
+            }
+            <button class="slip" [disabled]="saving()">{{ saving() ? "Guardando…" : "Guardar" }}</button>
+          </div>
+        </form>
+      }
+    }
+  </section>
+
+  @for (half of halves(); track $index; let side = $index) {
+    <section class="paper list" [attr.data-paper]="side ? 'list-right' : 'list-left'" [attr.aria-label]="side ? 'Índice, continuação' : 'Índice'">
+      @if (spread() === "index") {
+        @if (!side) {
+          <h2>{{ favorites() ? "Favoritas" : "Todas as leituras" }}</h2>
+          @if (loading()) {
+            <p role="status">Buscando suas páginas…</p>
+          } @else if (error()) {
+            <p role="alert">{{ error() }}</p>
+            <button type="button" class="slip" (click)="load(true)">Tentar novamente</button>
+          } @else if (!readings().length) {
+            <p>Nenhuma página por aqui.</p>
+          }
         }
-        <img class="sticker beside-note" [src]="stickers()[1]" alt="" />
-      </article>
-      <div #leaf class="leaf" aria-hidden="true"></div>
-      <button class="corner prev" (click)="select(selectedIndex() - 1)" [disabled]="selectedIndex() === 0 || saving()" aria-label="Leitura anterior">‹</button>
-      <button class="corner next" (click)="select(selectedIndex() + 1)" [disabled]="selectedIndex() === readings().length - 1 || saving()" aria-label="Próxima leitura">›</button>
-    </div>
-    <p class="count">Leitura {{ selectedIndex() + 1 }} de {{ readings().length }} nesta parte do diário</p>
+        @for (row of half; track row.reading.id) {
+          <button type="button" class="row" [class.now]="row.i === selectedIndex()" (click)="pick(row.i)">
+            <span>{{ row.reading.created_at * 1000 | date: "dd/MM" }}</span>
+            <strong>{{ row.reading.question }}</strong>
+            <small>{{ row.reading.status === "completed" ? "" : statusLabel(row.reading.status) }}</small>
+          </button>
+        }
+        @if (side && (offset() || readings().length === 20)) {
+          <div class="pagination">
+            <button type="button" class="link" (click)="paginate(-20)" [disabled]="!offset() || loading()">Mais recentes</button>
+            <button type="button" class="link" (click)="paginate(20)" [disabled]="readings().length < 20 || loading()">Mais antigas</button>
+          </div>
+        }
+      }
+    </section>
   }
 
-  @if (readings().length) {
-    <div class="cuttings">
-      @for (r of readings(); track r.id; let i = $index) {
-        <button (click)="select(i)" [class.selected]="selectedIndex() === i" [disabled]="saving()">
-          <span>{{ r.created_at * 1000 | date: "dd/MM" }}, {{ r.kind === "tarot" ? "Tarot" : "Mapa natal" }}</span>
-          <strong>{{ r.question }}</strong>
-          <small>{{ statusLabel(r.status) }}</small>
-        </button>
-      }
-    </div>
-  }
-  <div class="pagination">
-    <button class="text-link" (click)="paginate(-20)" [disabled]="!offset() || loading() || saving()">Mais recentes</button>
-    <button class="text-link" (click)="paginate(20)" [disabled]="readings().length < 20 || loading() || saving()">Mais antigas</button>
+  <div class="paper corner" data-paper="previous">
+    @if (spread() === "reading" && selectedIndex() > 0) {
+      <button type="button" (click)="select(selectedIndex() - 1)" [disabled]="saving()" aria-label="Leitura anterior">‹</button>
+    }
   </div>
-  @if (notice()) {
-    <p class="feedback toast" role="status">{{ notice() }}</p>
-  }
-</section>
+  <div class="paper corner" data-paper="next">
+    @if (spread() === "reading" && selectedIndex() < readings().length - 1) {
+      <button type="button" (click)="select(selectedIndex() + 1)" [disabled]="saving()" aria-label="Próxima leitura">›</button>
+    }
+  </div>
+  <small class="fine">Entretenimento e reflexão.</small>
+</main>

@@ -6,6 +6,15 @@ import { ArcanaService } from "./core/api/arcana.service";
 const account = () =>
   import("./features/account/account.page").then((m) => m.AccountPage);
 export const routes: Routes = [
+  // The diary takes the whole screen, like the home.
+  {
+    path: "app/diario",
+    canActivate: [authGuard],
+    title: "Meu diário | Arcana",
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import("./features/diary/diary.page").then((m) => m.DiaryPage),
+  },
   {
     path: "app",
     canActivate: [authGuard],
@@ -14,13 +23,6 @@ export const routes: Routes = [
       import("./layouts/private.layout").then((m) => m.PrivateLayout),
     children: [
       { path: "", pathMatch: "full", redirectTo: "diario" },
-      {
-        path: "diario",
-        title: "Meu diário | Arcana",
-        canDeactivate: [unsavedChangesGuard],
-        loadComponent: () =>
-          import("./features/diary/diary.page").then((m) => m.DiaryPage),
-      },
       {
         path: "leitura",
         title: "Nova leitura | Arcana",

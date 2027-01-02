@@ -1,4 +1,4 @@
-import { computed, Component, ElementRef, HostListener, inject, signal, viewChild } from "@angular/core";
+import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -8,9 +8,14 @@ import {
   errorText,
 } from "../../core/api/arcana.service";
 import { Journal, Reading } from "../../core/api/models";
+import { filmFrames } from "../../shared/book/measures";
+import { TablePage } from "../../shared/book/table.page";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
 import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
 import { HostService } from "../../shared/host/host.service";
+import { PLACES, TITLE } from "../home/home.script";
+import type { DiaryScene, DiarySpread } from "./book/diary.scene";
+import { cardSpots, layoutFor, Spread } from "./book/layout";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 interface Clipping {
   image: string;
@@ -18,15 +23,21 @@ interface Clipping {
   position: string;
   reversed: boolean;
 }
+/** The same places of the home, with the way back to it where the diary was. */
+const HERE = "/app/diario";
+const FILM = PLACES.map((p) =>
+  p.path === HERE ? { name: "Início", image: "images/ritual/salon.webp", focus: "47% 30%", path: "/", query: undefined } : p,
+);
+const TABS = ["Todas", "Favoritas", "Índice"];
 const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key-tilted", "ribbon", "letter-stamped", "seal-butterfly"];
 
 @Component({
   standalone: true,
   imports: [RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
-  styleUrl: "./diary.page.css",
+  styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })
-export class DiaryPage implements DraftAware {
+export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   private readonly api = inject(ArcanaService);
   readonly host = inject(HostService).host;
   readonly readings = signal<Reading[]>([]);
@@ -48,7 +59,33 @@ export class DiaryPage implements DraftAware {
   readonly clippings = signal<Clipping[]>([]);
   readonly cardBack = cardBack;
   readonly turned = signal<ReadonlySet<number>>(new Set());
-  private readonly leaf = viewChild<ElementRef<HTMLElement>>("leaf");
+  /** Drawing of the sky, in the readings of a birth chart. */
+  readonly sky = signal("");
+  readonly places = FILM;
+  readonly tabs = TABS;
+  readonly title = TITLE;
+  readonly index = signal(false);
+  /** On narrow screens the camera sees one page at a time. */
+  readonly looking = signal<"left" | "right">("left");
+  readonly hovered = signal(-1);
+  /** While the leaf crosses the book nothing is written on the pages. */
+  readonly turning = signal(false);
+  readonly spread = computed<Spread>(() => (this.index() ? "index" : this.readings().length ? "reading" : "empty"));
+  readonly frames = computed(() => filmFrames(this.places.length, layoutFor(this.kind()).film));
+  readonly halves = computed(() => {
+    const rows = this.readings().map((reading, i) => ({ reading, i }));
+    return [rows.slice(0, 10), rows.slice(10)];
+  });
+  readonly activeTab = computed(() => (this.index() ? 2 : this.favorites() ? 1 : 0));
+  readonly cardBoxes = computed(() => {
+    const layout = layoutFor(this.kind()), { cards } = layout;
+    return cardSpots(this.clippings().length, layout).map((s) => ({
+      x: (s.x - s.w / 2 - (cards.x - cards.w / 2)) / cards.w,
+      y: (cards.y + cards.h / 2 - (s.y + s.h / 2)) / cards.h,
+      w: s.w / cards.w,
+      h: s.h / cards.h,
+    }));
+  });
   note = "";
   favorite = false;
   private ticket = 0;
@@ -59,7 +96,80 @@ export class DiaryPage implements DraftAware {
     return this.readings()[this.selectedIndex()] || null;
   }
   constructor() {
+    super();
+    inject(DestroyRef).onDestroy(() => this.showSky(null));
+    effect(() => {
+      if (this.drawn()) untracked(() => void this.show(0));
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setTabs(this.tabs, this.activeTab());
+    });
+    effect(() => {
+      this.drawn();
+      const open = this.spread() === "reading" && !this.saving();
+      this.scene?.setCorners(open && this.selectedIndex() > 0, open && this.selectedIndex() < this.readings().length - 1);
+    });
+    effect(() => {
+      const at = this.looking();
+      this.scene?.look(at);
+    });
+    effect(() => {
+      const at = this.hovered();
+      this.scene?.shine(at);
+    });
     void this.load();
+  }
+  protected async create(canvas: HTMLCanvasElement) {
+    const { DiaryScene } = await import("./book/diary.scene");
+    return new DiaryScene(canvas, this.title, this.still);
+  }
+  protected build(scene: DiaryScene) {
+    return scene.build(this.places, this.host().portrait);
+  }
+  /** Opens the spread of now; `delta` is the side to which the leaf goes, and zero changes the pages in place. */
+  private async show(delta: number) {
+    if (!this.scene) return this.turning.set(false);
+    const ticket = ++this.turnTicket, kind = this.spread();
+    const spread: DiarySpread = {
+      kind,
+      cards: kind === "reading" ? this.clippings() : [],
+      stickers: kind === "reading" ? this.stickers() : [],
+      ticket: kind === "reading" ? this.reopen : kind === "empty" && !this.loading() && !this.error() ? this.start() : "",
+    };
+    this.turning.set(true);
+    await this.scene.turnTo(spread, this.book() === "open" ? delta : 0);
+    if (ticket === this.turnTicket) this.turning.set(false);
+  }
+  readonly reopen = "Reabrir esta leitura";
+  readonly start = computed(() => (this.favorites() ? "Fazer uma leitura" : "Minha primeira leitura"));
+  private turnTicket = 0;
+  choose(tab: number) {
+    if (tab === 2) return this.openIndex();
+    const favorites = tab === 1;
+    if (favorites !== this.favorites()) return this.filter(favorites);
+    if (this.index()) this.closeIndex();
+  }
+  private openIndex() {
+    if (this.index()) return;
+    this.turning.set(!!this.scene);
+    this.index.set(true);
+    this.looking.set("left");
+    void this.show(-1);
+  }
+  private closeIndex() {
+    this.turning.set(!!this.scene);
+    this.index.set(false);
+    void this.show(1);
+  }
+  /** From the index to one of its readings. */
+  async pick(index: number) {
+    if (index === this.selectedIndex()) return this.closeIndex();
+    if (this.saving() || !this.confirmDiscard()) return;
+    this.note = this.savedNote;
+    this.favorite = this.savedFavorite;
+    this.index.set(false);
+    await this.select(index, 1);
   }
   statusLabel(status: string) {
     return (
@@ -93,6 +203,7 @@ export class DiaryPage implements DraftAware {
   filter(value: boolean) {
     if (this.saving() || !this.confirmDiscard()) return;
     this.favorites.set(value);
+    this.index.set(false);
     this.offset.set(0);
     void this.load(true);
   }
@@ -106,7 +217,9 @@ export class DiaryPage implements DraftAware {
     const ticket = ++this.ticket;
     this.loading.set(true);
     this.error.set("");
+    this.turning.set(!!this.scene);
     this.readings.set([]);
+    this.selectedIndex.set(0);
     try {
       let rows: Reading[];
       if (this.favorites()) {
@@ -124,21 +237,24 @@ export class DiaryPage implements DraftAware {
         );
       if (ticket !== this.ticket) return;
       this.readings.set(rows);
-      this.selectedIndex.set(0);
-      if (rows.length) await this.select(0);
+      if (rows.length) await this.select(0, force ? 1 : 0);
     } catch (e) {
       if (ticket === this.ticket) this.error.set(errorText(e));
     } finally {
-      if (ticket === this.ticket) this.loading.set(false);
+      if (ticket === this.ticket) {
+        this.loading.set(false);
+        if (!this.readings().length) void this.show(force ? 1 : 0);
+      }
     }
   }
-  async select(index: number) {
+  async select(index: number, delta = index - this.selectedIndex()) {
     if (this.saving() || index < 0 || index >= this.readings().length) return;
     if (index !== this.selectedIndex() && !this.confirmDiscard()) return;
     const noteTicket = ++this.noteTicket;
-    this.turnPage(index - this.selectedIndex());
+    this.turning.set(!!this.scene);
+    this.looking.set("left");
     this.selectedIndex.set(index);
-    void this.paste(this.readings()[index], noteTicket);
+    void this.paste(this.readings()[index], noteTicket, delta);
     this.note = "";
     this.favorite = false;
     this.savedNote = "";
@@ -163,25 +279,10 @@ export class DiaryPage implements DraftAware {
       }
     }
   }
-  /** A loose sheet crosses the spine in the direction of the reading being opened. */
-  private turnPage(delta: number) {
-    const leaf = this.leaf()?.nativeElement;
-    if (!delta || !leaf || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const turn = [
-      { transform: "rotateY(0deg)", opacity: 1 },
-      { transform: "rotateY(-172deg)", opacity: 1, offset: 0.86 },
-      { transform: "rotateY(-180deg)", opacity: 0 },
-    ];
-    leaf.getAnimations().forEach((a) => a.cancel());
-    leaf.animate(turn, {
-      duration: 900,
-      easing: "cubic-bezier(.45,.05,.3,1)",
-      direction: delta > 0 ? "normal" : "reverse",
-    });
-  }
-  private async paste(reading: Reading, ticket: number) {
+  private async paste(reading: Reading, ticket: number, delta: number) {
     this.clippings.set([]);
     this.turned.set(new Set());
+    this.showSky(reading.facts.chart?.svg ?? null);
     // The portrait holds every major arcana: its figure is drawn instead of a pile of cards.
     const draws = reading.facts.spread === "portrait" ? [] : reading.facts.cards ?? [];
     try {
@@ -197,8 +298,15 @@ export class DiaryPage implements DraftAware {
     } catch (e) {
       if (ticket === this.noteTicket) this.error.set(errorText(e));
     }
+    if (ticket === this.noteTicket) await this.show(delta);
+  }
+  /** The drawing is shown as an image, never as markup of the page. */
+  private showSky(svg: string | null) {
+    if (this.sky()) URL.revokeObjectURL(this.sky());
+    this.sky.set(svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : "");
   }
   turnCard(index: number) {
+    void this.scene?.flip(index, !this.turned().has(index));
     this.turned.update((set) => {
       const next = new Set(set);
       if (!next.delete(index)) next.add(index);
