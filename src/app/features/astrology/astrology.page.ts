@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Chart, ChartItem, Reading } from "../../core/api/models";
+import { UsageService } from "../../core/usage/usage.service";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { ClockTrouble, clockTrouble } from "../../shared/sky/birth";
 import { PlaceFieldComponent } from "../../shared/sky/place-field.component";
@@ -31,6 +32,7 @@ export class AstrologyPage {
   readonly questionMax = QUESTION_MAX;
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
+  readonly usage = inject(UsageService);
   private readonly injector = inject(Injector);
   readonly chart = signal<Chart | null>(null);
   readonly history = signal<ChartItem[]>([]);

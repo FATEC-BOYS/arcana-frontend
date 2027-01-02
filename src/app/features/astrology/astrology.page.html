@@ -88,7 +88,9 @@
       <label for="chart-question">O que você gostaria de explorar?</label>
       <textarea id="chart-question" name="question" [(ngModel)]="question" (ngModelChange)="key = ''" required minlength="5" [maxlength]="questionMax" rows="3" [disabled]="busy()"></textarea>
       <arcana-text-count [used]="question.length" />
-      <button class="button" [disabled]="busy() || readingForm.invalid || question.trim().length < 5">Interpretar meu mapa</button>
+      @if (usage.spent()) { <p class="limit">As consultas de hoje acabaram. Elas voltam {{ usage.renews() }}.</p> }
+      @else if (usage.last()) { <p class="limit">Esta é a última consulta de hoje. Elas voltam {{ usage.renews() }}.</p> }
+      <button class="button" [disabled]="busy() || usage.spent() || readingForm.invalid || question.trim().length < 5">Interpretar meu mapa</button>
     </form>
     @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
     <button class="text-link" (click)="back()" [disabled]="busy()">Ver outro céu</button>

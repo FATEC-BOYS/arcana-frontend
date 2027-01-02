@@ -15,9 +15,9 @@ export class VisitorCardStore {
     const card = this.read();
     return card && card.next_night_at > Date.now() / 1000 ? card : null;
   }
-  /** Draws the card of the night, for who has no account. */
+  /** Draws the card of the night, for who has no account. The server decides if the one kept here still stands. */
   async draw() {
-    const card = await this.api.request<VisitorCard>("/encounters/visitor", "POST", { timezone: this.timezone }, undefined, false);
+    const card = await this.api.request<VisitorCard>("/encounters/visitor", "POST", { timezone: this.timezone, claim: this.read()?.claim }, undefined, false);
     this.write(card);
     return card;
   }

@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { ArcanaService, errorText } from "../../core/api/arcana.service";
+import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Chart, ChartItem, Draw, Reading, VisitorCard } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
@@ -11,6 +11,7 @@ import { clockTrouble } from "../../shared/sky/birth";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { signName } from "../../shared/sky/zodiac";
+import { UsageService } from "../../core/usage/usage.service";
 import { VisitorCardStore } from "../home/visitor-card.store";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
@@ -63,6 +64,7 @@ export class RitualPage implements OnInit {
   private typing?: ReturnType<typeof setInterval>;
   private poll?: ReturnType<typeof setTimeout>;
   private readonly visitorCard = inject(VisitorCardStore);
+  private readonly usage = inject(UsageService);
   /** What the host still has to say after this line. */
   readonly queue = signal<Line[]>([]);
   private after: () => void = () => {};
@@ -360,18 +362,30 @@ export class RitualPage implements OnInit {
     this.say([script.SHUFFLING]);
     this.waiting.set(true);
     try {
-      const [state, front] = await Promise.all([this.visitorCard.deliver(card), cardFront(card.card_id, card.name, false)]);
+      const [state, front] = await Promise.all([this.visitorCard.deliver(card), cardFront(card.card_id, card.name, false), this.usage.refresh()]);
       if (!current()) return;
       this.cards.set([front]);
       this.revealed.set(1);
+      if (this.usage.spent()) return this.rest();
       const kept = state?.found.some((x) => x.card_id === card.card_id);
-      this.say([(kept ? script.KEPT : script.STILL_HERE)(card.name), script.MORE_CARDS], [
+      this.say([(kept ? script.KEPT : script.STILL_HERE)(card.name), ...this.lastOne(), script.MORE_CARDS], [
         { label: "Três cartas", run: () => void this.draw("three_cards") },
         { label: "Só uma", run: () => void this.draw("daily") },
       ]);
     } catch (e) {
       if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.resume(question, card) }]);
     }
+  }
+  /** The host says it before the person asks, and not after. */
+  private lastOne() {
+    return this.usage.last() ? [script.LAST_ONE(this.usage.renews())] : [];
+  }
+  private rest() {
+    this.mood.set("smile");
+    this.say([script.SPENT(this.usage.renews())], [
+      { label: "Abrir meu diário", run: () => void this.router.navigate(["/app/diario"]) },
+      { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
+    ]);
   }
   /** Who has a diary asks the next question on its own table. */
   private another() {
@@ -416,6 +430,11 @@ export class RitualPage implements OnInit {
       this.calling.set(0);
     } catch (e) {
       if (!current()) return;
+      if (e instanceof ApiError && e.status === 429) {
+        await this.usage.refresh();
+        if (!current()) return;
+        if (this.usage.spent()) return this.rest();
+      }
       this.say([errorText(e)], [
         { label: "Tentar de novo", run: () => void this.draw(spread) },
         { label: "Mudar a pergunta", run: () => this.another() },
@@ -606,7 +625,8 @@ export class RitualPage implements OnInit {
     this.key = "";
     this.mood.set("smile");
     this.frame("sky");
-    this.say([sky.ASK_QUESTION], [
+    if (this.usage.spent()) return this.rest();
+    this.say([...this.lastOne(), sky.ASK_QUESTION], [
       ...sky.QUESTIONS.map((q) => ({ label: q, run: () => void this.readSky(q) })),
       { label: script.OWN_QUESTION, run: () => this.askOwn(script.TO_QUESTIONS, () => this.askSky()) },
     ]);
@@ -633,6 +653,11 @@ export class RitualPage implements OnInit {
       this.listen(reading.id, this.round);
     } catch (e) {
       if (!current()) return;
+      if (e instanceof ApiError && e.status === 429) {
+        await this.usage.refresh();
+        if (!current()) return;
+        if (this.usage.spent()) return this.rest();
+      }
       this.say([errorText(e)], [
         { label: "Tentar de novo", run: () => void this.readSky(question) },
         { label: "Mudar a pergunta", run: () => this.askSky() },

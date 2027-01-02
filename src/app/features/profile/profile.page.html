@@ -22,7 +22,7 @@
       @if (name.trim() && name.trim() !== api.user()?.name) { <button class="link" [disabled]="busy() || form.invalid">Salvar nome</button> }
     </form>
     <p><b>E-mail</b>{{ mail()[0] }}<wbr />{{ mail()[1] }}</p>
-    @if (reading(); as r) { <p><b>Leituras de hoje</b>{{ r.used }} de {{ r.limit }}, renova às {{ renews() }}</p> }
+    @if (usage.reading(); as r) { <p><b>Consultas de hoje</b>{{ r.used }} de {{ r.limit }}, renovam {{ usage.renews() }}</p> }
     <p><b>Minhas compras</b><a class="link" routerLink="/app/compras">Ver meus quadros</a></p>
     @if (!leaving() && error()) { <p class="said" role="alert">{{ error() }}</p> }
     @if (notice()) { <p class="said" role="status">{{ notice() }}</p> }

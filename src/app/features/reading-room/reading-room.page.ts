@@ -9,6 +9,7 @@ import {
   errorText,
 } from "../../core/api/arcana.service";
 import { Journal, Message, Reading } from "../../core/api/models";
+import { UsageService } from "../../core/usage/usage.service";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 import { CareNoteComponent } from "../../shared/care/care-note.component";
 import { careFor } from "../../shared/care/guard";
@@ -21,6 +22,8 @@ import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.com
 import { Drafts } from "../../core/auth/unsaved-changes.guard";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
 import { VeilComponent } from "../../shared/ui/veil.component";
+/** From how many questions left the conversation starts to count them. */
+const FEW = 5;
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
@@ -38,6 +41,14 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   readonly reading = signal<Reading | null>(null);
   readonly messages = signal<Message[]>([]);
   readonly revealed = signal<number[]>([]);
+  readonly usage = inject(UsageService);
+  /** Questions that can still be asked here, told only when they are few, and what ends first: the day or this conversation. */
+  readonly left = computed(() => {
+    const most = this.usage.perReading();
+    const here = most === undefined ? Infinity : Math.max(0, most - this.messages().length);
+    const today = this.usage.message()?.remaining ?? Infinity, count = Math.min(here, today);
+    return count <= FEW ? { count, today: today < here } : null;
+  });
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly noteLoading = signal(true);
@@ -192,6 +203,8 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
         this.api.request<Message[]>("/readings/" + this.id + "/messages"),
       ]);
       if (!this.alive || ticket !== this.generation) return;
+      // What failed by our fault was given back.
+      if (!initial && reading.status === "failed" && this.reading()?.status !== "failed") void this.usage.refresh();
       this.reading.set(reading);
       this.messages.set(messages);
       this.error.set("");

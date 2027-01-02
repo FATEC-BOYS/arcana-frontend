@@ -255,13 +255,13 @@ test("retains idempotency after a failed request and shows quota errors", async 
   await page.route("**/api/v1/readings", async (route) => {
     if (route.request().method() === "POST") {
       keys.push(route.request().headers()["idempotency-key"]);
-      await route.fulfill({ status: 429, json: { detail: "Limit" } });
+      await route.fulfill({ status: 429, json: { detail: "Daily reading limit reached" } });
     } else await route.fallback();
   });
   await page.goto("/leitura");
   await page.getByLabel("Sua pergunta", { exact: true }).fill(reading.question);
   await page.getByRole("button", { name: "Abrir as cartas" }).click();
-  await expect(page.getByRole("alert")).toContainText("limite de uso");
+  await expect(page.getByRole("alert")).toContainText("acabaram");
   await page.getByRole("button", { name: "Abrir as cartas" }).click();
   await expect.poll(() => keys.length).toBe(2);
   expect(keys[0]).toBe(keys[1]);
@@ -599,7 +599,9 @@ test("signs out of this device only, from the bar or from the menu", async ({ pa
   const note = page.getByLabel("Anotação privada");
   await note.fill("Ainda não guardei.");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.locator("arcana-top-bar").getByRole("button", { name: "Sair", exact: true }).click();
+  // On a phone only the menu has the way out: the bar is for the stars.
+  const phone = page.viewportSize()!.width <= 480;
+  await (phone ? await openMenu(page) : page.locator("arcana-top-bar")).getByRole("button", { name: "Sair", exact: true }).first().click();
   await expect(note).toHaveValue("Ainda não guardei.");
   expect(asked).toEqual([]);
   page.once("dialog", (dialog) => dialog.accept());

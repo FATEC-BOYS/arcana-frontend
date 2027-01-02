@@ -114,5 +114,6 @@ export interface ChartItem {
 }
 export interface Usage {
   resets_at: number;
+  messages_per_reading?: number;
   quotas: Record<string, { used: number; limit: number; remaining: number }>;
 }

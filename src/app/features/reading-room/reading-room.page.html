@@ -119,7 +119,7 @@
               <h2>O ritual precisa de uma pausa</h2>
               <p>{{ failure(r.error_code) }}</p>
               <button type="button" class="slip" [disabled]="busy()" (click)="retry()">Tentar a interpretação novamente</button>
-              <p class="fineprint">Suas cartas serão mantidas. A tentativa está sujeita ao limite de uso.</p>
+              <p class="fineprint">Suas cartas serão mantidas, e a consulta que falhou já voltou para você. Esta tentativa usa uma de hoje.</p>
             }
           }
           @if (r.result; as result) {
@@ -172,6 +172,9 @@
               }
             </article>
           }
+          @if (left()?.count === 0 && !awaitingMessage()) {
+            <p class="fineprint">{{ left()!.today ? "As perguntas de conversa de hoje acabaram. Elas voltam " + usage.renews() + "." : "Esta conversa chegou ao fim. Uma nova leitura abre outra." }}</p>
+          } @else {
           <form #chatForm="ngForm" (ngSubmit)="send()">
             <label for="follow-up">Sua próxima pergunta</label>
             <textarea
@@ -189,7 +192,9 @@
             <button class="slip" [disabled]="busy() || awaitingMessage() || chatForm.invalid || question.trim().length < 5">
               {{ awaitingMessage() ? "Resposta em preparação…" : "Abrir a conversa" }}
             </button>
+            @if (left(); as l) { <p class="fineprint">{{ l.count === 1 ? "Resta 1 pergunta" : "Restam " + l.count + " perguntas" }} {{ l.today ? "de conversa hoje" : "nesta leitura" }}.</p> }
           </form>
+          }
         }
         @case ("Notas") {
           <h2>Escreva o que permanece</h2>

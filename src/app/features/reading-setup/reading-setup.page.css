@@ -36,3 +36,4 @@ arcana-text-count { margin-left: auto; }
 
 .flat .title { padding: 22px 24px; }
 .flat .page { padding: 34px 32px 26px; }
+.spent { margin-top: 0; font: 600 27px/1.35 var(--caption); color: var(--wine); }
