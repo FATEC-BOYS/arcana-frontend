@@ -97,7 +97,7 @@
 
   <section class="paper page sheet-of-paper" data-paper="page" [attr.aria-label]="side()">
     @if (!sealed() && reading(); as r) {
-      @if (actionError()) {
+      @if (actionError() && !confirmDelete()) {
         <p class="said" role="alert">{{ actionError() }}</p>
       }
       @if (notice() && !hasUnsavedChanges()) {
@@ -213,15 +213,7 @@
             </fieldset>
           </form>
           <div class="leave">
-            @if (confirmDelete()) {
-              <div role="alert">
-                <p>Excluir permanentemente esta leitura, conversa e anotações?</p>
-                <button type="button" class="slip" (click)="remove()" [disabled]="busy()">Sim, excluir leitura</button>
-                <button type="button" class="link" (click)="confirmDelete.set(false)">Cancelar</button>
-              </div>
-            } @else {
-              <button type="button" class="link" (click)="confirmDelete.set(true)">Excluir esta leitura</button>
-            }
+            <button type="button" class="link" (click)="openDelete()" [disabled]="busy()">Excluir esta leitura</button>
           </div>
         }
       }
@@ -232,5 +224,14 @@
       <p><small>{{ c.position }}</small>@for (word of c.words; track $index) { <span [style.--i]="$index">{{ word }}</span> }</p>
     </div>
   }
+  <dialog #deleteDialog (close)="confirmDelete.set(false)" (cancel)="cancelDelete($event)" aria-labelledby="delete-reading-title" aria-describedby="delete-reading-description">
+    <h2 id="delete-reading-title">Excluir esta leitura</h2>
+    <p id="delete-reading-description">Excluir permanentemente esta leitura, conversa e anotações?</p>
+    @if (confirmDelete() && actionError()) { <p class="said" role="alert">{{ actionError() }}</p> }
+    <div class="options">
+      <button type="button" class="slip" (click)="remove()" [disabled]="busy()">{{ busy() ? "Excluindo…" : "Sim, excluir leitura" }}</button>
+      <button type="button" class="link" (click)="closeDelete()" [disabled]="busy()" autofocus>Cancelar</button>
+    </div>
+  </dialog>
   <arcana-fine class="fine" />
 </main>
