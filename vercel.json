@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false
+    }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist/arcana/browser",
   "redirects": [
@@ -41,7 +46,7 @@
           "value": "camera=(), microphone=(), geolocation=(), payment=()"
         },
         {
-          "key": "Content-Security-Policy-Report-Only",
+          "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://arcana-api-production.up.railway.app https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
@@ -66,7 +71,7 @@
           "value": "camera=(), microphone=(), geolocation=(), payment=()"
         },
         {
-          "key": "Content-Security-Policy-Report-Only",
+          "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://arcana-api-production.up.railway.app https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]

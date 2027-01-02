@@ -1,9 +1,10 @@
 import { afterNextRender, Component, computed, DestroyRef, inject, signal } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ApiError, errorText } from "../../core/api/arcana.service";
 import { qrPath } from "../../shared/ui/qr";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 import { TornPaperComponent } from "../../shared/ui/torn-paper.component";
+import { OrderReviewComponent } from "../night-frame/order-review.component";
 import { Order, price } from "../night-frame/orders.service";
 import { Access, AdminService, Invitation, Sales } from "./admin.service";
 
@@ -18,7 +19,7 @@ const PARTS: [Order["status"], string][] = [["checking", "Para conferir"], ["hel
 /** Where who runs the house enters, with the account and a code of the phone, and sees what was sold. */
 @Component({
   standalone: true,
-  imports: [RouterLink, TicketComponent, TornPaperComponent],
+  imports: [OrderReviewComponent, RouterLink, TicketComponent, TornPaperComponent],
   templateUrl: "./admin.page.html",
   styleUrl: "./admin.page.css",
 })
@@ -33,6 +34,12 @@ export class AdminPage {
   /** The kept codes, which the server tells only once. */
   readonly codes = signal<string[]>([]);
   readonly sales = signal<Sales | null>(null);
+  /** The order on the desk, which may come from the link of a mail. */
+  readonly chosen = signal(inject(ActivatedRoute).snapshot.queryParamMap.get("pedido"));
+  readonly desk = computed(() => {
+    const id = this.chosen();
+    return id ? this.admin.desk(id) : null;
+  });
   readonly unconfirmed = signal(false);
   readonly copied = signal(false);
   readonly busy = signal(false);
@@ -60,8 +67,13 @@ export class AdminPage {
     this.closing = setTimeout(() => this.close(), Math.max(0, access.until! * 1000 - Date.now()));
     this.sales.set(await this.admin.sales());
   }
+  back() {
+    this.chosen.set(null);
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    return this.load();
+  }
   /** Here and now, also without a connection: the server already refuses. */
-  private close() {
+  close() {
     clearTimeout(this.closing);
     this.sales.set(null);
     this.access.set({ status: "code", until: null, recovery_left: 0 });

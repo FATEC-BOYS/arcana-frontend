@@ -3,6 +3,10 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** Absent while the server is older than the page. */
+  email_confirmed?: boolean;
+  terms_version?: string | null;
+  news_seen?: string | null;
 }
 export interface Tokens {
   access_token: string;
@@ -92,7 +96,6 @@ export interface Journal {
 export interface ChartData {
   birth_time_known: boolean;
   limitations: string[];
-  svg: string | null;
   planets: Record<string, { sign: string; position: number }>;
   /** Only calculated when the birth time is known. */
   ascendant?: { sign: string; position: number } | null;
@@ -104,6 +107,10 @@ export interface Chart {
   created_at: number;
   data: ChartData;
 }
+/** A chart as it is kept, with what was told about the birth. */
+export interface KeptChart extends Chart {
+  birth_input: { birth_date: string; birth_time: string | null; latitude: number; longitude: number; timezone: string; /** 1 is the second of two equal hours. */ fold: 0 | 1 | null };
+}
 export interface ChartItem {
   id: string;
   created_at: number;
@@ -111,5 +118,6 @@ export interface ChartItem {
 }
 export interface Usage {
   resets_at: number;
+  messages_per_reading?: number;
   quotas: Record<string, { used: number; limit: number; remaining: number }>;
 }

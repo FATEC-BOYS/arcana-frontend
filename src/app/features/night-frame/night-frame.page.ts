@@ -5,7 +5,7 @@ import { instants, nowIn } from "../../shared/sky/instant";
 import { PlaceFieldComponent } from "../../shared/sky/place-field.component";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { TornPaperComponent } from "../../shared/ui/torn-paper.component";
-import { EVENING, Model, MODELS, Palette, PALETTES, Recipe } from "./sky-press";
+import { EVENING, LENGTHS, Model, MODELS, Palette, PALETTES, Recipe } from "./sky-press";
 import { SkyPreviewComponent } from "./sky-preview.component";
 import { TakeHomeComponent } from "./take-home.component";
 
@@ -42,7 +42,7 @@ export class NightFramePage {
   readonly step = signal(0);
   readonly palettes = Object.entries(PALETTES).map(([key, name]) => ({ key: key as Palette, name }));
   readonly models = Object.entries(MODELS).map(([key, name]) => ({ key: key as Model, name }));
-  readonly lengths = { title: 42, names: 48 };
+  readonly lengths = LENGTHS;
   readonly occasion = signal(OCCASIONS[0]);
   readonly title = signal("");
   readonly names = signal("");

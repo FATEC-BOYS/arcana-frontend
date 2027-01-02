@@ -1,7 +1,10 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
-import { Router } from "@angular/router";
+import { FineComponent } from "../../shared/ui/fine.component";
+import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Reading } from "../../core/api/models";
+import { UsageService } from "../../core/usage/usage.service";
+import { HostService } from "../../shared/host/host.service";
 import { TablePage } from "../../shared/book/table.page";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 import { TITLE } from "../home/home.script";
@@ -24,7 +27,7 @@ const TO = "Às cartas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, TextCountComponent],
+  imports: [FineComponent, RouterLink, TopBarComponent, VeilComponent, TextCountComponent],
   templateUrl: "./reading-setup.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })
@@ -32,6 +35,8 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   readonly title = TITLE;
+  readonly usage = inject(UsageService);
+  readonly host = inject(HostService).host;
   readonly questionMin = QUESTION_MIN;
   readonly questionMax = QUESTION_MAX;
   readonly spreads = SPREADS;
@@ -42,7 +47,9 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
   /** The note is inside its envelope. */
   readonly sealed = signal(false);
   readonly error = signal("");
-  readonly ready = computed(() => !this.busy() && this.question().trim().length >= QUESTION_MIN);
+  readonly ready = computed(() => !this.busy() && !this.usage.spent() && this.question().trim().length >= QUESTION_MIN);
+  /** Nothing else can be asked today. The last one still on its way to the table is not in the past yet. */
+  readonly resting = computed(() => this.usage.spent() && !this.busy());
   /** The ticket comes to the table only when there is a question to send. */
   readonly offered = computed(() => this.busy() || this.ready());
   readonly action = computed(() => (this.busy() ? "Abrindo sua mesa…" : "Abrir as cartas"));

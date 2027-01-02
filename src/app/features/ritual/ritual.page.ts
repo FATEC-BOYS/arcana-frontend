@@ -1,16 +1,17 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { ArcanaService, errorText } from "../../core/api/arcana.service";
+import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Chart, ChartItem, Draw, Reading, VisitorCard } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
-import { Care, careFor } from "../../shared/care/guard";
+import { Care, careFor, UNSURE } from "../../shared/care/guard";
 import { pages } from "../../shared/dialogue/pages";
 import { clockTrouble } from "../../shared/sky/birth";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { signName } from "../../shared/sky/zodiac";
+import { UsageService } from "../../core/usage/usage.service";
 import { VisitorCardStore } from "../home/visitor-card.store";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
@@ -63,6 +64,7 @@ export class RitualPage implements OnInit {
   private typing?: ReturnType<typeof setInterval>;
   private poll?: ReturnType<typeof setTimeout>;
   private readonly visitorCard = inject(VisitorCardStore);
+  private readonly usage = inject(UsageService);
   /** What the host still has to say after this line. */
   readonly queue = signal<Line[]>([]);
   private after: () => void = () => {};
@@ -273,12 +275,12 @@ export class RitualPage implements OnInit {
   private spoken(text: string) {
     this.log.update((items) => [...items, { who: "Você", text }]);
   }
-  /** Some questions need a person, not a card. When the server cannot tell, the card goes on. */
+  /** Some questions need a person, not a card. */
   private async cared(question: string): Promise<Care | undefined> {
     const answer = await this.api
       .request<{ code: string | null }>("/care", "POST", { question }, undefined, false)
       .catch(() => null);
-    return careFor(answer?.code);
+    return answer ? careFor(answer.code) : UNSURE;
   }
   /** Who has no account turns a real card before anything is asked of them. `own` is a question in their words. */
   private async oneCard(question: string, own = false) {
@@ -296,7 +298,14 @@ export class RitualPage implements OnInit {
       // First of all, so that the card of the night is not spent on it.
       const care = own ? await this.cared(question) : undefined;
       if (!current()) return;
-      if (care) return this.comfort(care, () => this.askTheme());
+      if (care && care !== UNSURE) return this.comfort(care, () => this.askTheme());
+      if (care) {
+        await new Promise<void>((goOn) => this.comfort(care, () => this.askTheme(), { label: script.GO_ON, run: goOn }));
+        if (!current()) return;
+        this.mood.set("thoughtful");
+        this.say([script.SHUFFLING]);
+        this.waiting.set(true);
+      }
       const [card, cards] = await Promise.all([
         seen ?? this.visitorCard.draw(),
         this.api.request<Card[]>("/cards", "GET", undefined, undefined, false),
@@ -360,18 +369,30 @@ export class RitualPage implements OnInit {
     this.say([script.SHUFFLING]);
     this.waiting.set(true);
     try {
-      const [state, front] = await Promise.all([this.visitorCard.deliver(card), cardFront(card.card_id, card.name, false)]);
+      const [state, front] = await Promise.all([this.visitorCard.deliver(card), cardFront(card.card_id, card.name, false), this.usage.refresh()]);
       if (!current()) return;
       this.cards.set([front]);
       this.revealed.set(1);
+      if (this.usage.spent()) return this.rest();
       const kept = state?.found.some((x) => x.card_id === card.card_id);
-      this.say([(kept ? script.KEPT : script.STILL_HERE)(card.name), script.MORE_CARDS], [
+      this.say([(kept ? script.KEPT : script.STILL_HERE)(card.name), ...this.lastOne(), script.MORE_CARDS], [
         { label: "Três cartas", run: () => void this.draw("three_cards") },
         { label: "Só uma", run: () => void this.draw("daily") },
       ]);
     } catch (e) {
       if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.resume(question, card) }]);
     }
+  }
+  /** The host says it before the person asks, and not after. */
+  private lastOne() {
+    return this.usage.last() ? [script.LAST_ONE(this.usage.renews())] : [];
+  }
+  private rest() {
+    this.mood.set("smile");
+    this.say([script.SPENT(this.usage.renews())], [
+      { label: "Abrir meu diário", run: () => void this.router.navigate(["/app/diario"]) },
+      { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
+    ]);
   }
   /** Who has a diary asks the next question on its own table. */
   private another() {
@@ -416,6 +437,11 @@ export class RitualPage implements OnInit {
       this.calling.set(0);
     } catch (e) {
       if (!current()) return;
+      if (e instanceof ApiError && e.status === 429) {
+        await this.usage.refresh();
+        if (!current()) return;
+        if (this.usage.spent()) return this.rest();
+      }
       this.say([errorText(e)], [
         { label: "Tentar de novo", run: () => void this.draw(spread) },
         { label: "Mudar a pergunta", run: () => this.another() },
@@ -606,7 +632,8 @@ export class RitualPage implements OnInit {
     this.key = "";
     this.mood.set("smile");
     this.frame("sky");
-    this.say([sky.ASK_QUESTION], [
+    if (this.usage.spent()) return this.rest();
+    this.say([...this.lastOne(), sky.ASK_QUESTION], [
       ...sky.QUESTIONS.map((q) => ({ label: q, run: () => void this.readSky(q) })),
       { label: script.OWN_QUESTION, run: () => this.askOwn(script.TO_QUESTIONS, () => this.askSky()) },
     ]);
@@ -633,6 +660,11 @@ export class RitualPage implements OnInit {
       this.listen(reading.id, this.round);
     } catch (e) {
       if (!current()) return;
+      if (e instanceof ApiError && e.status === 429) {
+        await this.usage.refresh();
+        if (!current()) return;
+        if (this.usage.spent()) return this.rest();
+      }
       this.say([errorText(e)], [
         { label: "Tentar de novo", run: () => void this.readSky(question) },
         { label: "Mudar a pergunta", run: () => this.askSky() },
@@ -694,14 +726,18 @@ export class RitualPage implements OnInit {
       }
     }, delay);
   }
-  private comfort(care: Care, again: () => void) {
+  private comfort(care: Care, again: () => void, onward?: Choice) {
     this.calling.set(-1);
     this.mood.set(care.mood);
     this.say(care.lines, [
-      ...care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })),
+      ...this.contacts(care),
+      ...(onward ? [onward] : []),
       { label: "Fazer outra pergunta", run: again },
       { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
     ]);
+  }
+  private contacts(care: Care): Choice[] {
+    return care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") }));
   }
   private interpret() {
     const reading = this.reading();
@@ -720,7 +756,7 @@ export class RitualPage implements OnInit {
       this.say([reading.result.summary, ...reading.result.reflections, lines.FAREWELL], this.endings());
     } else {
       this.mood.set("serious");
-      this.say([["llm_not_configured", "ai_release_not_approved"].includes(reading.error_code ?? "") ? lines.NO_READER : lines.FAILED], this.endings());
+      this.say([["llm_not_configured", "ai_release_not_approved"].includes(reading.error_code ?? "") ? lines.NO_READER : lines.FAILED, UNSURE.lines[1]], [...this.contacts(UNSURE), ...this.endings()]);
     }
   }
   private endings(): Choice[] {

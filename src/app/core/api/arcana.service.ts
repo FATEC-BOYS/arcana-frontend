@@ -3,6 +3,16 @@ import { Router } from "@angular/router";
 import { API_BASE_URL } from "../config/api-config";
 import { Tokens, User } from "./models";
 
+/** The limits that have a name say which one it was. */
+const LIMITS: Record<string, string> = {
+  "Daily reading limit reached": "As consultas de hoje acabaram. As estrelas no topo dizem quando elas voltam.",
+  "Daily message limit reached": "As perguntas de conversa de hoje acabaram. Elas voltam com as próximas consultas.",
+  "Daily chart limit reached": "Os mapas de hoje acabaram. Amanhã você pode calcular outros.",
+  "Conversation limit reached": "Esta conversa chegou ao fim. Uma nova leitura abre outra.",
+  "Retry limit reached": "Esta leitura já foi tentada vezes demais. Suas cartas continuam guardadas.",
+  "Too many attempts": "Foram muitas tentativas seguidas. Espere alguns minutos.",
+};
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -24,7 +34,7 @@ export class ApiError extends Error {
             : status === 401
               ? "Sua sessão expirou. Entre novamente."
               : status === 429
-                ? "Seu limite de uso foi atingido. Aguarde antes de tentar novamente."
+                ? LIMITS[String(detail)] ?? "Foram muitos pedidos. Espere um pouco antes de tentar novamente."
                 : status === 409
                   ? "Esta ação não está disponível neste momento. Atualize e tente novamente."
                   : status === 422
@@ -51,6 +61,8 @@ export class ArcanaService {
   private readonly tokens = signal<Tokens | null>(this.readTokens());
   readonly user = signal<User | null>(null);
   readonly signedIn = () => !!this.tokens();
+  /** Counts what may have spent or returned a use, so that who tells the limits asks again. */
+  readonly asked = signal(0);
   private refreshing: Promise<void> | null = null;
   private epoch = 0;
   private readTokens(): Tokens | null {
@@ -165,10 +177,15 @@ export class ArcanaService {
     key?: string,
     protectedRoute = true,
   ): Promise<T> {
-    return this.guarded(
+    const answer = this.guarded(
       (access) => this.wire<T>(path, method, body, key, access),
       protectedRoute,
     );
+    if (method === "POST" && /^\/(readings|encounters\/portrait)/.test(path)) {
+      const count = () => this.asked.update((n) => n + 1);
+      answer.then(count, count);
+    }
+    return answer;
   }
   /** Sends with the session of the person, renewing it once when it ended. */
   private async guarded<T>(

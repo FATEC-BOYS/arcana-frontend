@@ -21,9 +21,13 @@
       <input id="profile-name" name="profileName" [(ngModel)]="name" required maxlength="80" autocomplete="name" />
       @if (name.trim() && name.trim() !== api.user()?.name) { <button class="link" [disabled]="busy() || form.invalid">Salvar nome</button> }
     </form>
-    <p><b>E-mail</b>{{ mail()[0] }}<wbr />{{ mail()[1] }}</p>
-    @if (reading(); as r) { <p><b>Leituras de hoje</b>{{ r.used }} de {{ r.limit }}, renova às {{ renews() }}</p> }
+    <p><b>E-mail</b>{{ mail()[0] }}<wbr />{{ mail()[1] }}
+      @if (api.user()?.email_confirmed === true) { <span class="state">Confirmado</span> }
+      @else if (api.user()?.email_confirmed === false) { <span class="state" role="status">{{ asked() ? "Link enviado, vale por 24 horas" : "Ainda não confirmado" }}</span> <button type="button" class="link" [disabled]="busy()" (click)="confirmMail()">{{ asked() ? "Enviar de novo" : "Enviar o link" }}</button> }
+    </p>
+    @if (usage.reading(); as r) { <p><b>Consultas de hoje</b>{{ r.used }} de {{ r.limit }}, renovam {{ usage.renews() }}</p> }
     <p><b>Minhas compras</b><a class="link" routerLink="/app/compras">Ver meus quadros</a></p>
+    <p><b>Meus dados</b><a class="link" routerLink="/cookies" fragment="preferencias">Escolhas de privacidade</a></p>
     @if (!leaving() && error()) { <p class="said" role="alert">{{ error() }}</p> }
     @if (notice()) { <p class="said" role="status">{{ notice() }}</p> }
   </section>
@@ -54,7 +58,7 @@
       }
     }
   </ol>
-  <small class="fine">Entretenimento e reflexão.</small>
+  <arcana-fine class="fine" />
 
   <dialog #farewell (close)="leaving.set(false)" aria-labelledby="farewell-title">
     <h2 id="farewell-title">Excluir minha conta</h2>

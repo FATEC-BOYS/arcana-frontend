@@ -6,8 +6,16 @@
     <arcana-veil [done]="arrived()" title="Nova leitura" animate.leave="gone" />
   }
 
-  <header class="paper title sheet-of-paper" data-paper="title"><h1>O que pede sua atenção?</h1></header>
+  <header class="paper title sheet-of-paper" data-paper="title"><h1>{{ resting() ? "Por hoje, as cartas descansam" : "O que pede sua atenção?" }}</h1></header>
 
+  @if (resting()) {
+    <section class="paper page sheet-of-paper" data-paper="page" aria-label="Consultas de hoje">
+      <p class="spent">Você já fez {{ usage.reading()!.limit === 1 ? "a consulta" : "as " + usage.reading()!.limit + " consultas" }} de hoje. {{ host().name }} espera você {{ usage.renews() }}, com a mesa pronta.</p>
+      <p>Enquanto isso, você pode voltar às suas leituras e continuar a conversa com elas.</p>
+      <a class="text-link" routerLink="/app/diario">Abrir meu diário</a>
+      @if (question()) { <p class="fineprint">Sua pergunta, para você guardar: “{{ question() }}”</p> }
+    </section>
+  } @else {
   <form id="note" class="paper page sheet-of-paper" data-paper="page" (submit)="send($event)">
     <fieldset [disabled]="busy()">
       <label for="question">Sua pergunta</label>
@@ -36,8 +44,9 @@
       <label class="check"><input type="checkbox" [checked]="reversed()" (change)="turnable($any($event.target).checked)" /> Incluir cartas invertidas</label>
     </fieldset>
     @if (error()) { <p class="said" role="alert">{{ error() }}</p> }
-    <p class="fineprint">A leitura fica guardada no seu diário.</p>
+    <p class="fineprint">{{ usage.last() && !busy() ? host().name + " avisa: esta é a última consulta de hoje. Elas voltam " + usage.renews() + "." : "A leitura fica guardada no seu diário." }}</p>
   </form>
+  }
 
   <div class="paper ticket" data-paper="ticket">
     @if (offered()) {
@@ -45,5 +54,5 @@
     }
   </div>
   <p class="sr" role="status">{{ busy() ? action() : "" }}</p>
-  <small class="fine">Entretenimento e reflexão.</small>
+  <arcana-fine class="fine" />
 </main>

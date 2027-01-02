@@ -1,6 +1,7 @@
 :host { display: block; overflow-x: clip; }
 .one { display: grid; align-items: center; max-width: 740px; min-height: 74vh; margin: auto; padding: 28px 12px 54px; }
 .one h1 { max-width: 330px; margin: 0 0 20px; font-size: 41px; }
+.return { margin: 0 0 14px; }
 .lead { margin: 0 0 8px; font-size: 21px; font-weight: 600; }
 .tie { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 26px; align-items: center; margin-bottom: 20px; }
 .tie p { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 600; }
@@ -26,6 +27,7 @@ caption { margin-bottom: 14px; text-align: left; font: 700 24px/1.2 Cinzel, seri
 :is(th, td) { padding: 12px 18px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px dashed #a87a3599; }
 thead th { padding-top: 0; font: 700 14px/1.3 Cinzel, serif; color: #7c1226; }
 tbody th { font-weight: 700; white-space: nowrap; }
+tbody .text-link { min-width: 44px; font-weight: 700; font-size: 21px; text-align: left; color: #7c1226; }
 small { display: block; font-size: 16px; font-weight: 600; color: #6e4b38; }
 .mail, td { overflow-wrap: anywhere; }
 .act { color: #7c1226; font-weight: 700; }

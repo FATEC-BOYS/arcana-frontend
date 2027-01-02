@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, ElementRef, HostListener, inject, signal, untracked, viewChild } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -9,6 +10,7 @@ import {
   errorText,
 } from "../../core/api/arcana.service";
 import { Journal, Message, Reading } from "../../core/api/models";
+import { UsageService } from "../../core/usage/usage.service";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 import { CareNoteComponent } from "../../shared/care/care-note.component";
 import { careFor } from "../../shared/care/guard";
@@ -21,12 +23,14 @@ import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.com
 import { Drafts } from "../../core/auth/unsaved-changes.guard";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
 import { VeilComponent } from "../../shared/ui/veil.component";
+/** From how many questions left the conversation starts to count them. */
+const FEW = 5;
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
+  imports: [FineComponent, TopBarComponent, VeilComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })
@@ -38,6 +42,14 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   readonly reading = signal<Reading | null>(null);
   readonly messages = signal<Message[]>([]);
   readonly revealed = signal<number[]>([]);
+  readonly usage = inject(UsageService);
+  /** Questions that can still be asked here, told only when they are few, and what ends first: the day or this conversation. */
+  readonly left = computed(() => {
+    const most = this.usage.perReading();
+    const here = most === undefined ? Infinity : Math.max(0, most - this.messages().length);
+    const today = this.usage.message()?.remaining ?? Infinity, count = Math.min(here, today);
+    return count <= FEW ? { count, today: today < here } : null;
+  });
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly noteLoading = signal(true);
@@ -71,8 +83,6 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     const at = this.shown(), card = at === null ? undefined : this.cards()[at];
     return card ? { position: card.position, words: (card.name + (card.reversed ? ", invertida" : "")).split(" ") } : null;
   });
-  /** Drawing of the sky, in the readings of a birth chart. */
-  readonly sky = signal("");
   /** Cards to turn; the portrait keeps its arcana in a drawing. */
   readonly cards = computed(() => {
     const r = this.reading();
@@ -92,7 +102,6 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
       clearTimeout(this.timer);
-      this.showSky(null);
     });
     effect(() => {
       const faces = this.faces(), drawn = this.drawn(), id = this.dealt();
@@ -133,7 +142,6 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
       this.opened.set(false);
       this.side.set("Carta");
       this.looking.set("cards");
-      this.showSky(null);
       this.note = "";
       this.favorite = false;
       this.savedNote = "";
@@ -162,16 +170,10 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   }
   /** Paints the faces of a reading that has just arrived. */
   private async prepare(ticket: number) {
-    this.showSky(this.reading()?.facts.chart?.svg ?? null);
     const faces = await Promise.all(this.cards().map((c) => cardFront(c.card_id, c.name, c.reversed)));
     if (!this.alive || ticket !== this.generation) return;
     this.faces.set(faces);
     this.dealt.set(this.id);
-  }
-  /** The drawing is shown as an image, never as markup of the page. */
-  private showSky(svg: string | null) {
-    if (this.sky()) URL.revokeObjectURL(this.sky());
-    this.sky.set(svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : "");
   }
   openLetter() {
     this.scene?.dismiss();
@@ -220,6 +222,8 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
         this.api.request<Message[]>("/readings/" + this.id + "/messages"),
       ]);
       if (!this.alive || ticket !== this.generation) return;
+      // What failed by our fault was given back.
+      if (!initial && reading.status === "failed" && this.reading()?.status !== "failed") void this.usage.refresh();
       this.reading.set(reading);
       this.messages.set(messages);
       this.error.set("");

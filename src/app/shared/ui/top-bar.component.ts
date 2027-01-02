@@ -2,6 +2,7 @@ import { Component, computed, inject } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { ArcanaService } from "../../core/api/arcana.service";
 import { SignOutService } from "../../core/auth/sign-out.service";
+import { DailyStarsComponent } from "./daily-stars.component";
 import { PlaceMenuComponent, wayBack } from "./place-menu.component";
 
 const DOOR = "/entrar";
@@ -13,7 +14,7 @@ const VISITOR = [{ name: "O salão", path: "/ritual" }, CARDS, SKY, { name: "Ent
 @Component({
   selector: "arcana-top-bar",
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, PlaceMenuComponent],
+  imports: [RouterLink, RouterLinkActive, DailyStarsComponent, PlaceMenuComponent],
   template: `
     <a class="wordmark" routerLink="/" aria-label="Arcana, início">Arcana</a>
     <nav aria-label="Principal">
@@ -23,6 +24,7 @@ const VISITOR = [{ name: "O salão", path: "/ritual" }, CARDS, SKY, { name: "Ent
     </nav>
     <ng-content />
     @if (api.signedIn()) {
+      <arcana-daily-stars />
       <button type="button" class="leave" [disabled]="exit.busy()" (click)="exit.leave()">{{ exit.busy() ? "Saindo…" : "Sair" }}</button>
     }
     <arcana-place-menu />
@@ -39,6 +41,8 @@ const VISITOR = [{ name: "O salão", path: "/ritual" }, CARDS, SKY, { name: "Ent
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
     p { position: absolute; right: 24px; top: 100%; margin: 8px 0 0; padding: 10px 16px; background: #4a0a16; color: #ffe0dc; font-size: 17px; }
     @media (max-width: 1020px) { nav { display: none; } .wordmark { margin-right: auto; } :host { gap: 18px; padding: 0 16px; } }
+    /* The menu has the way out too. */
+    @media (max-width: 480px) { .leave { display: none; } :host { gap: 8px; padding: 0 12px; } }
   `,
 })
 export class TopBarComponent {

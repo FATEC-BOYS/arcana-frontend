@@ -1,8 +1,10 @@
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
-import { Card, Encounters, Usage } from "../../core/api/models";
+import { Card, Encounters } from "../../core/api/models";
+import { UsageService } from "../../core/usage/usage.service";
 import { TablePage } from "../../shared/book/table.page";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
 import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
@@ -11,13 +13,12 @@ import { VeilComponent } from "../../shared/ui/veil.component";
 import type { ProfileScene } from "./book/profile.scene";
 import { cardSpots, layoutFor } from "./book/layout";
 
-const clock = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" });
 
 /** The account of a person: their own card, still without a name of arcana, and those that found them. */
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, NamelessFigureComponent, TopBarComponent, VeilComponent],
+  imports: [FineComponent, FormsModule, RouterLink, NamelessFigureComponent, TopBarComponent, VeilComponent],
   templateUrl: "./profile.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./profile.page.css"],
 })
@@ -30,7 +31,8 @@ export class ProfilePage extends TablePage<ProfileScene> {
   /** The dialog is open: what goes wrong is said inside it, for the page under it cannot be read. */
   readonly leaving = signal(false);
   readonly notice = signal("");
-  readonly usage = signal<Usage | null>(null);
+  readonly asked = signal(false);
+  readonly usage = inject(UsageService);
   readonly nights = signal<Encounters | null>(null);
   private readonly faces = signal<readonly (string | undefined)[]>([]);
   private readonly majors = signal<readonly Card[]>([]);
@@ -42,8 +44,6 @@ export class ProfilePage extends TablePage<ProfileScene> {
     const mail = this.api.user()?.email ?? "", at = mail.indexOf("@");
     return at < 0 ? [mail, ""] : [mail.slice(0, at), mail.slice(at)];
   });
-  readonly reading = computed(() => this.usage()?.quotas["reading"]);
-  readonly renews = computed(() => clock.format(new Date((this.usage()?.resets_at ?? 0) * 1000)));
   /** One place for each major arcana, in the order of the deck. */
   readonly places = computed(() => {
     const found = new Map(this.nights()?.found.map((x) => [x.card_id, x])), layout = layoutFor(this.kind()), { cards } = layout;
@@ -89,7 +89,6 @@ export class ProfilePage extends TablePage<ProfileScene> {
   private async load() {
     try {
       this.name = (await this.api.profile()).name;
-      this.usage.set(await this.api.request<Usage>("/me/usage"));
     } catch (e) {
       this.error.set(errorText(e));
     }
@@ -138,6 +137,13 @@ export class ProfilePage extends TablePage<ProfileScene> {
       await this.api.request("/me", "PATCH", { name: this.name.trim() });
       await this.api.profile();
       this.notice.set("Nome atualizado.");
+    });
+  }
+  /** The link opens "Minhas compras", where the e-mail is confirmed. */
+  async confirmMail() {
+    await this.perform(async () => {
+      await this.api.request("/auth/email-link", "POST");
+      this.asked.set(true);
     });
   }
   async logout() {

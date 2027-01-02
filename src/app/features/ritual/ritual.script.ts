@@ -68,10 +68,13 @@ export const KEEP = [
 export const KEPT = (name: string) => `Pronto, ${name} já está guardada no seu diário. E a sua pergunta continua aqui.`;
 export const STILL_HERE = (name: string) => `Voltamos à mesa. ${name} continua aqui, e a sua pergunta também.`;
 export const MORE_CARDS = "Quantas cartas eu tiro agora para você?";
+export const LAST_ONE = (renews: string) => `Esta é a última consulta de hoje. Elas voltam ${renews}, e eu também.`;
+export const SPENT = (renews: string) => `Por hoje, as cartas descansam. Você já fez todas as consultas do dia, e elas voltam ${renews}. Espero você aqui.`;
 export const SHUFFLING = "Um instante. Estou embaralhando com todo o cuidado que você merece.";
 export const DEALT = "Aqui estão, e são só suas. Posso virar a primeira para você?";
 export const NEXT_CARD = "Ainda tem mais. Vamos à próxima?";
 export const LISTENING = "Todas na mesa. Fique mais um pouco comigo, estou ouvindo o que elas dizem juntas.";
+export const GO_ON = "Seguir para a carta";
 export const NO_READER = "As cartas estão aqui e ficam guardadas no seu diário, mas hoje a minha voz não alcança a leitura completa.";
 export const FAILED = "Algo turvou a leitura. Suas cartas continuam guardadas no seu diário.";
 export const FAREWELL = "É o que elas tinham a dizer. O próximo passo é seu, e eu vou adorar saber como foi. Você volta?";

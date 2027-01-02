@@ -6,12 +6,13 @@ h1, h2 { margin: 0; font: 700 34px/1.1 Cinzel, serif; letter-spacing: 0; color: 
 .found p { margin: 0; font-size: 24px; line-height: 1; }
 .found b { font: 700 30px/1 "Playfair Display", serif; color: var(--wine); }
 
-.who { display: flex; flex-direction: column; justify-content: center; gap: 15px; font-size: 21px; line-height: 1.2; }
+.who { display: flex; flex-direction: column; justify-content: center; gap: 10px; font-size: 21px; line-height: 1.2; }
 .who p { margin: 0; overflow-wrap: anywhere; }
 .who :is(label, p b) { display: block; margin: 0 0 1px; font: 700 15px/1.25 Cinzel, serif; color: var(--wine); }
 input { box-sizing: border-box; width: 100%; padding: 2px 0 4px; border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; color-scheme: light; font: 600 24px/1.2 var(--body); }
 input:focus-visible { outline: 2px dashed #7c122688; outline-offset: 3px; }
 .who .link { padding: 5px 0 0; font-size: 20px; }
+.state { display: block; margin-bottom: -3px; font-size: 17px; font-weight: 700; color: #6e4b38; }
 .said { padding: 7px 10px; background: #7c12261a; color: var(--wine); font-weight: 700; }
 .ticket a { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
 .doors { display: flex; justify-content: center; align-items: center; gap: 30px; font-size: 20px; white-space: nowrap; }

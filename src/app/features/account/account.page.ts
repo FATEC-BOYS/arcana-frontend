@@ -8,6 +8,11 @@ import {
 } from "../../core/api/arcana.service";
 import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { HostService, Mood } from "../../shared/host/host.service";
+import { ReaderComponent } from "../../shared/ui/reader.component";
+import { LegalService } from "../legal/legal.service";
+import { TermsTextComponent } from "../legal/terms-text.component";
+import { TERMS } from "../legal/terms.version";
+import { NewsService } from "../news/news.service";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 
 type Mode = "register" | "login" | "forgot" | "reset";
@@ -21,7 +26,7 @@ const DOORS: Record<Mode, { kind: string; tone: "night" | "rust" | "wine"; stamp
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, CaptchaComponent, TicketComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, ReaderComponent, TermsTextComponent, TicketComponent],
   template: `
     <section class="account-page">
       <div class="account-art" aria-hidden="true">
@@ -84,12 +89,17 @@ const DOORS: Record<Mode, { kind: string; tone: "night" | "rust" | "wine"; stamp
                 (tokenChange)="captchaToken.set($event)"
               />
             }
+            @if (mode === "register") {
+              <label class="check agree"><input type="checkbox" [checked]="agreed()" (click)="$event.preventDefault(); reader.open()" /> <span>{{ agreed() ? "Li e aceito os termos de uso" : "Ler e aceitar os termos de uso" }}</span></label>
+              <p class="small">O uso dos seus dados está em <a class="text-link" routerLink="/privacidade" target="_blank">Privacidade</a>.</p>
+            }
             <button
               class="button"
               [disabled]="
                 busy() ||
                 form.invalid ||
                 (mode === 'reset' && !resetToken) ||
+                (mode === 'register' && !agreed()) ||
                 (captchaRequired && !captchaToken())
               "
             >
@@ -111,6 +121,7 @@ const DOORS: Record<Mode, { kind: string; tone: "night" | "rust" | "wine"; stamp
           @if (notice()) { <p class="feedback" role="status">{{ notice() }}</p> }
         </arcana-ticket>
     </section>
+    <arcana-reader #reader name="Termos de uso e compra" action="Li e aceito" [locked]="true" (answered)="agreed.set(true); reader.close()" (closed)="reader.close()">@if (mode === "register") { <arcana-terms-text /> }</arcana-reader>
   `,
   styles: `
     .account-page {
@@ -149,7 +160,11 @@ const DOORS: Record<Mode, { kind: string; tone: "night" | "rust" | "wine"; stamp
     .bearer { display: flex; align-items: baseline; gap: 12px; height: 32px; }
     .bearer span { flex: none; }
     .bearer strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; font: 400 29px/32px "Petit Formal Script", cursive; color: #7c1226; }
-    .pass input { width: 100%; padding: 7px 4px 8px; }
+    .pass input:not([type="checkbox"]) { width: 100%; padding: 7px 4px 8px; }
+    .pass .agree { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; color: #3b1a16; font: 700 20px/1.2 var(--body); cursor: pointer; }
+    .pass .agree input { border-color: #7c1226; }
+    .pass .agree input::before { background: #7c1226; }
+    .pass .small a { padding: 0; font-size: inherit; }
     .pass .small { margin: 2px 0 0; font-weight: 600; }
     .secret { position: relative; display: block; }
     .secret input { padding-right: 96px; }
@@ -184,6 +199,9 @@ export class AccountPage {
   readonly mode: Mode = this.route.snapshot.data["mode"] || "register";
   readonly door = DOORS[this.mode];
   readonly shown = signal(false);
+  /** The box is only ticked at the end of the text. */
+  readonly agreed = signal(false);
+  private readonly news = inject(NewsService);
   readonly busy = signal(false);
   readonly error = signal("");
   readonly notice = signal("");
@@ -198,6 +216,7 @@ export class AccountPage {
   password = "";
   resetToken = "";
   constructor() {
+    if (this.mode === "register") void inject(LegalService).load();
     if (this.mode === "reset") {
       this.resetToken =
         new URLSearchParams(location.hash.slice(1)).get("token") || "";
@@ -260,10 +279,11 @@ export class AccountPage {
             email: this.email,
             ...challenge,
             password: this.password,
-            ...(this.mode === "register" ? { name: this.name.trim() } : {}),
+            ...(this.mode === "register" ? { name: this.name.trim(), terms_version: TERMS.version } : {}),
           },
         );
         this.password = "";
+        if (this.mode === "register") await this.news.catchUp();
         const target = this.route.snapshot.queryParamMap.get("returnUrl");
         await this.router.navigateByUrl(
           target?.startsWith("/") && !target.startsWith("//")

@@ -49,4 +49,13 @@ const CARE: Record<string, Care> = {
     contacts: [],
   },
 };
+/** Nobody could tell what the question asks for: the help comes first, and the person decides. */
+export const UNSURE: Care = {
+  mood: "serious",
+  lines: [
+    "Antes da carta, um cuidado. Hoje eu não consigo perceber quando uma pergunta pede mais do que uma carta.",
+    "Se você está passando por um momento difícil, as cartas podem esperar. No CVV, pelo 188, tem gente para ouvir você a qualquer hora, de graça e em sigilo.",
+  ],
+  contacts: CARE["guard_crisis"].contacts,
+};
 export const careFor = (code: string | null | undefined): Care | undefined => (code ? CARE[code] : undefined);

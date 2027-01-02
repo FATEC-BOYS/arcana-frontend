@@ -123,7 +123,6 @@ async function mock(page: Page) {
               created_at: 1792270000,
               data: {
                 birth_time_known: false,
-                svg: null,
                 planets: { moon: { sign: "Can", position: 12.3 } },
                 limitations: ["Horário desconhecido: posições aproximadas."],
               },
@@ -143,7 +142,19 @@ async function signUp(page: Page) {
   await page.getByLabel("Como podemos chamar você?").fill(user.name);
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.locator("form button.button").click();
+}
+/** The terms are only accepted at the end of them. */
+async function agree(page: Page) {
+  await page.getByText("Ler e aceitar os termos de uso").click();
+  const yes = page.getByRole("button", { name: "Li e aceito" });
+  // The text grows when the facts of the server arrive, so the end may move once.
+  await expect(async () => {
+    await page.getByRole("region", { name: "Termos de uso e compra" }).evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+    await expect(yes).toBeEnabled({ timeout: 300 });
+  }).toPass();
+  await yes.click();
 }
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
@@ -172,6 +183,7 @@ test("registers and opens the persisted diary", async ({ page }) => {
   await page.getByLabel("Como podemos chamar você?").fill("Ale");
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL(/diario/);
   await expect(
@@ -296,13 +308,13 @@ test("retains idempotency after a failed request and shows quota errors", async 
   await page.route("**/api/v1/readings", async (route) => {
     if (route.request().method() === "POST") {
       keys.push(route.request().headers()["idempotency-key"]);
-      await route.fulfill({ status: 429, json: { detail: "Limit" } });
+      await route.fulfill({ status: 429, json: { detail: "Daily reading limit reached" } });
     } else await route.fallback();
   });
   await page.goto("/leitura");
   await page.getByLabel("Sua pergunta", { exact: true }).fill(reading.question);
   await page.getByRole("button", { name: "Abrir as cartas" }).click();
-  await expect(page.getByRole("alert")).toContainText("limite de uso");
+  await expect(page.getByRole("alert")).toContainText("acabaram");
   await page.getByRole("button", { name: "Abrir as cartas" }).click();
   await expect.poll(() => keys.length).toBe(2);
   expect(keys[0]).toBe(keys[1]);
@@ -333,6 +345,7 @@ test("keeps the destination between the doors and writes the name on the ticket"
   await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Esconder a senha" }).click();
   await expect(password).toHaveAttribute("type", "password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/app/conta");
 });
@@ -429,7 +442,7 @@ test("follows the threads between the planets of a chart", async ({ page }) => {
   const place = (sign: string, position: number) => ({ sign, position });
   const tie = (p1_name: string, aspect: string, p2_name: string, orbit: number) => ({ p1_name, aspect, p2_name, orbit });
   const data = {
-    birth_time_known: true, svg: null, limitations: [], ascendant: place("Lib", 3),
+    birth_time_known: true, limitations: [], ascendant: place("Lib", 3),
     planets: { sun: place("Gem", 21.5), moon: place("Leo", 0.5), venus: place("Can", 27), jupiter: place("Sco", 5.3) },
     // The node has no medal here, and the last angle has no name.
     aspects: [tie("Moon", "square", "Jupiter", 4.8), tie("Moon", "conjunction", "Venus", -3.6), tie("Moon", "trine", "Mean_Node", 1), tie("Sun", "quintile", "Jupiter", 0.2)],
@@ -640,7 +653,9 @@ test("signs out of this device only, from the bar or from the menu", async ({ pa
   const note = page.getByLabel("Anotação privada");
   await note.fill("Ainda não guardei.");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page.locator("arcana-top-bar").getByRole("button", { name: "Sair", exact: true }).click();
+  // On a phone only the menu has the way out: the bar is for the stars.
+  const phone = page.viewportSize()!.width <= 480;
+  await (phone ? await openMenu(page) : page.locator("arcana-top-bar")).getByRole("button", { name: "Sair", exact: true }).first().click();
   await expect(note).toHaveValue("Ainda não guardei.");
   expect(asked).toEqual([]);
   page.once("dialog", (dialog) => dialog.accept());
@@ -899,6 +914,7 @@ test("a visitor turns a card and the diary receives that same card", async ({ pa
   await page.getByLabel("Como podemos chamar você?").fill("Ale");
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByText("1 de 3")).toBeVisible();
@@ -946,9 +962,12 @@ test("a question in crisis gets care before any card, and only the visitor's own
   expect(calls.filter((x) => x.path === "/encounters/visitor")).toHaveLength(0);
   await expect(page.getByRole("button", { name: "Criar meu diário" })).toHaveCount(0);
   await page.getByRole("button", { name: "Fazer outra pergunta" }).click();
-  // When the server cannot tell, the card goes on.
+  // When the server cannot tell, the help comes before the card, and the person decides.
   code = "off";
   await ask("O que eu quero aprender?");
+  await until(page, "Ligar para o CVV, 188");
+  expect(calls.filter((x) => x.path === "/encounters/visitor")).toHaveLength(0);
+  await page.getByRole("button", { name: "Seguir para a carta" }).click();
   await until(page, "Virar a carta");
   await page.getByRole("button", { name: "Mudar a pergunta" }).click();
   await page.getByRole("button", { name: "O trabalho" }).click();
@@ -1152,11 +1171,11 @@ test("two tabs that open together are one visit", async ({ page, context }) => {
 });
 
 /** The administration of who runs the house. */
-async function house(page: Page, start: string) {
+async function house(page: Page, start: string, at = "/app/administracao") {
   await session(page);
   await mock(page);
   let status = start;
-  const order = { number: 7, price_cents: 1490, email: "buyer@example.com", title: "O céu do nosso sim", status: "released", pix_id: "ARCANA7", created_at: 1792270000 };
+  const order = { id: "order-7", number: 7, price_cents: 1490, email: "buyer@example.com", title: "O céu do nosso sim", status: "released", pix_id: "ARCANA7", created_at: 1792270000 };
   const access = () => ({ status, until: status === "open" ? soon() : null, recovery_left: 8 });
   await page.route("**/api/v1/admin/**", (route) => {
     const req = route.request(), path = new URL(req.url()).pathname.replace("/api/v1/admin", ""), body = req.postDataJSON();
@@ -1171,8 +1190,18 @@ async function house(page: Page, start: string) {
     if (path === "/orders") return route.fulfill(status === "open" ? { json: { totals: [{ status: "released", count: 1, cents: 1490 }, { status: "checking", count: 2, cents: 2980 }], orders: [order] } } : { status: 403, json: { detail: "admin_closed" } });
     return route.fulfill({ json: access() });
   });
-  await page.goto("/app/administracao");
-  return { expire: () => (status = "code") };
+  const decided: string[] = [];
+  await page.route("**/api/v1/admin/orders/**", (route) => {
+    const [, what] = new URL(route.request().url()).pathname.split("/admin/orders/order-7/");
+    if (status !== "open") return route.fulfill({ status: 403, json: { detail: "admin_closed" } });
+    if (what) {
+      decided.push(what);
+      order.status = { release: "released", refund: "refunded" }[what]!;
+    }
+    return route.fulfill({ json: order });
+  });
+  await page.goto(at);
+  return { decided, order, expire: () => (status = "code") };
 }
 
 test("who runs the house ties a phone before seeing any sale", async ({ page }) => {
@@ -1204,6 +1233,52 @@ test("who runs the house ties a phone before seeing any sale", async ({ page }) 
   await expect(page.getByText("buyer@example.com")).toBeVisible();
   await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Código do celular" })).toBeVisible();
+});
+
+test("an order is released and refunded inside the administration", async ({ page }) => {
+  // The link of an old mail arrives here, and waits for the code of the phone.
+  const door = await house(page, "code", "/app/administracao?pedido=order-7");
+  door.order.status = "checking";
+  await page.getByLabel("Código do aplicativo, ou um dos de reserva").fill("123456");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Liberar o arquivo" }).click();
+  await expect(page.getByRole("status")).toContainText("Arquivo liberado");
+  await page.getByRole("button", { name: "Voltar às vendas" }).click();
+  await expect(page).toHaveURL("/app/administracao");
+  await page.getByRole("button", { name: "Abrir o pedido 7" }).click();
+  await page.getByRole("button", { name: "Registrar devolução" }).click();
+  // The time ran out with the order open: nothing is decided, and the code is asked again.
+  door.expire();
+  await page.getByRole("button", { name: "Já devolvi o Pix" }).click();
+  await page.getByLabel("Código do aplicativo, ou um dos de reserva").fill("123456");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  expect(door.decided).toEqual(["release"]);
+  await page.getByRole("button", { name: "Registrar devolução" }).click();
+  await page.getByRole("button", { name: "Já devolvi o Pix" }).click();
+  await expect(page.getByRole("status")).toContainText("Valor devolvido");
+  expect(door.decided).toEqual(["release", "refund"]);
+});
+
+test("no page asks for what the security policy forbids", async ({ page }) => {
+  const refused: string[] = [];
+  page.on("console", (line) => line.text().includes("Content Security Policy") && refused.push(line.text()));
+  await session(page);
+  await mock(page);
+  for (const path of ["/", "/ritual", "/biblioteca", "/ceu", "/app/diario", "/app/leitura", "/app/conta", "/app/mapa"]) {
+    const answer = await page.goto(path);
+    expect(answer!.headers()["content-security-policy"]).toContain("script-src 'self' https://challenges.cloudflare.com;");
+    await page.waitForTimeout(700);
+    // The styles of the house arrived.
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--wine"))).toBeTruthy();
+  }
+  // And a script that somebody puts in the page does not run.
+  await page.evaluate(() => {
+    const s = document.createElement("script");
+    s.textContent = "window.broken = true";
+    document.body.append(s);
+  });
+  expect(await page.evaluate(() => "broken" in window)).toBe(false);
+  expect(refused.length).toBe(1);
 });
 
 test("the sales leave the screen when the time ends, also without a connection", async ({ page }) => {

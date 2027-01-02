@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters, Reading, VisitorCard } from "../../core/api/models";
@@ -31,7 +32,7 @@ const hour = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, RouterLink],
+  imports: [FineComponent, TopBarComponent, VeilComponent, RouterLink],
   templateUrl: "./home.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./home.page.css"],
   host: { "(document:visibilitychange)": "clock.set(seconds())" },

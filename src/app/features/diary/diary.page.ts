@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -38,7 +39,7 @@ const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
+  imports: [FineComponent, TopBarComponent, VeilComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })
@@ -66,8 +67,6 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   readonly clippings = signal<Clipping[]>([]);
   readonly cardBack = cardBack;
   readonly turned = signal<ReadonlySet<number>>(new Set());
-  /** Drawing of the sky, in the readings of a birth chart. */
-  readonly sky = signal("");
   readonly places = FILM;
   readonly tabs = TABS;
   readonly title = TITLE;
@@ -107,7 +106,6 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   constructor() {
     super();
     inject(Drafts).watch(this, inject(DestroyRef));
-    inject(DestroyRef).onDestroy(() => this.showSky(null));
     effect(() => {
       if (this.drawn()) untracked(() => void this.show(0));
     });
@@ -294,7 +292,6 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   private async paste(reading: Reading, ticket: number, delta: number) {
     this.clippings.set([]);
     this.turned.set(new Set());
-    this.showSky(reading.facts.chart?.svg ?? null);
     // The portrait holds every major arcana: its figure is drawn instead of a pile of cards.
     const draws = reading.facts.spread === "portrait" ? [] : reading.facts.cards ?? [];
     try {
@@ -311,11 +308,6 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
       if (ticket === this.noteTicket) this.error.set(errorText(e));
     }
     if (ticket === this.noteTicket) await this.show(delta);
-  }
-  /** The drawing is shown as an image, never as markup of the page. */
-  private showSky(svg: string | null) {
-    if (this.sky()) URL.revokeObjectURL(this.sky());
-    this.sky.set(svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : "");
   }
   turnCard(index: number) {
     void this.scene?.flip(index, !this.turned().has(index));

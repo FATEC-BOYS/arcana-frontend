@@ -3,8 +3,8 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
-    "start": "ng serve --host 0.0.0.0",
-    "build": "node scripts/configure-api.mjs && ng build",
+    "start": "node scripts/build-news.mjs && ng serve --host 0.0.0.0",
+    "build": "node scripts/configure-api.mjs && node scripts/build-news.mjs && ng build",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "playwright test",
     "format": "prettier --write src tests playwright.config.ts scripts"

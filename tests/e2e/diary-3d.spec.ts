@@ -85,7 +85,7 @@ test("gives the note back when the question could not be sent", async ({ page })
   const waiting = new Promise<void>((done) => (answer = done));
   await page.route("**/api/v1/readings", async (route) => {
     await waiting;
-    await route.fulfill({ status: 429, json: { detail: "Limit" } });
+    await route.fulfill({ status: 429, json: { detail: "Daily reading limit reached" } });
   });
   await page.goto("/app/leitura");
   await expect(page.locator("main.open")).toBeVisible(SLOW);
@@ -97,7 +97,7 @@ test("gives the note back when the question could not be sent", async ({ page })
   await expect(page.locator("main.sealed")).toBeVisible(SLOW);
   await expect(question).toBeDisabled();
   answer();
-  await expect(page.getByRole("alert")).toContainText("limite de uso", SLOW);
+  await expect(page.getByRole("alert")).toContainText("acabaram", SLOW);
   await expect(page.locator("main.sealed")).toHaveCount(0);
   await expect(question).toHaveValue("O que pede minha atenção?");
   expect(errors).toEqual([]);

@@ -1,4 +1,11 @@
-@if (sales(); as s) {
+@if (sales() && desk(); as d) {
+  <section class="one">
+    <div>
+      <p class="return"><button type="button" class="text-link" (click)="back()">Voltar às vendas</button></p>
+      <arcana-order-review [desk]="d" (refused)="close()" />
+    </div>
+  </section>
+} @else if (sales(); as s) {
   <section class="desk">
     <header>
       <h1>Vendas</h1>
@@ -27,7 +34,7 @@
           <tbody>
             @for (o of s.orders; track o.number) {
               <tr>
-                <th scope="row">{{ o.number }} <small>{{ when(o.created_at) }}</small></th>
+                <th scope="row"><button type="button" class="text-link" [attr.aria-label]="'Abrir o pedido ' + o.number" (click)="chosen.set(o.id)">{{ o.number }}</button> <small>{{ when(o.created_at) }}</small></th>
                 <td>{{ o.title }}</td>
                 <td class="mail">{{ o.email }} <small>Pix {{ o.pix_id }}</small></td>
                 <td [class.act]="o.status === 'checking' || o.status === 'held'">{{ says[o.status] }}</td>
@@ -36,7 +43,7 @@
             }
           </tbody>
         </table>
-        <p class="note">Para liberar ou devolver, use o link que chegou no e-mail do pedido.</p>
+        <p class="note">Toque no número do pedido para liberar, aprovar ou devolver.</p>
       } @else {
         <p class="none">Nenhum pedido ainda.</p>
       }

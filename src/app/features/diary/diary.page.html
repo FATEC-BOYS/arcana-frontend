@@ -60,8 +60,6 @@
     @if (spread() === "reading" && selected(); as r) {
       @if (r.facts.spread === "portrait") {
         <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
-      } @else if (sky()) {
-        <img class="sky" [src]="sky()" alt="Desenho do mapa natal" />
       }
       @for (c of clippings(); track $index) {
         @let at = cardBoxes()[$index];
@@ -200,5 +198,5 @@
       <button type="button" (click)="select(selectedIndex() + 1)" [disabled]="saving()" aria-label="Próxima leitura">›</button>
     }
   </div>
-  <small class="fine">Entretenimento e reflexão.</small>
+  <arcana-fine class="fine" />
 </main>

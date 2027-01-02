@@ -1,0 +1,6 @@
+/* What only this page has; the wall and the paper come from the sky frame. */
+.gone { display: none; }
+.picks { margin-top: 14px; }
+.frame:disabled { cursor: default; }
+.city { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; margin: 12px 0 0; font-size: 20px; font-weight: 600; }
+.city .text-link { padding: 2px 0; font-size: 18px; }

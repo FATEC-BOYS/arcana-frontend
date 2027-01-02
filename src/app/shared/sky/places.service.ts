@@ -36,6 +36,12 @@ export class PlacesService {
     const row = places.find((p) => zones[p[5]] === zone) ?? places.find((p) => same.has(p[5]));
     return row ? { label: this.named(row), latitude: row[3], longitude: row[4], timezone: zones[row[5]] } : null;
   }
+  /** The city of the list that stands on these coordinates, when there is only one. */
+  async at({ latitude, longitude, timezone }: Omit<Place, "label">): Promise<Place | null> {
+    const { zones, places } = await this.load();
+    const [row, twin] = places.filter((p) => p[3] === latitude && p[4] === longitude && zones[p[5]] === timezone);
+    return row && !twin ? { label: this.named(row), latitude, longitude, timezone } : null;
+  }
   private named([city, country, region]: Row, name: string = city) {
     return [name, region, country === HOME ? "" : this.countries.of(country)].filter(Boolean).join(", ");
   }

@@ -59,6 +59,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "mapa/:id/quadro",
+        title: "Mapa natal para a parede | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/natal-frame.page").then((m) => m.NatalFramePage),
+      },
+      {
         path: "compras",
         title: "Minhas compras | Arcana",
         loadComponent: () =>
@@ -137,6 +143,9 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./features/night-frame/release.page").then((m) => m.ReleasePage),
       },
+      { path: "termos", title: "Termos de uso e compra | Arcana", loadComponent: () => import("./features/legal/legal.pages").then((m) => m.TermsPage) },
+      { path: "privacidade", title: "Privacidade | Arcana", loadComponent: () => import("./features/legal/legal.pages").then((m) => m.PrivacyPage) },
+      { path: "cookies", title: "Cookies e navegador | Arcana", loadComponent: () => import("./features/legal/legal.pages").then((m) => m.StoragePage) },
       {
         path: "cadastro",
         title: "Criar conta | Arcana",

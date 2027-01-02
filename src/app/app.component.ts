@@ -1,18 +1,22 @@
 import { Component, inject } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 import { ArcanaService } from "./core/api/arcana.service";
+import { BrowserService } from "./features/legal/browser.service";
+import { WelcomeComponent } from "./features/news/welcome.component";
 const VISIT_KEY = "arcana.visit";
 @Component({
   selector: "arcana-root",
   standalone: true,
-  imports: [RouterOutlet],
-  template: "<router-outlet />",
+  imports: [RouterOutlet, WelcomeComponent],
+  template: "<router-outlet />@defer (when signedIn()) { <arcana-welcome /> }",
 })
 export class AppComponent {
+  readonly signedIn: () => boolean;
   constructor() {
     const api = inject(ArcanaService);
+    this.signedIn = api.signedIn;
     if (api.signedIn()) void api.profile().catch(() => {});
-    void this.visit(api);
+    if (inject(BrowserService).counted()) void this.visit(api);
   }
   /** Tells the house, once a day, that someone came. Only the day stays in this browser. */
   private async visit(api: ArcanaService) {
