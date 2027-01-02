@@ -54,7 +54,13 @@ arcana-text-count { margin: -8px 0 12px; }
 .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--wine); }
 fieldset small { margin-left: 14px; }
 .leave { margin-top: 34px; padding-top: 12px; border-top: 1px solid #a87a3566; }
-.leave .slip { margin-right: 18px; }
+/* Like the account farewell, this is a fixed top-layer dialog, not a paper inside the scroll. */
+dialog { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 34px clamp(24px, 6vw, 40px) 30px; border: 0; outline: 1px solid #a87a3599; outline-offset: -11px; background: url("/images/book/paper.webp") center / 420px; box-shadow: 0 30px 60px #000c; color: var(--hand-ink); overflow: auto; }
+dialog::backdrop { background: #0a0307c0; }
+dialog h2 { font-size: 27px; }
+dialog p { margin: 12px 0 16px; overflow-wrap: anywhere; }
+dialog .options { margin-top: 22px; }
+dialog button:disabled { opacity: .5; cursor: default; }
 .page .slip { width: fit-content; }
 .slip:disabled { opacity: .55; cursor: default; }
 .wait { display: flex; gap: 8px; }
