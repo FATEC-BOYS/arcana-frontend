@@ -23,8 +23,8 @@ export class AppComponent {
       localStorage.setItem(VISIT_KEY, today);
     };
     try {
-      // Tabs that open together wait for each other, so that only one of them counts.
-      await (navigator.locks ? navigator.locks.request(VISIT_KEY, tell) : tell());
+      // Of the tabs that open together only one counts. Waiting would not be enough: what a tab writes takes a moment to reach the others.
+      await (navigator.locks ? navigator.locks.request(VISIT_KEY, { ifAvailable: true }, (turn) => (turn ? tell() : undefined)) : tell());
     } catch {
       // A visit that was not counted changes nothing for the person.
     }
