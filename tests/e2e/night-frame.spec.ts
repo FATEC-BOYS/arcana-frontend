@@ -93,7 +93,7 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   };
   let status = "waiting";
   const calls: { path: string; body: unknown }[] = [];
-  const order = () => ({ id: "order", number: 7, price_cents: 1490, hours: 24, email: "a@example.com", recipe, status, pix: status === "waiting" ? { code: "00020126PIX", receiver: "Estúdio" } : null });
+  const order = () => ({ id: "order", number: 7, price_cents: 1490, hours: 24, email: "a@example.com", recipe, status, pix: status === "waiting" ? { code: "00020126PIX", receiver: "Estúdio" } : null, link_expires: status === "released" ? 1801569600 : null });
   await page.route("**/api/v1/orders**", (route) => route.fulfill({ status: 201, json: { ...order(), key: "buyer" } }));
   await press(page);
   const clean = Buffer.from("the clean file");
@@ -163,6 +163,8 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   expect(calls.at(-1)).toEqual({ path: "release", body: { id: "order", key: "seller" } });
 
   await page.goto("/ceu/pedido#order.buyer");
+  await expect(page.getByText(/Este link vale até 2 de fevereiro de 2027/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveAttribute("href", "/cadastro?returnUrl=%2Fapp%2Fcompras");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar A3 em PDF" }).click()]);
   expect(await readFile(await file.path())).toEqual(clean);
   expect(file.suggestedFilename()).toBe("arcana-quadro-2019-07-13-a3.pdf");
@@ -186,4 +188,78 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   await page.goto("/ceu/liberar#order.seller");
   await page.getByRole("button", { name: "Aprovar o pedido" }).click();
   await expect(page.getByRole("button", { name: "Liberar o arquivo" })).toBeVisible();
+});
+
+const sky = {
+  model: "watch", palette: "wine", date: "2019-07-13", time: "20:30", second: false, title: "O céu do nosso sim", names: "",
+  place: { label: "Santo André, SP", latitude: -23.66, longitude: -46.53, timezone: SAO_PAULO.zone },
+};
+test("a link that expired asks for another, which goes by mail", async ({ page }) => {
+  await press(page);
+  const calls: unknown[] = [];
+  let late = false;
+  await page.route("**/api/v1/orders/*", (route) => {
+    const path = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    calls.push([path, route.request().postDataJSON()]);
+    if (path === "renew") return route.fulfill({ status: 202, json: { detail: "Sent" } });
+    if (late) return route.fulfill({ status: 410, json: { detail: "order_link_expired" } });
+    return route.fulfill({ json: { id: "order", number: 7, price_cents: 1490, hours: 24, email: "a@example.com", recipe: sky, status: "released", pix: null, link_expires: 1801612800 } });
+  });
+  await page.goto("/ceu/pedido#order.buyer");
+  await expect(page.getByRole("button", { name: "Baixar A4 em PDF" })).toBeVisible();
+  // The time ends with the page open.
+  late = true;
+  await page.getByRole("button", { name: "Baixar A4 em PDF" }).click();
+  await expect(page.getByRole("heading", { name: "Este link venceu" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Enviar link novo" }).click();
+  await expect(page.getByRole("status")).toContainText("Mandamos um link novo para o e-mail do pedido");
+  expect(calls.at(-1)).toEqual(["renew", { id: "order", key: "buyer" }]);
+});
+test("the account keeps what was bought, once the e-mail is confirmed", async ({ page }) => {
+  await press(page);
+  let confirmed = false, opened = "first";
+  const clean = Buffer.from("the clean file"), calls: unknown[] = [];
+  await page.addInitScript(() => sessionStorage.getItem("arcana.session") || sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "first", refresh_token: "r" })));
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname.replace("/api/v1", "");
+    if (path === "/sky/preview") return route.fallback();
+    if (path === "/auth/refresh") return route.fulfill({ json: { access_token: (opened = "second"), refresh_token: "r" } });
+    // Everything here belongs to the account.
+    if (req.headers()["authorization"] !== "Bearer " + opened) return route.fulfill({ status: 401, json: { detail: "x" } });
+    if (req.method() === "POST") calls.push([path, req.postDataJSON()]);
+    if (path === "/me") return route.fulfill({ json: { id: "u", email: "a@example.com", name: "Ale" } });
+    if (path === "/auth/email-link") return route.fulfill({ status: 202, json: { detail: "Sent" } });
+    if (path === "/auth/confirm-email") {
+      if (req.postDataJSON().token !== "good") return route.fulfill({ status: 400, json: { detail: "x" } });
+      confirmed = true;
+      return route.fulfill({ status: 204 });
+    }
+    const order = { id: "order", number: 7, status: "released", recipe: sky };
+    if (path === "/orders/mine") return route.fulfill({ json: { email_confirmed: confirmed, orders: confirmed ? [order] : [] } });
+    if (path === "/orders/mine/order") return route.fulfill({ json: { ...order, price_cents: 1490, hours: 24, email: "a@example.com", pix: null, link_expires: 1 } });
+    if (path === "/orders/mine/order/file") return route.fulfill({ contentType: "application/pdf", body: clean });
+    return route.fulfill({ status: 404, json: { detail: "x" } });
+  });
+  await page.goto("/app/compras");
+  await expect(page.getByRole("heading", { name: "Confirme seu e-mail" })).toBeVisible();
+  await page.getByRole("button", { name: "Enviar o link" }).click();
+  await expect(page.getByRole("status")).toContainText("a@example.com");
+  await page.goto("/app/compras?old#token=late");
+  await expect(page.getByRole("alert")).toContainText("venceu ou já foi usado");
+  await page.goto("/app/compras?new#token=good");
+  const bought = page.getByRole("link", { name: /O céu do nosso sim.*13 de julho de 2019.*Pronto para baixar/ });
+  await expect(bought).toBeVisible();
+  await expect(bought.getByRole("img")).toBeVisible();
+  // The address does not keep the token.
+  expect(await page.evaluate(() => location.href)).not.toContain("token");
+  await bought.click();
+  await expect(page.getByText("fica guardado na sua conta")).toBeVisible();
+  // The session may end while the page is open: it is renewed also for a file.
+  opened = "none";
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar A4 em PDF" }).click()]);
+  expect(await readFile(await file.path())).toEqual(clean);
+  expect(calls.at(-1)).toEqual(["/orders/mine/order/file", { file: "a4-pdf" }]);
+  await page.getByRole("link", { name: "Voltar às compras" }).click();
+  await expect(page.getByRole("heading", { name: "Minhas compras" })).toBeVisible();
 });

@@ -306,12 +306,15 @@ test("the account shows the arcana found and keeps a new name", async ({ page })
   await page.getByRole("button", { name: "Excluir minha conta" }).click();
   const remove = page.getByRole("button", { name: "Excluir definitivamente" });
   await expect(remove).toBeDisabled();
-  await page.getByLabel("Seu e-mail").fill(user.email);
+  await page.getByLabel("Sua senha").fill("a-long-password");
   await expect(remove).toBeEnabled();
   // What goes wrong is said where the person is.
-  await page.route("**/api/v1/me", (route) => (route.request().method() === "DELETE" ? route.fulfill({ status: 503, json: {} }) : route.fallback()));
+  await page.route("**/api/v1/auth/delete-account", (route) => route.fulfill(route.request().postDataJSON().password === "right-password" ? { status: 204 } : { status: 403, json: { detail: "wrong_password" } }));
   await remove.click();
-  await expect(page.getByRole("dialog", { name: "Excluir minha conta" }).getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Excluir minha conta" }).getByRole("alert")).toContainText("Senha incorreta");
+  await page.getByLabel("Sua senha").fill("right-password");
+  await remove.click();
+  await expect(page).toHaveURL("/");
 });
 test("a tab opened before a new publication still reaches the other pages", async ({ page }) => {
   await session(page);

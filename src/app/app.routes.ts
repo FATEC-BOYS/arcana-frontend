@@ -57,6 +57,18 @@ export const routes: Routes = [
             (m) => m.AstrologyPage,
           ),
       },
+      {
+        path: "compras",
+        title: "Minhas compras | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/purchases.page").then((m) => m.PurchasesPage),
+      },
+      {
+        path: "compras/:id",
+        title: "Seu pedido | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/order.page").then((m) => m.OrderPage),
+      },
       { path: "**", redirectTo: "diario" },
     ],
   },

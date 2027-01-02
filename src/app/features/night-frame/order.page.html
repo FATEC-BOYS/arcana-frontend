@@ -52,7 +52,13 @@
             </li>
           }
         </ul>
-        <p class="small">Este link continua valendo se você precisar baixar de novo.</p>
+        @if (kept) {
+          <p class="small">Este quadro fica guardado na sua conta. Baixe de novo quando precisar.</p>
+        } @else {
+          @if (o.link_expires; as end) { <p class="small">Este link vale até {{ until(end) }}. Depois, esta página manda outro para o seu e-mail.</p> }
+          <p class="small">Para guardar o quadro sem prazo, {{ signedIn() ? "abra suas compras na conta deste mesmo e-mail:" : "crie uma conta com este mesmo e-mail:" }}
+            <a class="text-link" [routerLink]="signedIn() ? '/app/compras' : '/cadastro'" [queryParams]="signedIn() ? null : { returnUrl: '/app/compras' }">{{ signedIn() ? "Minhas compras" : "Criar conta" }}</a></p>
+        }
       }
       @if (o.status === "held") {
         <p class="lead">Vamos olhar o seu pedido antes do pagamento. Quando o Pix estiver pronto, avisamos em <strong>{{ o.email }}</strong>. Não pague nada ainda.</p>
@@ -62,12 +68,25 @@
       <p class="small">Algo saiu errado ou mudou de ideia? Responda ao e-mail do pedido em até 7 dias. O valor volta para a mesma conta que fez o Pix, sem cadastrar nada.</p>
       }
       @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+      @if (kept) { <p class="back"><a class="text-link" routerLink="/app/compras">Voltar às compras</a></p> }
+    </arcana-ticket>
+  } @else if (late()) {
+    <arcana-ticket class="pass" kind="Segunda via" tone="wine" stamp="images/diary/letter-stamped.webp">
+      <h1>Este link <em>venceu</em></h1>
+      @if (renewed()) {
+        <p class="lead" role="status">Mandamos um link novo para o e-mail do pedido. Este aqui não vale mais.</p>
+      } @else {
+        <p class="lead">Seu quadro continua guardado. Mandamos outro link, sem custo, para o e-mail usado na compra.</p>
+        <button type="button" class="button" [disabled]="busy()" (click)="renew()">{{ busy() ? "Enviando…" : "Enviar link novo" }}</button>
+      }
+      <p class="small">Com uma conta neste mesmo e-mail, os quadros ficam guardados sem prazo. <a class="text-link" routerLink="/app/compras">Minhas compras</a></p>
+      @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
     </arcana-ticket>
   } @else if (lost()) {
     <arcana-ticket class="pass" kind="Sem destino" tone="night" stamp="images/diary/butterfly-side.webp">
       <h1>Pedido não <em>encontrado</em></h1>
-      <p class="lead">Abra o link completo que mandamos por e-mail.</p>
-      <a class="button" routerLink="/ceu">Voltar ao quadro</a>
+      <p class="lead">{{ kept ? "Este pedido não está nesta conta." : "Abra o link completo do último e-mail que mandamos." }}</p>
+      <a class="button" [routerLink]="kept ? '/app/compras' : '/ceu'">{{ kept ? "Ver minhas compras" : "Voltar ao quadro" }}</a>
     </arcana-ticket>
   } @else if (error()) {
     <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p>

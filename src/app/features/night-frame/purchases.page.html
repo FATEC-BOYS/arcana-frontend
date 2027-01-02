@@ -1,0 +1,46 @@
+@if (bought(); as b) {
+  @if (!b.email_confirmed) {
+    <section class="one">
+      <arcana-ticket class="pass" kind="Suas compras" tone="rust" stamp="images/diary/letter-stamped.webp">
+        <h1>Confirme seu <em>e-mail</em></h1>
+        @if (sent()) {
+          <p class="lead" role="status">Mandamos um link para <strong>{{ api.user()?.email }}</strong>. Ele vale por 24 horas e pede que você entre na sua conta.</p>
+          <button type="button" class="text-link" [disabled]="busy()" (click)="send()">{{ busy() ? "Enviando…" : "Enviar de novo" }}</button>
+        } @else {
+          <p class="lead">Os quadros comprados com <strong>{{ api.user()?.email }}</strong> ficam guardados aqui. Antes, precisamos saber que este e-mail é seu.</p>
+          <button type="button" class="button" [disabled]="busy()" (click)="send()">{{ busy() ? "Enviando…" : "Enviar o link" }}</button>
+        }
+        @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+      </arcana-ticket>
+    </section>
+  } @else if (!b.orders.length) {
+    <section class="one">
+      <arcana-ticket class="pass" kind="Suas compras" tone="night" stamp="images/diary/key.webp">
+        <h1>A parede está <em>vazia</em></h1>
+        <p class="lead">O quadro que você comprar com <strong>{{ api.user()?.email }}</strong> fica guardado aqui, para baixar de novo quando quiser.</p>
+        <a class="button" routerLink="/ceu">Criar meu quadro</a>
+      </arcana-ticket>
+    </section>
+  } @else {
+    <section class="wall">
+      <h1>Minhas compras</h1>
+      <ul>
+        @for (o of b.orders; track o.id) {
+          <li><a [routerLink]="['/app/compras', o.id]">
+            <div class="frame">@defer (on viewport) { <arcana-sky-preview [recipe]="o.recipe" /> } @placeholder { <div class="wait"></div> }</div>
+            <div class="label">
+              <arcana-torn-paper [across]="26" [down]="12" [seed]="o.number" />
+              <h2>{{ o.recipe.title || "Quadro do céu" }}</h2>
+              <p>{{ night(o.recipe.date) }}</p>
+              <p class="says" [class.ready]="o.status === 'released'">{{ says[o.status] }}</p>
+            </div>
+          </a></li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (error()) {
+  <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p>
+} @else {
+  <p class="lead looking" role="status">Procurando suas compras…</p>
+}

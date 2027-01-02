@@ -46,3 +46,4 @@ dd { margin: 0 0 12px; font-size: 20px; line-height: 1.25; font-weight: 600; ove
   .files { grid-template-columns: minmax(0, 1fr); }
   .code { max-width: 236px; margin: 4px auto 0; }
 }
+.back { margin: 12px 0 0; }

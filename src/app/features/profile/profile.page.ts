@@ -144,9 +144,9 @@ export class ProfilePage extends TablePage<ProfileScene> {
     await this.perform(() => this.api.logout(true));
   }
   async remove() {
-    if (this.confirmation !== this.api.user()?.email) return;
+    if (!this.confirmation) return;
     await this.perform(async () => {
-      await this.api.request("/me", "DELETE");
+      await this.api.request("/auth/delete-account", "POST", { password: this.confirmation });
       this.api.clear();
       await this.router.navigate(["/"]);
     });
