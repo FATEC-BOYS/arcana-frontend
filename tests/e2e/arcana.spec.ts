@@ -880,6 +880,43 @@ async function until(page: Page, name: string) {
   return choice;
 }
 
+test("a question in crisis gets care before any card, and only the visitor's own words are read", async ({ page }) => {
+  await mock(page);
+  const calls = await nameless(page);
+  const read: unknown[] = [];
+  let code: string | null = "guard_crisis";
+  await page.route("**/api/v1/care", (route) => {
+    read.push(route.request().postDataJSON());
+    return code === "off" ? route.fulfill({ status: 503, json: { detail: "care_unavailable" } }) : route.fulfill({ json: { code } });
+  });
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  await page.getByRole("button", { name: "Pular para a escolha" }).click();
+  const own = page.getByRole("button", { name: "Quero dizer com as minhas palavras" });
+  const ask = async (question: string) => {
+    await own.click();
+    await expect(page.getByRole("link", { name: "188" })).toHaveAttribute("href", "tel:188");
+    await page.getByLabel("Sua pergunta").fill(question);
+    await page.getByRole("button", { name: "Perguntar" }).click();
+  };
+  await ask("Por que eu ainda estou aqui?");
+  await until(page, "Ligar para o CVV, 188");
+  await expect(page.getByRole("button", { name: "Conversar por chat no CVV" })).toBeVisible();
+  // No card was spent, and no account is offered.
+  expect(calls.filter((x) => x.path === "/encounters/visitor")).toHaveLength(0);
+  await expect(page.getByRole("button", { name: "Criar meu diário" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Fazer outra pergunta" }).click();
+  // When the server cannot tell, the card goes on.
+  code = "off";
+  await ask("O que eu quero aprender?");
+  await until(page, "Virar a carta");
+  await page.getByRole("button", { name: "Mudar a pergunta" }).click();
+  await page.getByRole("button", { name: "O trabalho" }).click();
+  await page.getByRole("button", { name: "Que passo eu estou adiando na minha carreira?" }).click();
+  await until(page, "Criar meu diário");
+  expect(read).toEqual([{ question: "Por que eu ainda estou aqui?" }, { question: "O que eu quero aprender?" }]);
+});
+
 test("who arrives turns a card in the salon before any account, and finds it there after signing up", async ({ page }) => {
   await mock(page);
   const calls = await nameless(page);
@@ -1072,4 +1109,64 @@ test("two tabs that open together are one visit", async ({ page, context }) => {
   await expect.poll(() => page.evaluate(() => localStorage.getItem("arcana.visit"))).toBeTruthy();
   await page.waitForTimeout(900);
   expect(sent.length).toBe(1);
+});
+
+/** The administration of who runs the house. */
+async function house(page: Page, start: string) {
+  await session(page);
+  await mock(page);
+  let status = start;
+  const order = { number: 7, price_cents: 1490, email: "buyer@example.com", title: "O céu do nosso sim", status: "released", pix_id: "ARCANA7", created_at: 1792270000 };
+  const access = () => ({ status, until: status === "open" ? soon() : null, recovery_left: 8 });
+  await page.route("**/api/v1/admin/**", (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname.replace("/api/v1/admin", ""), body = req.postDataJSON();
+    if (status === "none") return route.fulfill({ status: 404, json: { detail: "Not Found" } });
+    if (path === "/factor") return route.fulfill(body.password === "right" ? { json: { secret: "ABCDEFGH", uri: "otpauth://totp/Arcana:a?secret=ABCDEFGH" } } : { status: 403, json: { detail: "wrong_password" } });
+    if (path === "/factor/confirm" || path === "/enter") {
+      if (body.code !== "123456") return route.fulfill({ status: 403, json: { detail: "wrong_code" } });
+      status = "open";
+      return route.fulfill({ json: path === "/enter" ? access() : { codes: ["aaaa-bbbb-cccc", "dddd-eeee-ffff"] } });
+    }
+    if (path === "/leave") { status = "code"; return route.fulfill({ status: 204 }); }
+    if (path === "/orders") return route.fulfill(status === "open" ? { json: { totals: [{ status: "released", count: 1, cents: 1490 }, { status: "checking", count: 2, cents: 2980 }], orders: [order] } } : { status: 403, json: { detail: "admin_closed" } });
+    return route.fulfill({ json: access() });
+  });
+  await page.goto("/app/administracao");
+  return { expire: () => (status = "code") };
+}
+
+test("who runs the house ties a phone before seeing any sale", async ({ page }) => {
+  const door = await house(page, "setup");
+  await page.getByLabel("Sua senha").fill("wrong");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("alert")).toContainText("Senha incorreta");
+  await page.getByLabel("Sua senha").fill("right");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("img", { name: "QR code para o aplicativo autenticador" })).toBeVisible();
+  await expect(page.getByText("ABCD EFGH")).toBeVisible();
+  await page.getByLabel("Código que apareceu no aplicativo").fill("000000");
+  await page.getByRole("button", { name: "Ligar" }).click();
+  await expect(page.getByRole("alert")).toContainText("Este código não confere");
+  await page.getByLabel("Código que apareceu no aplicativo").fill("123456");
+  await page.getByRole("button", { name: "Ligar" }).click();
+  await expect(page.getByText("dddd-eeee-ffff")).toBeVisible();
+  await page.getByRole("button", { name: "Já guardei" }).click();
+  await expect(page.getByRole("heading", { name: "Vendas" })).toBeVisible();
+  await expect(page.getByText("em 1 venda")).toBeVisible();
+  await expect(page.getByText("buyer@example.com")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // The time ran out: the sales leave the screen and the code is asked again.
+  door.expire();
+  await page.getByRole("button", { name: "Atualizar" }).click();
+  await expect(page.getByText("buyer@example.com")).toHaveCount(0);
+  await page.getByLabel("Código do aplicativo, ou um dos de reserva").fill("123456");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("buyer@example.com")).toBeVisible();
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Código do celular" })).toBeVisible();
+});
+
+test("the administration does not exist for any other account", async ({ page }) => {
+  await house(page, "none");
+  await expect(page).toHaveURL("/app/diario");
 });

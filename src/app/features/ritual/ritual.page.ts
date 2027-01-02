@@ -5,7 +5,7 @@ import { Card, Chart, ChartItem, Draw, Reading, VisitorCard } from "../../core/a
 import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
-import { careFor } from "../../shared/care/guard";
+import { Care, careFor } from "../../shared/care/guard";
 import { pages } from "../../shared/dialogue/pages";
 import { clockTrouble } from "../../shared/sky/birth";
 import { Place, PlacesService } from "../../shared/sky/places.service";
@@ -265,7 +265,7 @@ export class RitualPage implements OnInit {
     const kind = this.asking();
     if (kind === "question" && text.length >= 5) {
       if (this.scene() === "observatory") void this.readSky(text);
-      else void this.oneCard(text);
+      else void this.oneCard(text, true);
     } else if (kind === "date" && text) this.setDate(text);
     else if (kind === "time" && text) this.setTime(text);
     else if (kind === "place") void this.findPlace(text);
@@ -273,8 +273,15 @@ export class RitualPage implements OnInit {
   private spoken(text: string) {
     this.log.update((items) => [...items, { who: "Você", text }]);
   }
-  /** Who has no account turns a real card before anything is asked of them. */
-  private async oneCard(question: string) {
+  /** Some questions need a person, not a card. When the server cannot tell, the card goes on. */
+  private async cared(question: string): Promise<Care | undefined> {
+    const answer = await this.api
+      .request<{ code: string | null }>("/care", "POST", { question }, undefined, false)
+      .catch(() => null);
+    return careFor(answer?.code);
+  }
+  /** Who has no account turns a real card before anything is asked of them. `own` is a question in their words. */
+  private async oneCard(question: string, own = false) {
     const current = this.watch();
     this.question.set(question);
     this.spoken(question);
@@ -284,11 +291,16 @@ export class RitualPage implements OnInit {
     const seen = this.visitorCard.tonight();
     this.say([script.SHUFFLING]);
     this.waiting.set(true);
+    const shuffled = new Promise((done) => setTimeout(done, this.still || seen ? 0 : SHUFFLE_MS));
     try {
+      // First of all, so that the card of the night is not spent on it.
+      const care = own ? await this.cared(question) : undefined;
+      if (!current()) return;
+      if (care) return this.comfort(care, () => this.askTheme());
       const [card, cards] = await Promise.all([
         seen ?? this.visitorCard.draw(),
         this.api.request<Card[]>("/cards", "GET", undefined, undefined, false),
-        new Promise((done) => setTimeout(done, this.still || seen ? 0 : SHUFFLE_MS)),
+        shuffled,
       ]);
       const front = await cardFront(card.card_id, card.name, false);
       if (!current()) return;
@@ -301,7 +313,7 @@ export class RitualPage implements OnInit {
       this.calling.set(0);
     } catch (e) {
       if (!current()) return;
-      this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.oneCard(question) }]);
+      this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.oneCard(question, own) }]);
     }
     this.offerOther();
   }
@@ -682,6 +694,15 @@ export class RitualPage implements OnInit {
       }
     }, delay);
   }
+  private comfort(care: Care, again: () => void) {
+    this.calling.set(-1);
+    this.mood.set(care.mood);
+    this.say(care.lines, [
+      ...care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })),
+      { label: "Fazer outra pergunta", run: again },
+      { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
+    ]);
+  }
   private interpret() {
     const reading = this.reading();
     if (!reading) return;
@@ -689,13 +710,7 @@ export class RitualPage implements OnInit {
     this.frame(this.chart() ? "sky" : "talk");
     const care = careFor(reading.error_code);
     if (care) {
-      this.calling.set(-1);
-      this.mood.set(care.mood);
-      this.say(care.lines, [
-        ...care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })),
-        { label: "Fazer outra pergunta", run: () => (this.chart() ? this.askSky() : this.another()) },
-        { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
-      ]);
+      this.comfort(care, () => (this.chart() ? this.askSky() : this.another()));
     } else if (reading.status === "pending" || reading.status === "processing") {
       this.mood.set("thoughtful");
       this.say([lines.LISTENING]);

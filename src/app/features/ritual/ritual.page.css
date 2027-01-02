@@ -75,6 +75,7 @@ header .plate { pointer-events: auto; }
 form { display: flex; gap: 12px; margin-top: 14px; cursor: default; }
 form :is(textarea, input) { flex: 1; min-width: 0; resize: none; padding: 10px 14px; border: 0; border-bottom: 2px solid #7c122699; background: none; color: #3d1420; font: 600 21px/1.3 "Cormorant Garamond", serif; }
 .hint { display: block; margin-top: 6px; font-size: 16px; color: #6d463a; }
+.hint a { color: #7c1226; font-weight: 700; }
 form ::placeholder { color: #7d574a; opacity: 1; }
 form button { align-self: end; padding: 11px 38px 12px; border: 0; clip-path: var(--strip); background: linear-gradient(#a32038, #6d0f22); color: #fff0cf; font: 700 17px/1.2 Cinzel, serif; cursor: pointer; }
 form button:disabled { opacity: 1; background: #8b6f5c; cursor: default; }

@@ -1,0 +1,97 @@
+@if (sales(); as s) {
+  <section class="desk">
+    <header>
+      <h1>Vendas</h1>
+      <p>
+        @if (access()?.until; as end) { Aberta até {{ until(end) }} }
+        <button type="button" class="text-link" [disabled]="busy()" (click)="load()">Atualizar</button>
+        <button type="button" class="text-link" [disabled]="busy()" (click)="leave()">Fechar</button>
+      </p>
+    </header>
+    @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+    <div class="sum">
+      <arcana-torn-paper [across]="30" [down]="12" [seed]="3" />
+      <p class="sold"><strong>{{ price(sold().cents) }}</strong> {{ sold().count === 1 ? "em 1 venda" : "em " + sold().count + " vendas" }}</p>
+      @if (parts().length) {
+        <dl>
+          @for (part of parts(); track part.name) { <div><dt>{{ part.name }}</dt><dd>{{ part.count }}</dd></div> }
+        </dl>
+      }
+    </div>
+    <div class="book">
+      <arcana-torn-paper [across]="40" [down]="30" [seed]="8" />
+      @if (s.orders.length) {
+        <table>
+          <caption>Últimos pedidos</caption>
+          <thead><tr><th scope="col">Pedido</th><th scope="col">Quadro</th><th scope="col">Quem comprou</th><th scope="col">Situação</th><th scope="col">Valor</th></tr></thead>
+          <tbody>
+            @for (o of s.orders; track o.number) {
+              <tr>
+                <th scope="row">{{ o.number }} <small>{{ when(o.created_at) }}</small></th>
+                <td>{{ o.title }}</td>
+                <td class="mail">{{ o.email }} <small>Pix {{ o.pix_id }}</small></td>
+                <td [class.act]="o.status === 'checking' || o.status === 'held'">{{ says[o.status] }}</td>
+                <td class="money">{{ price(o.price_cents) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="note">Para liberar ou devolver, use o link que chegou no e-mail do pedido.</p>
+      } @else {
+        <p class="none">Nenhum pedido ainda.</p>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="one">
+    @if (codes().length) {
+      <arcana-ticket class="pass" kind="Reserva" tone="wine" stamp="images/diary/letter-stamped.webp">
+        <h1>Guarde estes <em>códigos</em></h1>
+        <p class="lead">Se ficar sem o celular, cada um abre a administração uma única vez. Eles não aparecem de novo.</p>
+        <ul class="codes">@for (code of codes(); track code) { <li>{{ code }}</li> }</ul>
+        <p><button type="button" class="plate" (click)="copy()">{{ copied() ? "Copiados" : "Copiar todos" }}</button></p>
+        <button type="button" class="button" [disabled]="busy()" (click)="kept()">Já guardei</button>
+        @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+      </arcana-ticket>
+    } @else {
+      <arcana-ticket class="pass" kind="Administração" tone="night" stamp="images/diary/key.webp">
+        @if (unconfirmed()) {
+          <h1>Confirme seu <em>e-mail</em></h1>
+          <p class="lead">A administração só abre para uma conta com o e-mail confirmado. O link é enviado em Minhas compras.</p>
+          <a class="button" routerLink="/app/compras">Minhas compras</a>
+        } @else if (picture(); as p) {
+          <h1>Ligue o seu <em>celular</em></h1>
+          <div class="tie">
+            <svg class="code" [attr.viewBox]="p.box" role="img" aria-label="QR code para o aplicativo autenticador" shape-rendering="crispEdges"><path [attr.d]="p.d" /></svg>
+            <p>Abra um aplicativo autenticador, como o Google Authenticator, e leia a imagem. Se preferir, digite a chave:<strong class="secret">{{ secret() }}</strong></p>
+          </div>
+          <form (submit)="confirm($event, code.value)">
+            <label for="first-code">Código que apareceu no aplicativo</label>
+            <input #code id="first-code" required autocomplete="one-time-code" inputmode="numeric" maxlength="7" />
+            <button type="submit" class="button" [disabled]="busy()">{{ busy() ? "Conferindo…" : "Ligar" }}</button>
+          </form>
+        } @else if (access()?.status === "setup") {
+          <h1>Uma segunda <em>chave</em></h1>
+          <p class="lead">Além da senha, a administração pede um código do seu celular. Vamos ligar os dois agora.</p>
+          <form (submit)="invite($event, password.value)">
+            <label for="admin-password">Sua senha</label>
+            <input #password id="admin-password" type="password" required autocomplete="current-password" maxlength="256" />
+            <button type="submit" class="button" [disabled]="busy()">{{ busy() ? "Aguarde…" : "Continuar" }}</button>
+          </form>
+        } @else if (access()?.status === "code") {
+          <h1>Código do <em>celular</em></h1>
+          <form (submit)="enter($event, code.value)">
+            <label for="admin-code">Código do aplicativo, ou um dos de reserva</label>
+            <input #code id="admin-code" required autocomplete="one-time-code" maxlength="20" />
+            <button type="submit" class="button" [disabled]="busy()">{{ busy() ? "Conferindo…" : "Entrar" }}</button>
+          </form>
+        } @else if (error()) {
+          <button type="button" class="text-link" (click)="load()">Tentar de novo</button>
+        } @else {
+          <p class="lead" role="status">Abrindo a porta…</p>
+        }
+        @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+      </arcana-ticket>
+    }
+  </section>
+}

@@ -70,6 +70,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./features/night-frame/order.page").then((m) => m.OrderPage),
       },
+      {
+        path: "administracao",
+        title: "Administração | Arcana",
+        loadComponent: () =>
+          import("./features/admin/admin.page").then((m) => m.AdminPage),
+      },
       { path: "**", redirectTo: "diario" },
     ],
   },
