@@ -1,6 +1,6 @@
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { TicketComponent } from "../../shared/ui/ticket.component";
@@ -14,7 +14,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
 @Component({
   selector: "arcana-take-home",
   standalone: true,
-  imports: [FormsModule, CaptchaComponent, TicketComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, TicketComponent],
   template: `
     @if (offer(); as o) {
       <div class="way">
@@ -51,7 +51,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
                   <b>{{ price(o.price_cents) }}</b>
                   <button class="button" [disabled]="!seen() || busy() || form.invalid || (siteKey && !captcha())">{{ busy() ? "Aguarde…" : seen() ? "Ir para o Pix" : "Desenhando…" }}</button>
                 </div>
-                <p class="small">Guardamos seu e-mail e os dados deste quadro para entregar o pedido. O arquivo é liberado em até {{ o.hours }} horas depois do Pix.</p>
+                <p class="small">Guardamos seu e-mail e os dados deste quadro para entregar o pedido. O arquivo é liberado em até {{ o.hours }} horas depois do Pix. Ao continuar, você aceita os <a class="text-link" routerLink="/termos" target="_blank">termos de compra</a>. Veja também <a class="text-link" routerLink="/privacidade" target="_blank">como cuidamos dos seus dados</a>.</p>
               </form>
             </arcana-ticket>
           </div>
@@ -87,6 +87,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
     form input { width: 100%; }
     .pay { display: flex; align-items: center; gap: 22px; margin-top: 20px; }
     .pay b { font: 700 31px/1 "Playfair Display", serif; color: #7c1226; white-space: nowrap; }
+    form .small a { padding: 0; font-size: inherit; color: #7c1226; }
     form .small { margin: 14px 0 0; font-size: 17px; line-height: 1.3; font-weight: 600; }
     @media (max-width: 900px) {
       .check { grid-template-columns: minmax(0, 620px); padding: 20px 12px 34px; }

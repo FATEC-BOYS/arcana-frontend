@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Reading } from "../../core/api/models";
@@ -26,7 +27,7 @@ const TO = "Às cartas";
 
 @Component({
   standalone: true,
-  imports: [RouterLink, TopBarComponent, VeilComponent, TextCountComponent],
+  imports: [FineComponent, RouterLink, TopBarComponent, VeilComponent, TextCountComponent],
   templateUrl: "./reading-setup.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })

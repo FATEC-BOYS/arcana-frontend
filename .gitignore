@@ -6,3 +6,4 @@ out-tsc/
 *.log
 playwright-report/
 test-results/
+public/novidades.json

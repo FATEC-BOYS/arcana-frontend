@@ -142,7 +142,19 @@ async function signUp(page: Page) {
   await page.getByLabel("Como podemos chamar você?").fill(user.name);
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.locator("form button.button").click();
+}
+/** The terms are only accepted at the end of them. */
+async function agree(page: Page) {
+  await page.getByText("Ler e aceitar os termos de uso").click();
+  const yes = page.getByRole("button", { name: "Li e aceito" });
+  // The text grows when the facts of the server arrive, so the end may move once.
+  await expect(async () => {
+    await page.getByRole("region", { name: "Termos de uso e compra" }).evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+    await expect(yes).toBeEnabled({ timeout: 300 });
+  }).toPass();
+  await yes.click();
 }
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
@@ -171,6 +183,7 @@ test("registers and opens the persisted diary", async ({ page }) => {
   await page.getByLabel("Como podemos chamar você?").fill("Ale");
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL(/diario/);
   await expect(
@@ -292,6 +305,7 @@ test("keeps the destination between the doors and writes the name on the ticket"
   await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Esconder a senha" }).click();
   await expect(password).toHaveAttribute("type", "password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/app/conta");
 });
@@ -860,6 +874,7 @@ test("a visitor turns a card and the diary receives that same card", async ({ pa
   await page.getByLabel("Como podemos chamar você?").fill("Ale");
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await agree(page);
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByText("1 de 3")).toBeVisible();

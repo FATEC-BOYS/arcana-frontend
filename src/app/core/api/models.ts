@@ -3,6 +3,10 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** Absent while the server is older than the page. */
+  email_confirmed?: boolean;
+  terms_version?: string | null;
+  news_seen?: string | null;
 }
 export interface Tokens {
   access_token: string;

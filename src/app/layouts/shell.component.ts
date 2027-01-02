@@ -1,9 +1,10 @@
 import { Component } from "@angular/core";
+import { FineComponent } from "../shared/ui/fine.component";
 import { TopBarComponent } from "../shared/ui/top-bar.component";
 @Component({
   selector: "arcana-shell",
   standalone: true,
-  imports: [TopBarComponent],
+  imports: [FineComponent, TopBarComponent],
   template: `<a class="skip-link" href="#main">Pular para o conteúdo</a>
     <header><arcana-top-bar>
       <button
@@ -18,8 +19,8 @@ import { TopBarComponent } from "../shared/ui/top-bar.component";
     </arcana-top-bar></header>
     <main id="main" tabindex="-1"><ng-content /></main>
     <footer>
-      <span>Arcana. Entre cartas, novas perspectivas.</span
-      ><span>Entretenimento e reflexão.</span>
+      <span>Arcana. Entre cartas, novas perspectivas.</span>
+      <arcana-fine />
     </footer>`,
 })
 export class ShellComponent {

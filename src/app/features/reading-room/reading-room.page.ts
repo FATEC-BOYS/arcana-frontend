@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -29,7 +30,7 @@ type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
+  imports: [FineComponent, TopBarComponent, VeilComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })

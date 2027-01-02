@@ -7,11 +7,17 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - if: github.event_name == 'pull_request'
+        run: node scripts/build-news.mjs "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
       - run: npm run typecheck
       - run: npm run build
       - run: npx playwright install --with-deps chromium

@@ -65,7 +65,7 @@
       } @else if (o.status === "refunded") {
         <p class="lead">{{ price(o.price_cents) }} voltaram para a conta que fez o Pix. O arquivo deste pedido não está mais disponível.</p>
       } @else {
-      <p class="small">Algo saiu errado ou mudou de ideia? Responda ao e-mail do pedido em até 7 dias. O valor volta para a mesma conta que fez o Pix, sem cadastrar nada.</p>
+      <p class="small">Algo saiu errado ou mudou de ideia? Responda ao e-mail do pedido em até 7 dias. O valor volta para a mesma conta que fez o Pix, sem cadastrar nada. As regras estão nos <a class="text-link" routerLink="/termos" fragment="desistir">termos de compra</a>.</p>
       }
       @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
       @if (kept) { <p class="back"><a class="text-link" routerLink="/app/compras">Voltar às compras</a></p> }

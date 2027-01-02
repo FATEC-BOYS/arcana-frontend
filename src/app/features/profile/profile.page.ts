@@ -1,4 +1,5 @@
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { FormsModule } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
@@ -17,7 +18,7 @@ const day = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", ti
 /** The account of a person: their own card, still without a name of arcana, and those that found them. */
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, NamelessFigureComponent, TopBarComponent, VeilComponent],
+  imports: [FineComponent, FormsModule, RouterLink, NamelessFigureComponent, TopBarComponent, VeilComponent],
   templateUrl: "./profile.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./profile.page.css"],
 })
@@ -30,6 +31,7 @@ export class ProfilePage extends TablePage<ProfileScene> {
   /** The dialog is open: what goes wrong is said inside it, for the page under it cannot be read. */
   readonly leaving = signal(false);
   readonly notice = signal("");
+  readonly asked = signal(false);
   readonly usage = inject(UsageService);
   readonly nights = signal<Encounters | null>(null);
   private readonly faces = signal<readonly (string | undefined)[]>([]);
@@ -135,6 +137,13 @@ export class ProfilePage extends TablePage<ProfileScene> {
       await this.api.request("/me", "PATCH", { name: this.name.trim() });
       await this.api.profile();
       this.notice.set("Nome atualizado.");
+    });
+  }
+  /** The link opens "Minhas compras", where the e-mail is confirmed. */
+  async confirmMail() {
+    await this.perform(async () => {
+      await this.api.request("/auth/email-link", "POST");
+      this.asked.set(true);
     });
   }
   async logout() {

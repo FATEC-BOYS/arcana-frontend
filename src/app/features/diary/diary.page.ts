@@ -1,4 +1,5 @@
 import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -38,7 +39,7 @@ const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
+  imports: [FineComponent, TopBarComponent, VeilComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })

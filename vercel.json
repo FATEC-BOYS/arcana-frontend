@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false
+    }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist/arcana/browser",
   "redirects": [

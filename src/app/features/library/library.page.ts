@@ -1,4 +1,5 @@
 import { DatePipe } from "@angular/common";
+import { FineComponent } from "../../shared/ui/fine.component";
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
@@ -29,7 +30,7 @@ const words = (text: string) => " " + text.normalize("NFD").replace(/\p{M}/gu, "
 /** The deck on the table: one card in sight, the others open in a fan below it. */
 @Component({
   standalone: true,
-  imports: [CardFaceComponent, CardFanComponent, DatePipe, RouterLink, TopBarComponent, TornPaperComponent],
+  imports: [FineComponent, CardFaceComponent, CardFanComponent, DatePipe, RouterLink, TopBarComponent, TornPaperComponent],
   templateUrl: "./library.page.html",
   styleUrl: "./library.page.css",
   host: {

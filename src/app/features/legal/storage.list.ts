@@ -1,0 +1,9 @@
+/** Everything that the site keeps in the browser. A test uses the site and compares what it finds with this list. */
+export interface Kept { key: string; name: string; where: "localStorage" | "sessionStorage"; what: string; why: string; until: string; kind: "Essencial" | "Preferência" | "Estatística" }
+export const KEPT: Kept[] = [
+  { key: "arcana.session", name: "Sua entrada na conta", where: "sessionStorage", kind: "Essencial", what: "As chaves que mantêm sua conta aberta nesta aba.", why: "Sem elas, você teria que digitar a senha em cada página.", until: "Até você sair ou fechar a aba." },
+  { key: "arcana.visitor-card", name: "A carta da noite", where: "localStorage", kind: "Essencial", what: "A carta que você virou sem ter conta, com a assinatura do servidor e a hora em que a noite acaba.", why: "Para mostrar a mesma carta se você voltar na mesma noite, e para levar a carta ao seu diário se você criar uma conta.", until: "Até ir para o seu diário ou dar lugar à carta de outra noite." },
+  { key: "arcana.host", name: "Quem recebe você", where: "localStorage", kind: "Preferência", what: "Se você escolheu a Anfitriã ou o Anfitrião.", why: "Para você não precisar escolher de novo.", until: "Até você trocar ou apagar." },
+  { key: "arcana.visit", name: "A visita de hoje", where: "localStorage", kind: "Estatística", what: "Só a data da sua última visita.", why: "Para contar você uma vez por dia. O servidor recebe um aviso sem nome, conta ou identificador, e soma mais um.", until: "Até a próxima visita, ou até você desligar a contagem." },
+  { key: "arcana.uncounted", name: "Não me conte", where: "localStorage", kind: "Preferência", what: "Que você desligou a contagem de visitas.", why: "Para respeitar a sua escolha nas próximas visitas.", until: "Até você ligar de novo ou apagar." },
+];
