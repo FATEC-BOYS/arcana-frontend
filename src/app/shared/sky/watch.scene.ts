@@ -72,6 +72,7 @@ export class WatchScene {
   /** When the sky was found; null while it is still being looked for. */
   private opened: number | null = null;
   private lit = "";
+  private veil = false;
   private frame = 0;
   private last = 0;
   private dead = false;
@@ -421,8 +422,9 @@ export class WatchScene {
       this.coins[o.i].seat.set(s.x * this.spread, s.y, 0.4);
     });
   }
-  tell(key: string) {
+  tell(key: string, veil = false) {
     this.lit = key;
+    this.veil = veil;
   }
   /** Names that follow the medals on the screen. */
   label(tags: { key: string; element: HTMLElement }[]) {
@@ -497,7 +499,7 @@ export class WatchScene {
     this.heart.position.copy(HEART_UP).multiplyScalar(up).add(new Vector3(0, 0, 0.1 + Math.sin(s * 0.9) * 0.03 * up));
     this.heart.rotation.set(-0.1 * up, 0.16 * up, 0);
     for (const { sprite, seed } of this.twinkles) sprite.material.opacity = 0.08 + 0.3 * Math.max(0, Math.sin(s * 1.1 + seed * 2.1)) ** 3;
-    this.renderer.toneMappingExposure += ((this.lit ? 0.62 : 0.92) - this.renderer.toneMappingExposure) * Math.min(1, dt * 4);
+    this.renderer.toneMappingExposure += ((this.lit && this.veil ? 0.62 : 0.92) - this.renderer.toneMappingExposure) * Math.min(1, dt * 4);
     this.medals(s, dt);
     this.renderer.render(this.scene, this.camera);
     this.place();
@@ -514,8 +516,8 @@ export class WatchScene {
       const inwards = (coin.size - 1) * (lit ? 0.5 : 0);
       coin.group.position.set(coin.seat.x * (1 - inwards), coin.seat.y * (1 - inwards) + Math.sin(s * 0.8 + i) * 0.05, coin.seat.z + (lit ? 1 : 0));
       coin.group.rotation.set(-this.pointer.y * 0.2 + Math.sin(s * 0.6 + i * 2) * 0.1, this.pointer.x * 0.25 + Math.sin(s * 0.5 + i) * 0.16, 0);
-      coin.face.emissiveIntensity = lit ? 1.9 : this.lit ? 0.1 : 1.15;
-      coin.halo.material.opacity = lit ? 0.75 : this.lit ? 0.02 : 0.3;
+      coin.face.emissiveIntensity = lit ? 1.9 : this.lit && this.veil ? 0.1 : this.lit ? 0.7 : 1.15;
+      coin.halo.material.opacity = lit ? 0.75 : this.lit && this.veil ? 0.02 : 0.3;
     });
     this.orbit.visible = !!told?.group.visible;
     if (!told) return;
