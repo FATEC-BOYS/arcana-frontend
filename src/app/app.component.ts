@@ -17,10 +17,14 @@ export class AppComponent {
   /** Tells the house, once a day, that someone came. Only the day stays in this browser. */
   private async visit(api: ArcanaService) {
     const today = new Date().toLocaleDateString("sv");
-    try {
+    const tell = async () => {
       if (localStorage.getItem(VISIT_KEY) === today) return;
       await api.request("/visits", "POST", undefined, undefined, false);
       localStorage.setItem(VISIT_KEY, today);
+    };
+    try {
+      // Tabs that open together wait for each other, so that only one of them counts.
+      await (navigator.locks ? navigator.locks.request(VISIT_KEY, tell) : tell());
     } catch {
       // A visit that was not counted changes nothing for the person.
     }

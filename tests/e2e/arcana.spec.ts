@@ -972,3 +972,19 @@ test("counts a visit once a day, without saying who came", async ({ page }) => {
   await expect(page.getByRole("region", { name: "O Anfitrião" })).toBeVisible();
   expect(sent).toEqual(Array(2).fill({ body: null, account: undefined }));
 });
+
+test("two tabs that open together are one visit", async ({ page, context }) => {
+  const other = await context.newPage(), sent: string[] = [];
+  for (const tab of [page, other]) {
+    await mock(tab);
+    await tab.route("**/api/v1/visits", async (route) => {
+      sent.push(route.request().url());
+      await new Promise((done) => setTimeout(done, 600));
+      await route.fulfill({ status: 204 });
+    });
+  }
+  await Promise.all([page.goto("/"), other.goto("/")]);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("arcana.visit"))).toBeTruthy();
+  await page.waitForTimeout(900);
+  expect(sent.length).toBe(1);
+});
