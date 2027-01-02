@@ -96,6 +96,8 @@ export interface ChartData {
   planets: Record<string, { sign: string; position: number }>;
   /** Only calculated when the birth time is known. */
   ascendant?: { sign: string; position: number } | null;
+  /** How the planets look at each other. Empty when the birth time is not known. */
+  aspects?: { p1_name: string; p2_name: string; aspect: string; /** Degrees away from the exact angle. */ orbit: number }[];
 }
 export interface Chart {
   id: string;

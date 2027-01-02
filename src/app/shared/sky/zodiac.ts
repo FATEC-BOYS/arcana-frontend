@@ -14,6 +14,8 @@ export const signSymbols = Object.values(SIGNS).map(([, symbol]) => symbol + TEX
 export const signNames = Object.values(SIGNS).map(([name]) => name);
 export const signName = (key: string) => SIGNS[key]?.[0] ?? key;
 export const planetName = (key: string) => PLANETS[key]?.[0] ?? key;
+/** "do Sol", "da Lua", and the others without an article. */
+export const ofPlanet = (key: string) => ({ sun: "do ", moon: "da " }[key] ?? "de ") + planetName(key);
 export const planetSymbol = (key: string) => (PLANETS[key]?.[1] ?? "✦") + TEXT;
 /** Degrees along the zodiac, from the start of Aries. */
 export const longitudeOf = (point: { sign: string; position: number }) =>
@@ -41,3 +43,23 @@ export function bodiesOf(data?: ChartData) {
 }
 /** Turn of the zodiac that leaves the ascendant, when known, on the left. */
 export const startOf = ({ ascendant }: ChartData) => 180 - (ascendant ? longitudeOf(ascendant) : 0);
+
+/** The angles between two planets that have a name here. `tense` ones pull against each other. */
+const ASPECTS: Record<string, { name: string; says: string; tense: boolean }> = {
+  conjunction: { name: "Conjunção", says: "lado a lado", tense: false },
+  sextile: { name: "Sextil", says: "a 60°, se ajudam", tense: false },
+  square: { name: "Quadratura", says: "a 90°, em tensão", tense: true },
+  trine: { name: "Trígono", says: "a 120°, em harmonia", tense: false },
+  opposition: { name: "Oposição", says: "frente a frente", tense: true },
+};
+export interface Link { from: string; to: string; name: string; says: string; tense: boolean; orb: number }
+/** The threads of a chart, the closest to the exact angle first. */
+export function linksOf(data?: ChartData): Link[] {
+  return (data?.aspects ?? [])
+    .map(({ p1_name, p2_name, aspect, orbit }) => ({ ...ASPECTS[aspect], from: p1_name.toLowerCase(), to: p2_name.toLowerCase(), orb: Math.abs(orbit) }))
+    .filter((link) => link.name && PLANETS[link.from] && PLANETS[link.to])
+    .sort((a, b) => a.orb - b.orb);
+}
+/** The threads of one planet, each with the planet at its other end. */
+export const linksFrom = (key: string, links: readonly Link[]) =>
+  links.filter(({ from, to }) => from === key || to === key).map((link) => ({ ...link, other: link.from === key ? link.to : link.from }));

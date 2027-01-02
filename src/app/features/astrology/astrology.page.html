@@ -68,9 +68,18 @@
     <p class="lead">{{ open.data.birth_time_known ? "As posições do seu nascimento." : "Um retrato aproximado do céu." }}</p>
     <div class="planet-grid">
       @for (planet of planets(); track planet.key) {
-        <div><span>{{ planetName(planet.key) }}</span><strong>{{ signName(planet.sign) }}</strong><small>{{ planet.at }}°</small></div>
+        <button type="button" [attr.aria-pressed]="lit() === planet.key" (click)="lit.set(lit() === planet.key ? '' : planet.key)"><span>{{ planetName(planet.key) }}</span><strong>{{ signName(planet.sign) }}</strong><small>{{ planet.at }}°</small></button>
       }
     </div>
+    @if (tied()) {
+      <h2>{{ lit() ? "Os fios " + ofPlanet(lit()) : "Os fios do seu céu" }}</h2>
+      <p class="small">Cada fio liga dois planetas que se olham de um ângulo especial. Toque num planeta para seguir os dele.</p>
+      <ul class="ties">
+        @for (t of ties(); track t.from + t.to) {
+          <li [class.tense]="t.tense"><strong>{{ planetName(t.from) }} e {{ planetName(t.to) }}</strong><span>{{ t.name }}, {{ t.says }}</span></li>
+        } @empty { <li><span>Nenhum fio sai deste planeta.</span></li> }
+      </ul>
+    }
     @for (limit of open.data.limitations; track $index) { <p class="small">{{ limit }}</p> }
     <form #readingForm="ngForm" (ngSubmit)="interpret()">
       <label for="chart-question">O que você gostaria de explorar?</label>
