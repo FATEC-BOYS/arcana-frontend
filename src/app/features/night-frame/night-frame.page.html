@@ -3,6 +3,7 @@
     <button type="button" class="frame" [class.slim]="model() !== 'watch'" [class.ready]="preview.picture()" [style.--x]="tilt()[0]" [style.--y]="tilt()[1]" (click)="approach()" aria-label="Ver o quadro de perto">
       <arcana-sky-preview #preview="preview" [recipe]="hung()" />
     </button>
+    @if (error() && !hung()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="locate()">Tentar de novo</button></p> }
     @if (preview.error()) { <p class="feedback error" role="alert">{{ preview.error() }} <button type="button" class="text-link" (click)="preview.retry()">Tentar de novo</button></p> }
     @if (home.offer()) { <button type="button" class="button" (click)="print()">Quero imprimir o meu céu</button> }
   </div>

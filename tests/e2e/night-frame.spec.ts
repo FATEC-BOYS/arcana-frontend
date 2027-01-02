@@ -74,6 +74,17 @@ test("says when the server cannot draw and tries again", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ver o quadro de perto" }).locator("img")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+test("says when the cities cannot be loaded and tries again", async ({ page }) => {
+  await press(page);
+  let open = false;
+  await page.route("**/data/places.json", (route) => (open ? route.continue() : route.abort()));
+  await page.goto("/ceu");
+  await expect(page.getByRole("alert")).toContainText("Tente novamente");
+  open = true;
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("button", { name: "Ver o quadro de perto" }).locator("img")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
 test("sells the file by Pix and hands it over only after the release", async ({ page }) => {
   const recipe = {
     model: "line", palette: "wine", date: "2019-07-13", time: "20:30", second: false,

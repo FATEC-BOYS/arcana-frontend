@@ -1,5 +1,6 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { errorText } from "../../core/api/arcana.service";
 import { instants, nowIn } from "../../shared/sky/instant";
 import { PlaceFieldComponent } from "../../shared/sky/place-field.component";
 import { Place, PlacesService } from "../../shared/sky/places.service";
@@ -39,11 +40,14 @@ export class NightFramePage {
   readonly second = signal(false);
   readonly model = signal<Model>("watch");
   readonly palette = signal<Palette>("wine");
+  /** Why the sky of now could not be found. */
+  readonly error = signal("");
   readonly tilt = signal<[number, number]>([0, 0]);
   /** Where the clock of this device is: the sky that hangs here before any choice. */
   private readonly here = signal<Place | null>(null);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
   private readonly form = viewChild.required<ElementRef<HTMLFormElement>>("form");
+  private readonly places = inject(PlacesService);
   private readonly home = viewChild.required(TakeHomeComponent);
 
   private readonly chosen = computed(() => {
@@ -69,7 +73,15 @@ export class NightFramePage {
   });
 
   constructor() {
-    inject(PlacesService).largest(Intl.DateTimeFormat().resolvedOptions().timeZone).then((here) => this.here.set(here), (e) => console.warn("The places could not be loaded", e));
+    void this.locate();
+  }
+  async locate() {
+    this.error.set("");
+    try {
+      this.here.set(await this.places.largest(Intl.DateTimeFormat().resolvedOptions().timeZone));
+    } catch (e) {
+      this.error.set(errorText(e));
+    }
   }
   choose(name: string) {
     this.occasion.set(OCCASIONS.find((o) => o.name === name) ?? OCCASIONS[0]);
