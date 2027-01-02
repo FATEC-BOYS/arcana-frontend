@@ -6,16 +6,9 @@
   }
   <h1 class="sr">O baralho</h1>
 
-  <nav class="account" aria-label="Lugares do Arcana">
-    <a routerLink="/">Início</a>
-    @if (signedIn()) {
-      <a routerLink="/app/diario">Meu diário</a>
-      <a routerLink="/app/leitura">Nova leitura</a>
-    } @else {
-      <a routerLink="/ritual">Abrir as cartas</a>
-      <a routerLink="/entrar">Entrar</a>
-    }
-  </nav>
+  <div class="account">
+    <arcana-place-menu />
+  </div>
 
   <search class="paper search sheet-of-paper" data-paper="search">
     <label>

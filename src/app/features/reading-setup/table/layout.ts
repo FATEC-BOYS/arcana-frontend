@@ -22,8 +22,8 @@ const WIDE: Layout = {
   envelope: spot(3.3, 0.5, 5.5, 3.85, -0.04, 0.2),
   deck: card(-5.55, 0.45, 1.75),
   drawn: card(-2.1, 0.45, 1.5),
-  spreads: [-4.5, -2.3].map((x) => spot(x, -1.75, 2.1, 0.6, 0, 0)),
-  caption: spot(-3.4, -2.45, 6.4, 0.5),
+  spreads: [-4.9, -1.9].map((x) => spot(x, -1.95, 2.85, 0.8, 0, 0)),
+  caption: spot(-3.4, -2.75, 6.4, 0.5),
   ticket: spot(3.3, -3.2, 4.3, 0.84, 0.012, 0.1),
 };
 const TALL: Layout = {
@@ -33,7 +33,7 @@ const TALL: Layout = {
   envelope: spot(0, 1.3, 5.2, 3.64, -0.04, 0.2),
   deck: card(-1.95, -2.2, 1.16),
   drawn: card(0.75, -2.2, 1.05),
-  spreads: [-1.05, 1.05].map((x) => spot(x, -3.68, 2, 0.54, 0, 0.4)),
+  spreads: [-1.32, 1.32].map((x) => spot(x, -3.66, 2.55, 0.66, 0, 0.3)),
   caption: spot(0, -4.2, 5.4, 0.4),
   ticket: spot(0, -4.8, 4.2, 0.76, 0.012, 0.1),
 };

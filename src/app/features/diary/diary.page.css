@@ -38,13 +38,24 @@ textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 2px; }
 .heart:hover .hearts { scale: 1.08; }
 .heart input:focus-visible + .hearts { outline: 2px dashed var(--wine); outline-offset: 4px; }
 
-.tall .account { white-space: nowrap; }
 .list h2 { height: 50px; font-size: 30px; line-height: 44px; }
-.row { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 8px; width: 100%; height: 52px; border-bottom: 1px solid #a87a3577; text-align: left; transition: background .2s; }
-.row:hover, .now { background: #7c122614; }
-.row span { font: 400 21px/1 var(--hand); -webkit-text-stroke: .35px; color: var(--wine); }
-.row strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 22px; font-weight: 600; }
-.row small { font-size: 16px; font-style: italic; }
+/* Each reading is a ticket: its number in a dial, the question, the first card and a gilded stub. */
+.row { position: relative; display: grid; grid-template: "n q t s" 54px "n d t s" 34px / 78px 1fr 66px 64px; align-content: start; width: 100%; height: 96px; margin-bottom: 8px; padding: 0 0 0 8px; background: radial-gradient(circle 16px at 0 100%, #0000 15px, #fffaf0 16px) 7px 0 / calc(100% - 71px) 88px no-repeat, linear-gradient(90deg, #7a4f27, #c9975a 40%, #e2b467); box-shadow: 0 5px 9px #3b1a1666; text-align: left; transition: translate .25s, box-shadow .25s; }
+.row::before { content: ""; position: absolute; left: 12px; top: 5px; width: 9px; height: 9px; rotate: 45deg; scale: .7; background: #c9975a; }
+.row:hover, .now { translate: 5px 0; box-shadow: 0 7px 15px #3b1a1699; }
+.now { outline: 2px solid #c9903a; outline-offset: 2px; }
+.row b { grid-area: n; place-self: center; display: grid; place-items: center; width: 62px; height: 62px; margin-top: -2px; background: linear-gradient(118deg, #0000 48.8%, #b9a68c 49% 50.5%, #0000 51%); border: 1px solid #b9a68c; border-radius: 50%; font: 700 34px/1 "Playfair Display", serif; font-variant-numeric: lining-nums; color: #33211a; }
+.row strong { grid-area: q; align-self: end; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0 8px 0 4px; font-size: 21px; line-height: 1.02; font-weight: 700; color: #33211a; }
+.row span { grid-area: d; align-self: start; margin: 4px 8px 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 17px; line-height: 1; color: #8a7460; }
+.row span::after { content: ""; display: block; height: 4px; margin-top: 5px; background: linear-gradient(90deg, #a98a55, #e8cf95 45%, #a98a55); }
+/* The kind of reading, printed faintly as on old receipts. */
+.row i { float: right; margin-left: 8px; font: 700 14px/1.1 Cinzel, serif; color: #0000; -webkit-text-stroke: .6px #9c8767; }
+.thumb { grid-area: t; place-self: center; width: 54px; height: 68px; margin-top: -4px; overflow: hidden; background: radial-gradient(#3a4a86, #101433); border: 1px solid #a98a55; border-radius: 3px 12px 3px 3px; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: brightness(1.5); }
+.thumb .upside { rotate: 180deg; }
+.thumb svg { width: 100%; height: 100%; fill: none; stroke: #e9bd72; }
+.row small { grid-area: s; display: grid; place-items: center; align-self: stretch; margin-left: 2px; border-left: 2px dashed #fff6e2; background: linear-gradient(150deg, #a5937c, #7e6c57); color: #fff6e2; font: 400 19px/1 var(--hand); -webkit-text-stroke: .5px; }
+.row .done { background: radial-gradient(circle at 30% 15%, #ffe9a8, #0000 45%), linear-gradient(150deg, #e0a92f, #a8700f); text-shadow: 0 1px 3px #6d4300; }
 .pagination { display: flex; justify-content: space-between; margin-top: 8px; }
 .link:disabled { opacity: .4; cursor: default; }
 

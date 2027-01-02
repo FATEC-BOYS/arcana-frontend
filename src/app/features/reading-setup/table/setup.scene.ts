@@ -61,7 +61,7 @@ export class SetupScene extends TableScene {
     this.holder("caption", l.caption, pile);
     this.holder("ticket", l.ticket, pile);
     l.spreads.forEach((at, i) => this.holder(`spread-${i}`, at, pile, 0.14));
-    this.layTabs(l.spreads, pile, "spreads", true);
+    this.layTabs(l.spreads, pile, "spreads", true, papers.gilded);
     pile.add(this.addTicket(l.ticket));
 
     pile.add(stack(l.deck, DECK, 0.96));

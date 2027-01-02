@@ -8,19 +8,14 @@
   <h1 class="sr">{{ titles.title }}</h1>
   <p class="sr">{{ titles.subtitle }}</p>
 
-  <nav class="account" aria-label="Sua conta">
+  <div class="account">
     @if (kind() === "tall" && book() === "open") {
-      <button type="button" class="leaf" (click)="looking.set(looking() === 'card' ? 'stamps' : 'card')">
+      <button type="button" class="plate leaf" (click)="looking.set(looking() === 'card' ? 'stamps' : 'card')">
         {{ looking() === "card" ? "Ver meus selos" : "Voltar à carta" }}
       </button>
     }
-    @if (signedIn()) {
-      <a routerLink="/app/conta">Minha conta</a>
-    } @else {
-      <a routerLink="/entrar" [queryParams]="{ returnUrl: '/' }">Entrar</a>
-      <a routerLink="/cadastro" [queryParams]="{ returnUrl: '/' }">Criar conta</a>
-    }
-  </nav>
+    <arcana-place-menu />
+  </div>
 
   <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">
     @for (p of places; track p.name; let i = $index) {

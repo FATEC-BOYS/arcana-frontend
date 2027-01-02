@@ -16,7 +16,7 @@ export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) *
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 interface Tween { start: number; ms: number; step: (t: number) => void; done: () => void }
-interface TabRow { group: Group; spots: readonly Spot[]; names: readonly string[]; active: number; up: boolean }
+interface TabRow { group: Group; spots: readonly Spot[]; names: readonly string[]; active: number; up: boolean; paint: typeof papers.tab }
 export type Paper = Mesh<PlaneGeometry, MeshStandardMaterial>;
 /** A thing left on the table: file or size, place and turn. */
 export type Sticker = [file: string, w: number, x: number, y: number, z: number, turn: number];
@@ -365,22 +365,22 @@ export abstract class TableScene {
   }
 
   /** Dividers that stick out of a paper: to its side or, on narrow screens, above it. */
-  protected layTabs(spots: readonly Spot[], parent: Object3D, name = "side", up = this.kind !== "wide") {
+  protected layTabs(spots: readonly Spot[], parent: Object3D, name = "side", up = this.kind !== "wide", paint = papers.tab) {
     const row = this.tabRow(name);
-    Object.assign(row, { spots, up });
+    Object.assign(row, { spots, up, paint });
     parent.add(row.group);
     this.paintTabs(row);
   }
   private tabRow(name: string) {
-    const row = this.tabs.get(name) ?? { group: new Group(), spots: [], names: [], active: 0, up: false };
+    const row = this.tabs.get(name) ?? { group: new Group(), spots: [], names: [], active: 0, up: false, paint: papers.tab };
     this.tabs.set(name, row);
     return row;
   }
-  private paintTabs({ group, spots, names, active, up }: TabRow) {
+  private paintTabs({ group, spots, names, active, up, paint }: TabRow) {
     this.clear(group);
     names.forEach((name, i) => {
       const at = spots[i], out = i === active ? 0.08 : 0;
-      if (at) group.add(this.put(this.sheet(papers.tab(this.paper, name, at, i === active), at.w, at.h, 0.01), { ...at, x: at.x + (up ? 0 : out), y: at.y + (up ? out : 0) }));
+      if (at) group.add(this.put(this.sheet(paint(this.paper, name, at, i === active), at.w, at.h, 0.01), { ...at, x: at.x + (up ? 0 : out), y: at.y + (up ? out : 0) }));
     });
   }
   setTabs(names: readonly string[], active: number, row = "side") {

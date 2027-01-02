@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   ArcanaService,
@@ -18,12 +18,13 @@ import { TablePage } from "../../shared/book/table.page";
 import { TITLE } from "../home/home.script";
 import type { ReadingScene } from "./table/reading.scene";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
+import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, RouterLink, DatePipe],
+  imports: [PlaceMenuComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })

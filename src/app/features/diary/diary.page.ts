@@ -10,13 +10,14 @@ import {
 import { Journal, Reading } from "../../core/api/models";
 import { filmFrames } from "../../shared/book/measures";
 import { TablePage } from "../../shared/book/table.page";
-import { cardBack, cardFront } from "../../shared/cards/card-art";
+import { artOf, cardBack, cardFront } from "../../shared/cards/card-art";
 import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
 import { HostService } from "../../shared/host/host.service";
 import { PLACES, TITLE } from "../home/home.script";
 import type { DiaryScene, DiarySpread } from "./book/diary.scene";
 import { cardSpots, layoutFor, Spread } from "./book/layout";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
+import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
 interface Clipping {
   image: string;
   name: string;
@@ -28,12 +29,14 @@ const HERE = "/app/diario";
 const FILM = PLACES.map((p) =>
   p.path === HERE ? { name: "Início", image: "images/ritual/salon.webp", focus: "47% 30%", path: "/", query: undefined } : p,
 );
+/** Tickets on each page of the index, and readings asked from the API at a time. */
+const ROWS = 5, LEAF = ROWS * 2;
 const TABS = ["Todas", "Favoritas", "Índice"];
 const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key-tilted", "ribbon", "letter-stamped", "seal-butterfly"];
 
 @Component({
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
+  imports: [PlaceMenuComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })
@@ -64,6 +67,8 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   readonly places = FILM;
   readonly tabs = TABS;
   readonly title = TITLE;
+  readonly leafSize = LEAF;
+  readonly artOf = artOf;
   readonly index = signal(false);
   /** On narrow screens the camera sees one page at a time. */
   readonly looking = signal<"left" | "right">("left");
@@ -74,7 +79,7 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   readonly frames = computed(() => filmFrames(this.places.length, layoutFor(this.kind()).film));
   readonly halves = computed(() => {
     const rows = this.readings().map((reading, i) => ({ reading, i }));
-    return [rows.slice(0, 10), rows.slice(10)];
+    return [rows.slice(0, ROWS), rows.slice(ROWS)];
   });
   readonly activeTab = computed(() => (this.index() ? 2 : this.favorites() ? 1 : 0));
   readonly cardBoxes = computed(() => {
@@ -226,7 +231,7 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
       let rows: Reading[];
       if (this.favorites()) {
         const entries = await this.api.request<Journal[]>(
-          "/journal?favorites_only=true&limit=20&offset=" + this.offset(),
+          "/journal?favorites_only=true&limit=" + LEAF + "&offset=" + this.offset(),
         );
         rows = await Promise.all(
           entries.map((entry) =>
@@ -235,7 +240,7 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
         );
       } else
         rows = await this.api.request<Reading[]>(
-          "/readings?limit=20&offset=" + this.offset(),
+          "/readings?limit=" + LEAF + "&offset=" + this.offset(),
         );
       if (ticket !== this.ticket) return;
       this.readings.set(rows);

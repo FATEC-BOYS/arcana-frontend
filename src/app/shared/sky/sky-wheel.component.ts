@@ -1,10 +1,8 @@
 import { Component, computed, input } from "@angular/core";
 import { ChartData } from "../../core/api/models";
-import { longitudeOf, planetSymbol, signSymbols } from "./zodiac";
+import { bodiesOf, planetSymbol, signSymbols, startOf } from "./zodiac";
 
 const R = { out: 292, band: 236, planet: 186, core: 128 };
-/** Closest two symbols may sit on the ring, in degrees. */
-const GAP = 13;
 const at = (angle: number, r: number) => {
   const t = (angle * Math.PI) / 180;
   return { x: 300 + r * Math.cos(t), y: 300 - r * Math.sin(t) };
@@ -60,10 +58,7 @@ export class SkyWheelComponent {
   /** Key of the planet being talked about. */
   readonly lit = input("");
   readonly r = R;
-  private readonly start = computed(() => {
-    const ascendant = this.data().ascendant;
-    return 180 - (ascendant ? longitudeOf(ascendant) : 0);
-  });
+  private readonly start = computed(() => startOf(this.data()));
   readonly horizon = computed(() => (this.data().ascendant ? { a: at(180, R.band), b: at(0, R.band) } : null));
   readonly centre = computed(() => (this.lit() ? planetSymbol(this.lit()) : "✦"));
   readonly signs = computed(() =>
@@ -73,19 +68,6 @@ export class SkyWheelComponent {
     }),
   );
   readonly planets = computed(() => {
-    const items = Object.entries(this.data().planets)
-      .map(([key, planet]) => ({ key, symbol: planetSymbol(key), real: longitudeOf(planet), angle: longitudeOf(planet) }))
-      .sort((a, b) => a.real - b.real);
-    // Neighbours push each other apart until every symbol is readable; the ray still marks the real degree.
-    for (let pass = 0; pass < 40; pass++) {
-      items.forEach((item, i) => {
-        const next = items[(i + 1) % items.length];
-        const gap = next.angle - item.angle + (i + 1 === items.length ? 360 : 0);
-        if (item === next || gap >= GAP) return;
-        item.angle -= (GAP - gap) / 2;
-        next.angle += (GAP - gap) / 2;
-      });
-    }
-    return items.map((p) => ({ ...p, tip: at(this.start() + p.real, R.band), spot: at(this.start() + p.angle, R.planet) }));
+    return bodiesOf(this.data()).map((p) => ({ ...p, symbol: planetSymbol(p.key), tip: at(this.start() + p.real, R.band), spot: at(this.start() + p.angle, R.planet) }));
   });
 }

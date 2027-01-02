@@ -4,7 +4,6 @@
 .tab button, .ticket button { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
 button:disabled { cursor: default; }
 .ticket :focus-visible, .tab :focus-visible { outline-color: var(--focus); }
-.tall .account { white-space: nowrap; }
 
 .title { display: grid; place-items: center; }
 h1 { margin: 0; font: 700 32px/1.1 Cinzel, serif; letter-spacing: 0; color: var(--wine); text-shadow: none; text-align: center; }
@@ -23,7 +22,8 @@ textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 4px; }
 .under .link { font: 600 23px/1.2 var(--caption); }
 arcana-text-count { margin-left: auto; }
 .page .check { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; font: 600 24px/1.2 var(--body); color: var(--hand-ink); cursor: pointer; }
-.check input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--wine); }
+.page .check input { border-color: var(--wine); }
+.page .check input::before { background: var(--wine); }
 .tall .page .check { margin-top: 2px; }
 .said { margin: 14px 0 0; padding: 8px 14px; background: #7c12261a; font-weight: 700; color: var(--wine); }
 .fineprint { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #a87a3566; font-size: 21px; line-height: 1.5; }

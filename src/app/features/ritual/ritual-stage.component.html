@@ -42,10 +42,6 @@
   </div>
 </div>
 
-@if (chart(); as data) {
-  <arcana-sky-wheel class="wheel" [data]="data" [lit]="lit()" />
-}
-
 <div class="spread" [style.--n]="cards().length" [style.--f]="focus()">
   @for (face of cards(); track $index) {
     <div

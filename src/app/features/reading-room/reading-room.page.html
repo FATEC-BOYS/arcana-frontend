@@ -5,14 +5,12 @@
     <p class="loading" aria-hidden="true">{{ title }}</p>
   }
 
-  <nav class="account" aria-label="Sua conta">
+  <div class="account">
     @if (kind() === "tall" && book() === "open" && reading()) {
-      <button type="button" class="leaf" (click)="looking.set(looking() === 'cards' ? 'letter' : 'cards')">{{ looking() === "cards" ? "Ver a carta" : "Ver a mesa" }}</button>
+      <button type="button" class="plate leaf" (click)="looking.set(looking() === 'cards' ? 'letter' : 'cards')">{{ looking() === "cards" ? "Ver a carta" : "Ver a mesa" }}</button>
     }
-    <a routerLink="/app/diario" aria-label="Voltar ao meu diário">Meu diário</a>
-    <a routerLink="/app/leitura">Nova leitura</a>
-    <a routerLink="/app/conta" aria-label="Minha conta">{{ kind() === "tall" ? "Conta" : "Minha conta" }}</a>
-  </nav>
+    <arcana-place-menu />
+  </div>
 
   <header class="paper question sheet-of-paper" data-paper="question">
     @if (loading()) {

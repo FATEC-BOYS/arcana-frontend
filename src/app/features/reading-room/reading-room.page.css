@@ -2,7 +2,6 @@
 .paper { pointer-events: none; }
 .paper > * { pointer-events: auto; }
 h1, h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; letter-spacing: 0; color: var(--wine); text-shadow: none; }
-.tall .account { white-space: nowrap; }
 .ticket button, .tab button, .card button, .envelope button { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
 
 .question { box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px 36px; text-align: center; }

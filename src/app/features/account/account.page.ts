@@ -1,4 +1,4 @@
-import { Component, ViewChild, inject, signal } from "@angular/core";
+import { Component, ViewChild, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import {
@@ -7,17 +7,52 @@ import {
   errorText,
 } from "../../core/api/arcana.service";
 import { CaptchaComponent } from "../../shared/ui/captcha.component";
-import { Usage } from "../../core/api/models";
+import { Encounters, Usage } from "../../core/api/models";
+import { artOf } from "../../shared/cards/card-art";
+import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
 import { HostService } from "../../shared/host/host.service";
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, CaptchaComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, NamelessFigureComponent],
   template: `
     <section class="account-page">
-      <div class="account-art" aria-hidden="true">
-        <img [src]="host().poses.smile" alt="" />
-      </div>
-      <div class="account-form panel">
+      @if (mode === "profile") {
+        <aside class="tag" aria-label="Sua carta">
+          <svg class="string" viewBox="0 0 300 170" aria-hidden="true">
+            @for (layer of ["shade", "cord", "twist"]; track layer) {
+              <g [class]="layer"><path d="M150 148C96 120 40 70-30 58" /><path d="M150 148C128 96 190 30 250-60" /><path d="M141 150C118 130 150 112 160 130S140 168 152 158" /></g>
+            }
+          </svg>
+          <p class="tag-title"><span>Arcana</span><span>Sem nome</span></p>
+          <div class="tag-face">
+            <img [src]="face()" alt="" />
+            <svg class="tag-frame" viewBox="0 0 300 460" preserveAspectRatio="none" aria-hidden="true">
+              <path class="cut" d="M0 0H300V460H0ZM48 8A40 40 0 0 1 8 48V412A40 40 0 0 1 48 452H252A40 40 0 0 1 292 412V48A40 40 0 0 1 252 8Z" fill-rule="evenodd" />
+              <path d="M48 8A40 40 0 0 1 8 48V412A40 40 0 0 1 48 452H252A40 40 0 0 1 292 412V48A40 40 0 0 1 252 8Z" /><path d="M2 2H298V458H2Z" />
+              @for (at of ["22 22", "278 22", "22 438", "278 438"]; track at) {
+                <path class="sun" [attr.transform]="'translate(' + at + ')'" d="M0-17 2.6-6.3 8.5-14.7 6.3-2.6 17 0 6.3 2.6 8.5 14.7 2.6 6.3 0 17-2.6 6.3-8.5 14.7-6.3 2.6-17 0-6.3-2.6-8.5-14.7-2.6-6.3Z" />
+              }
+            </svg>
+          </div>
+          <div class="tag-ticket">
+            <div class="tag-stamp">
+              @if (nights(); as n) { <arcana-nameless-figure [path]="n.found" [total]="n.total" /> }
+            </div>
+            <p>
+              <strong>{{ api.user()?.name }}</strong>
+              @if (nights(); as n) {
+                <span><b>{{ n.found.length }}</b>/{{ n.total }} arcanos encontrados</span>
+                <progress [value]="n.found.length" [max]="n.total" aria-hidden="true"></progress>
+              }
+            </p>
+          </div>
+        </aside>
+      } @else {
+        <div class="account-art" aria-hidden="true">
+          <img [src]="host().poses.smile" alt="" />
+        </div>
+      }
+      <div class="account-form panel" [class.letter]="mode === 'profile'">
         @if (api.signedIn() && mode === "profile") {
           <h1>Seu <em>espaço</em></h1>
           <p class="lead">{{ api.user()?.email }}</p>
@@ -220,7 +255,45 @@ import { HostService } from "../../shared/host/host.service";
     .account-switch a {
       color: var(--gold-bright);
     }
+    /* A luggage tag tied with a cord: the last arcana that found the person, and how far their card has been drawn. */
+    .tag { position: relative; justify-self: center; box-sizing: border-box; width: min(360px, 100%); margin: 40px 0 60px; padding: 74px 18px 18px; rotate: -4deg; filter: drop-shadow(0 20px 18px #000c); transform-origin: 50% 0; animation: hang 2.4s ease-out; }
+    .tag::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(115deg, #ffffff1c, #0000 30% 70%, #0004), url("/images/book/paper.webp") center / 420px, #a8452c; background-blend-mode: normal, multiply, normal; clip-path: shape(from 0 52px, curve to 7% 30px with 0 30px, line to 30% 30px, curve to 50% 0 with 37% 0, curve to 70% 30px with 63% 0, line to 93% 30px, curve to 100% 52px with 100% 30px, line to 100% 100%, line to 0 100%, close); }
+    @supports not (clip-path: shape(from 0 0, close)) { .tag::before { clip-path: polygon(0 46px, 6% 30px, 30% 30px, 40% 4px, 60% 4px, 70% 30px, 94% 30px, 100% 46px, 100% 100%, 0 100%); } }
+    /* The eyelet. */
+    .tag::after { content: ""; position: absolute; left: 50%; top: 17px; width: 40px; height: 40px; translate: -50%; border-radius: 50%; background: radial-gradient(circle, #1a0f0b 9px, #8a6a3c 10px, #f6e7c5 11px 18px, #b08a50 19px); box-shadow: 0 2px 3px #0007; }
+    @keyframes hang { 0% { rotate: -10deg; } 35% { rotate: -1deg; } 65% { rotate: -5.5deg; } 100% { rotate: -4deg; } }
+    .string { position: absolute; z-index: 2; left: 50%; top: -112px; width: 300px; translate: -50%; fill: none; overflow: visible; stroke-linecap: round; pointer-events: none; }
+    .shade { stroke: #0009; stroke-width: 9; translate: 3px 5px; filter: blur(3px); }
+    .cord { stroke: #e9dcc2; stroke-width: 8; }
+    .twist { stroke: #8f7c5e; stroke-width: 8; stroke-dasharray: 1.5 5; stroke-linecap: butt; }
+    .tag-title { position: absolute; top: 40px; left: 24px; right: 24px; display: flex; justify-content: space-between; margin: 0; font: 700 16px/1 Cinzel, serif; color: #5b1a10; text-shadow: 0 1px #e07a5a66; }
+    .tag-title span { width: 104px; text-align: center; }
+    .tag-face { position: relative; aspect-ratio: 300 / 460; background: #14040a; }
+    .tag-face img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; filter: brightness(1.45) saturate(1.1); }
+    .tag-frame { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ffe0a0; stroke-width: 1.6; filter: drop-shadow(0 0 2px #ffcf7a88); }
+    .cut { fill: #9c3c26; stroke: none; }
+    .sun { fill: #ffe0a0; stroke: none; }
+    .tag-ticket { position: absolute; z-index: 1; left: 44px; right: -54px; bottom: -26px; display: flex; align-items: center; gap: 15px; padding: 14px 20px 19px 14px; rotate: 7deg; background: linear-gradient(#0000 calc(100% - 7px), #b98a4c 0), url("/images/book/paper.webp") center / 380px; border-radius: 12px 12px 3px 3px; box-shadow: 0 9px 14px #0009; color: #33211a; }
+    .tag-stamp { display: grid; place-items: center; flex: none; width: 84px; height: 84px; box-sizing: border-box; padding: 12px; background: radial-gradient(#33427e, #0e1230); outline: 1px solid #e9bd72; outline-offset: -5px; border: 5px dotted #fffaf0; background-clip: padding-box; box-shadow: 0 0 0 1px #fffaf0, 0 3px 6px #0006; color: #ffe6b0; --stroke: 3; }
+    .tag-stamp arcana-nameless-figure { width: 100%; }
+    .tag-ticket p { flex: 1; min-width: 0; margin: 0; color: #33211a; }
+    .tag-ticket strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 5px; border-bottom: 1px dashed #a87a35; font: 700 23px/1.2 Cinzel, serif; color: #7c1226; }
+    .tag-ticket span { display: block; margin-top: 3px; font-size: 18px; line-height: 1.2; font-weight: 600; font-variant-numeric: lining-nums; }
+    .tag-ticket b { font: 700 28px/1 "Playfair Display", serif; }
+    progress { appearance: none; display: block; width: 100%; height: 5px; margin-top: 6px; border: 0; background: #b9a68c; }
+    progress::-webkit-progress-bar { background: #b9a68c; }
+    progress::-webkit-progress-value { background: linear-gradient(90deg, #a8700f, #ffe9a8); }
+    progress::-moz-progress-bar { background: #c9903a; }
+
+    .letter { background: url("/images/book/paper.webp") center / 460px; border: 0; border-radius: 2px; outline: 1px solid #a87a3599; outline-offset: -12px; box-shadow: 8px 9px 0 -1px #25335c, 0 18px 30px #000b; color: #3b1a16; font-variant-numeric: lining-nums; }
+    .letter :is(h1, h1 em, label, summary, .text-link) { color: #7c1226; text-shadow: none; }
+    .letter :is(.lead, .muted, p) { color: #3b1a16; }
+    .letter input { border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; font-size: 23px; font-weight: 600; }
+    .letter .feedback { background: #7c12261a; border: 0; box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) { .tag { animation: none; } }
     @media (max-width: 760px) {
+      .tag { width: 272px; margin: 74px 44px 66px 0; padding-inline: 14px; }
+      .letter.account-form { margin-top: 0; }
       .account-page {
         grid-template-columns: 1fr;
         gap: 0;
@@ -254,6 +327,13 @@ export class AccountPage {
   readonly error = signal("");
   readonly notice = signal("");
   readonly usage = signal<Usage | null>(null);
+  /** The arcana that already found the person draw the figure of their card. */
+  readonly nights = signal<Encounters | null>(null);
+  /** The last arcana found, or the observatory while none has come. */
+  readonly face = computed(() => {
+    const last = this.nights()?.found.at(-1);
+    return last ? artOf(last.card_id) : "images/ritual/observatory.webp";
+  });
   readonly siteKey = window.ARCANA_CONFIG?.turnstileSiteKey || "";
   readonly captchaRequired = Boolean(
     this.siteKey && ["register", "login", "forgot"].includes(this.mode),
@@ -275,7 +355,19 @@ export class AccountPage {
           "Abra o link enviado por e-mail para redefinir sua senha.",
         );
     }
-    if (this.api.signedIn() && this.mode === "profile") void this.loadProfile();
+    if (this.api.signedIn() && this.mode === "profile") {
+      void this.loadProfile();
+      void this.loadNights();
+    }
+  }
+  /** The drawing is an extra: without it the account works the same. */
+  private async loadNights() {
+    try {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      this.nights.set(await this.api.request<Encounters>("/encounters?timezone=" + encodeURIComponent(zone)));
+    } catch (e) {
+      console.warn("The nights could not be loaded", e);
+    }
   }
   async loadProfile() {
     try {

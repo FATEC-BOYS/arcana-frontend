@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from "@angular/core";
+import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
@@ -7,6 +7,7 @@ import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
 import { careFor } from "../../shared/care/guard";
 import { pages } from "../../shared/dialogue/pages";
 import { Place, PlacesService } from "../../shared/sky/places.service";
+import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { signName } from "../../shared/sky/zodiac";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
@@ -30,6 +31,8 @@ interface Line {
   who: string;
   text: string;
 }
+/** Choices may pile up on a phone: the watch never gives away more than this part of the screen. */
+const FOOT_MAX = 0.6;
 const TYPE_MS = 22;
 const POLL_MS = 2500;
 /** Long enough to watch the shuffle even when the API answers at once. */
@@ -40,7 +43,7 @@ const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 
 
 @Component({
   standalone: true,
-  imports: [TextCountComponent, RouterLink, RitualStageComponent],
+  imports: [TextCountComponent, RouterLink, RitualStageComponent, SkyWatchComponent],
   templateUrl: "./ritual.page.html",
   styleUrl: "./ritual.page.css",
 })
@@ -75,6 +78,14 @@ export class RitualPage implements OnInit {
   readonly scene = signal<Scene>("salon");
   readonly chart = signal<Chart | null>(null);
   readonly lit = signal("");
+  /** The watch comes to the table while the sky is being found and stays while it is being read. */
+  readonly turning = signal(false);
+  readonly watching = computed(() => this.scene() === "observatory" && this.mode() === "scene" && (this.turning() || !!this.chart()));
+  /** What the dialogue covers of the screen, so the watch fits above it. */
+  readonly foot = signal(0);
+  readonly head = signal(0);
+  private readonly bar = viewChild<ElementRef<HTMLElement>>("bar");
+  private readonly play = viewChild<ElementRef<HTMLElement>>("play");
   readonly noPlace = signal(false);
   readonly climbLabel = sky.CLIMB;
   readonly today = localToday();
@@ -94,6 +105,17 @@ export class RitualPage implements OnInit {
   readonly canAdvance = computed(() => !this.waiting() && !this.asking() && !this.choices().length);
 
   constructor() {
+    const box = new ResizeObserver(() => {
+      const play = this.play()?.nativeElement, bar = this.bar()?.nativeElement;
+      if (play) this.foot.set(Math.min(play.offsetHeight, innerHeight * FOOT_MAX));
+      // On a narrow screen the medals would pass under the buttons of the top.
+      if (bar) this.head.set(innerWidth < innerHeight ? bar.offsetTop + bar.offsetHeight : 0);
+    });
+    effect(() => {
+      box.disconnect();
+      for (const part of [this.play(), this.bar()]) if (part) box.observe(part.nativeElement);
+    });
+    inject(DestroyRef).onDestroy(() => box.disconnect());
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       this.stop();
@@ -130,6 +152,7 @@ export class RitualPage implements OnInit {
   }
   private enter() {
     this.stop();
+    this.turning.set(false);
     this.round++;
     this.key = "";
     this.reading.set(null);
@@ -436,6 +459,8 @@ export class RitualPage implements OnInit {
     this.mood.set("thoughtful");
     this.say([sky.TURNING]);
     this.waiting.set(true);
+    this.chart.set(null);
+    this.turning.set(true);
     try {
       const [chart] = await Promise.all([
         load(),
@@ -446,6 +471,8 @@ export class RitualPage implements OnInit {
       this.showSky();
     } catch (e) {
       if (current()) failed(e);
+    } finally {
+      if (current()) this.turning.set(false);
     }
   }
   private showSky() {

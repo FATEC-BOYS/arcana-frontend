@@ -252,28 +252,8 @@ export function stamp(paper: CanvasImageSource, art: HTMLImageElement, id: strin
     c.restore();
   });
 }
-export function ticket(paper: CanvasImageSource, label: string, { w, h }: Spot, enabled: boolean) {
-  return texture(w, h, (c) => {
-    bitten(c, w, h, 0.05, "ends");
-    fillPaper(c, paper, w, h, enabled ? "#b01f2e" : "#8d5a50");
-    c.strokeStyle = "#f3cf9a";
-    c.lineWidth = 0.018;
-    c.strokeRect(0.2, 0.1, w - 0.4, h - 0.2);
-    c.lineWidth = 0.008;
-    c.strokeRect(0.245, 0.145, w - 0.49, h - 0.29);
-    c.setLineDash([0.05, 0.045]);
-    c.lineWidth = 0.016;
-    c.beginPath();
-    c.moveTo(0.78, 0.1);
-    c.lineTo(0.78, h - 0.1);
-    c.stroke();
-    c.setLineDash([]);
-    star(c, 0.51, h / 2, 0.17, "#ffe6b0");
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    write(c, label, (w + 0.56) / 2, h / 2 + 0.01, 0.33, CAPS, CREAM, w - 1.35);
-  });
-}
+/** The main step of a screen. */
+export const ticket = gilded;
 function star(c: Ctx, x: number, y: number, r: number, color: string) {
   c.fillStyle = color;
   c.beginPath();
@@ -562,6 +542,64 @@ export function tab(paper: CanvasImageSource, name: string, { w, h }: Spot, acti
     c.textAlign = "center";
     c.textBaseline = "middle";
     write(c, name, w / 2, h / 2 + 0.01, 0.2, CAPS, active ? CREAM : "#4a2113", w - 0.2);
+  });
+}
+/** A button of glowing enamel inside a loose gold frame; the one not chosen is left unlit. */
+export function gilded(_: CanvasImageSource, name: string, { w, h }: Spot, active: boolean) {
+  return texture(w, h, (c) => {
+    const line = "#ffefc4", mid = h / 2;
+    const glow = c.createLinearGradient(0, h * 0.16, 0, h * 0.84);
+    (active ? ["#ffae3d", "#f4731c", "#e04a12", "#ff9a34"] : ["#7d6142", "#8f6d45", "#73552f", "#9a7748"]).forEach((tone, i) => glow.addColorStop([0, 0.35, 0.8, 1][i], tone));
+    c.fillStyle = glow;
+    c.fillRect(0.28, h * 0.17, w - 0.56, h * 0.66);
+    c.save();
+    c.beginPath();
+    c.rect(0.28, h * 0.17, w - 0.56, h * 0.66);
+    c.clip();
+    wheel(c, w * 0.5, mid, h * 0.62, active ? "#ffe0a038" : "#ffe0a022", 22);
+    for (const [x, r] of [[w * 0.2, h * 0.55], [w * 0.82, h * 0.7]]) {
+      const light = c.createRadialGradient(x, h * 0.2, 0, x, h * 0.2, r);
+      light.addColorStop(0, active ? "#fff2b0cc" : "#ffe6b044");
+      light.addColorStop(1, "#fff2b000");
+      c.fillStyle = light;
+      c.fillRect(0, 0, w, h);
+    }
+    c.restore();
+    // The frame: straight lines, a step and an arch that closes in a point.
+    c.strokeStyle = line;
+    c.lineWidth = 0.028;
+    c.lineJoin = "miter";
+    c.beginPath();
+    const side = (x: (v: number) => number, down: 1 | -1) => {
+      const y = (v: number) => (down > 0 ? v : h - v);
+      c.lineTo(x(0.38), y(0.05));
+      c.lineTo(x(0.38), y(0.15));
+      c.quadraticCurveTo(x(0.13), y(h * 0.27), x(0.12), y(mid));
+      c.quadraticCurveTo(x(0.13), y(h * 0.73), x(0.38), y(h - 0.15));
+      c.lineTo(x(0.38), y(h - 0.05));
+    };
+    side((v) => v, 1);
+    side((v) => w - v, -1);
+    c.closePath();
+    c.stroke();
+    for (const way of [1, -1]) {
+      const x = (v: number) => (way > 0 ? v : w - v);
+      c.beginPath();
+      c.moveTo(x(0.03), mid - 0.11);
+      c.lineTo(x(0.25), mid);
+      c.lineTo(x(0.03), mid + 0.11);
+      c.closePath();
+      c.stroke();
+      star(c, x(0.36), mid, 0.045, line);
+    }
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.shadowColor = active ? "#8a2506" : "#2e1c0c";
+    c.shadowBlur = DPU * 0.04;
+    c.shadowOffsetY = DPU * 0.012;
+    write(c, name, w / 2, mid + 0.01, h * 0.35, CAPS, active ? "#ffffff" : "#f4e6cb", w - 1.1);
+    c.shadowColor = "#0000";
+    if (active) star(c, w * 0.24, 0.07, 0.13, "#fffbe8");
   });
 }
 /** The corner of a page that can be turned. */

@@ -8,11 +8,9 @@ button, a { font: inherit; color: inherit; }
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--wine); outline-offset: 3px; }
 
-.account { position: absolute; z-index: 3; right: 26px; top: 16px; display: flex; gap: 24px; color: var(--ink); font-size: 19px; }
-.account > * { padding: 6px 0; text-decoration: none; text-shadow: 0 1px 5px #000, 0 0 12px #000; }
-.account > *:hover { color: var(--gold-bright); }
-.account :focus-visible { outline-color: var(--focus); }
-.tall .account { left: 16px; right: 16px; top: 4px; gap: 18px; font-size: 18px; }
+.account { position: absolute; z-index: 3; right: 26px; top: 20px; display: flex; align-items: center; gap: 18px; }
+.tall .account { left: 14px; right: 14px; top: 13px; justify-content: flex-end; }
+.leaf { margin-right: auto; }
 .fine { position: absolute; z-index: 1; right: 26px; bottom: 14px; font-size: 16px; color: var(--ink); text-shadow: 0 1px 5px #000, 0 0 12px #000; }
 .tall .fine { right: 0; left: 0; bottom: 5px; text-align: center; font-size: 14px; }
 

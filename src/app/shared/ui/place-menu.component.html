@@ -1,0 +1,56 @@
+<button type="button" class="plate" aria-haspopup="dialog" (click)="open()">
+  <svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="12" /><circle r="7" /><path class="solid" d="M0-18 2.4-2.4 18 0 2.4 2.4 0 18-2.4 2.4-18 0-2.4-2.4Z" /></svg>
+  Menu
+</button>
+<dialog #dialog aria-label="Menu" (click)="$event.target === dialog && close()">
+  <svg class="gears" viewBox="-200 -200 400 400" aria-hidden="true">
+    <circle r="190" /><circle r="176" stroke-dasharray="2 6" stroke-width="9" /><circle r="128" /><circle r="118" stroke-dasharray="14 10" /><circle r="52" />
+    <path d="M-190 0H190M0-190V190M-134-134 134 134M134-134-134 134" /><path d="M0-118 14-14 118 0 14 14 0 118-14 14-118 0-14-14Z" />
+  </svg>
+  <button type="button" class="star" aria-label="Fechar o menu" (click)="close()">
+    <svg viewBox="-30 -30 60 60" aria-hidden="true">
+      <path class="crop" d="M-22-30V30M22-30V30M-30-22H30M-30 22H30" />
+      <path d="M-17-17-3-7-3.5-3.5-7-3ZM17-17 7-3 3.5-3.5 3-7ZM17 17 3 7 3.5 3.5 7 3ZM-17 17-7 3-3.5 3.5-3 7Z" />
+    </svg>
+  </button>
+  <nav aria-label="Lugares do Arcana">
+    <svg class="dial" viewBox="-500 -500 1000 1000" aria-hidden="true">
+      <defs>
+        <linearGradient id="menu-edge" x1="0" y1="-430" x2="0" y2="430" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fff" stop-opacity="0" /><stop offset=".25" stop-color="#d9c8a8" /><stop offset=".5" stop-color="#fff6dd" /><stop offset=".75" stop-color="#d9c8a8" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="menu-needle" x1="0" y1="-26" x2="0" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fff8e2" /><stop offset=".49" stop-color="#d9b778" /><stop offset=".5" stop-color="#7d5a2c" /><stop offset="1" stop-color="#c79a57" />
+        </linearGradient>
+      </defs>
+      <path class="edge" d="M250-433A500 500 0 0 1 250 433" />
+      @for (t of ticks; track t) { <path class="tick" [attr.transform]="'rotate(' + t + ')'" d="M468 0H482" [style.opacity]="1 - (t / 62) * (t / 62)" /> }
+      @for (place of places(); track place.path; let i = $index) {
+        @if (!$last) { <path class="spark" [attr.transform]="'rotate(' + (angle(i) + angle(i + 1)) / 2 + ') translate(500)'" d="M0-15 3.2-3.2 15 0 3.2 3.2 0 15-3.2 3.2-15 0-3.2-3.2Z" /> }
+      }
+      <g class="needle" [style.rotate.deg]="needle()">
+        <path d="M455 0 330-7C300-9 290-26 262-28 268-12 250-4 205 0 250 4 268 12 262 28 290 26 300 9 330 7Z" />
+        <path d="M195 0H60" stroke="#d9b778" stroke-width="2" /><circle cx="196" r="5" /><circle cx="180" r="3" />
+      </g>
+    </svg>
+    <ul>
+      @for (place of places(); track place.path; let i = $index) {
+        <li [style.--at.deg]="angle(i)" [class.on]="pointed() === i">
+          <a
+            [routerLink]="place.path"
+            [queryParams]="place.query"
+            routerLinkActive
+            [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+            ariaCurrentWhenActive="page"
+            (pointerenter)="pointed.set(i)"
+            (focus)="pointed.set(i)"
+            (click)="close()"
+          >
+            <svg viewBox="-30 -30 60 60" aria-hidden="true"><path class="frame" d="M0-27 27 0 0 27-27 0Z" /><path class="inner" d="M0-21 21 0 0 21-21 0Z" /><path class="icon" [attr.d]="place.icon" /></svg>
+            <span>{{ place.name }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+</dialog>

@@ -1,12 +1,12 @@
 import { DatePipe } from "@angular/common";
 import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
-import { RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters } from "../../core/api/models";
 import { TablePage } from "../../shared/book/table.page";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
 import { TITLE } from "../home/home.script";
 import type { DeckScene, PileName, Piles } from "./table/deck.scene";
+import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
 
 /** Parts of the deck: every card, the major arcana and the four suits. */
 const PARTS = [
@@ -24,7 +24,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 @Component({
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [PlaceMenuComponent, DatePipe],
   templateUrl: "./library.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./library.page.css"],
   host: {

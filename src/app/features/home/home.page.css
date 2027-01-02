@@ -1,4 +1,3 @@
-.leaf { margin-right: auto; }
 .ticket button, .sheet button { position: absolute; color: #0000; border-radius: 4px; }
 .ticket button, .tag button { inset: 0; }
 .tag button { position: absolute; }

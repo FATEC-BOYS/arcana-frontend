@@ -6,15 +6,14 @@
   }
   <h1 class="sr">Meu diário</h1>
 
-  <nav class="account" aria-label="Sua conta">
+  <div class="account">
     @if (kind() === "tall" && book() === "open") {
-      <button type="button" class="leaf" (click)="looking.set(looking() === 'left' ? 'right' : 'left')">
+      <button type="button" class="plate leaf" (click)="looking.set(looking() === 'left' ? 'right' : 'left')">
         {{ looking() === "right" ? "Voltar" : spread() === "reading" ? "Minhas anotações" : "Outra página" }}
       </button>
     }
-    <a routerLink="/app/leitura" aria-label="Abrir uma nova leitura">{{ kind() === "tall" ? "Nova leitura" : "Abrir uma nova leitura" }}</a>
-    <a routerLink="/app/conta">Minha conta</a>
-  </nav>
+    <arcana-place-menu />
+  </div>
 
   <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">
     @for (p of places; track p.name; let i = $index) {
@@ -167,15 +166,23 @@
         }
         @for (row of half; track row.reading.id) {
           <button type="button" class="row" [class.now]="row.i === selectedIndex()" (click)="pick(row.i)">
-            <span>{{ row.reading.created_at * 1000 | date: "dd/MM" }}</span>
+            <b>{{ offset() + row.i + 1 }}</b>
             <strong>{{ row.reading.question }}</strong>
-            <small>{{ row.reading.status === "completed" ? "" : statusLabel(row.reading.status) }}</small>
+            <span>{{ row.reading.created_at * 1000 | date: "dd/MM/yyyy" }}{{ row.reading.status === "completed" ? "" : ". " + statusLabel(row.reading.status) }}@if (row.reading.status === "completed") {<i>{{ row.reading.kind === "tarot" ? "Tarot" : "Mapa natal" }}</i>}</span>
+            <em class="thumb" aria-hidden="true">
+              @if (row.reading.facts.cards?.[0]; as first) {
+                <img [src]="artOf(first.card_id)" alt="" loading="lazy" [class.upside]="first.reversed" />
+              } @else {
+                <svg viewBox="-20 -20 40 40"><circle r="15" /><circle r="9" /><path d="M0-15V15M-15 0H15M-10.6-10.6 10.6 10.6M10.6-10.6-10.6 10.6" /></svg>
+              }
+            </em>
+            <small [class.done]="row.reading.status === 'completed'">{{ row.reading.status === "completed" ? "Reler" : "Abrir" }}</small>
           </button>
         }
-        @if (side && (offset() || readings().length === 20)) {
+        @if (side && (offset() || readings().length === leafSize)) {
           <div class="pagination">
-            <button type="button" class="link" (click)="paginate(-20)" [disabled]="!offset() || loading()">Mais recentes</button>
-            <button type="button" class="link" (click)="paginate(20)" [disabled]="readings().length < 20 || loading()">Mais antigas</button>
+            <button type="button" class="link" (click)="paginate(-leafSize)" [disabled]="!offset() || loading()">Mais recentes</button>
+            <button type="button" class="link" (click)="paginate(leafSize)" [disabled]="readings().length < leafSize || loading()">Mais antigas</button>
           </div>
         }
       }

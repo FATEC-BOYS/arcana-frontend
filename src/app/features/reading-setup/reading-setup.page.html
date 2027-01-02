@@ -5,12 +5,9 @@
     <p class="loading" aria-hidden="true">{{ title }}</p>
   }
 
-  <nav class="account" aria-label="Lugares do Arcana">
-    <a routerLink="/app/diario">Meu diário</a>
-    <a routerLink="/app/mapa">Mapa natal</a>
-    <a routerLink="/biblioteca">As cartas</a>
-    <a routerLink="/app/conta">{{ kind() === "tall" ? "Conta" : "Minha conta" }}</a>
-  </nav>
+  <div class="account">
+    <arcana-place-menu />
+  </div>
 
   <header class="paper title sheet-of-paper" data-paper="title"><h1>O que pede sua atenção?</h1></header>
 

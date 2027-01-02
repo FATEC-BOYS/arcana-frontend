@@ -15,6 +15,11 @@ const ROWS: Record<number, number[]> = {
   2: [1, 1], 3: [1, 2], 4: [2, 2], 5: [2, 1, 2], 6: [2, 2, 2], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3], 10: [3, 4, 3],
 };
 
+/** The illustration of a card, without number, name or frame. */
+export function artOf(cardId: string) {
+  const suit = cardId.split("-")[0];
+  return suit === "major" ? `images/cards/${cardId}.webp` : `images/cards/suits/${suit}${pipsOf(cardId) > 1 ? "-pip" : ""}.webp`;
+}
 async function load(src: string) {
   const image = new Image();
   image.src = src;
@@ -38,7 +43,7 @@ async function draw(cardId: string, name: string, reversed: boolean) {
   const major = suit === "major";
   const [frame, art] = await Promise.all([
     load(FRAME),
-    load(major ? `images/cards/${cardId}.webp` : `images/cards/suits/${suit}${pips > 1 ? "-pip" : ""}.webp`),
+    load(artOf(cardId)),
     document.fonts.load("700 16px Cinzel"),
   ]);
   const canvas = document.createElement("canvas");

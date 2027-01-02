@@ -1,7 +1,5 @@
 import { Component, ElementRef, effect, inject, input, output, viewChild } from "@angular/core";
-import type { ChartData } from "../../core/api/models";
 import type { Host, Mood } from "../../shared/host/host.service";
-import { SkyWheelComponent } from "../../shared/sky/sky-wheel.component";
 
 export type Scene = "salon" | "observatory";
 export type Shot = "title" | "talk" | "table" | "card" | "sky";
@@ -30,7 +28,6 @@ const STARS = Array.from({ length: 22 }, (_, i) => ({
 @Component({
   selector: "ritual-stage",
   standalone: true,
-  imports: [SkyWheelComponent],
   templateUrl: "./ritual-stage.component.html",
   styleUrl: "./ritual-stage.component.css",
   host: { "aria-hidden": "true", "[class]": "'shot-' + shot() + ' at-' + scene()", "(document:pointermove)": "lean($event)" },
@@ -39,9 +36,6 @@ export class RitualStageComponent {
   readonly shot = input.required<Shot>();
   readonly scene = input<Scene>("salon");
   readonly focus = input(0);
-  /** Chart shown in the sky shot, and the planet being talked about. */
-  readonly chart = input<ChartData>();
-  readonly lit = input("");
   readonly mood = input.required<Mood>();
   readonly host = input.required<Host>();
   /** Image of the face of each dealt card. */

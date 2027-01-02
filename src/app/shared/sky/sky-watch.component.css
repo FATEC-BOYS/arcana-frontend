@@ -1,0 +1,35 @@
+/* The observatory stays behind the watch, with its moon as a halo. */
+:host { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0a0812; color: #f4ead9; animation: appear .9s; }
+.dome { position: absolute; left: 50%; top: calc((100% + var(--head, 0px) - var(--foot, 0px)) / 2); width: max(132cqw, 196cqh); max-width: none; translate: -61% -40%; filter: brightness(.84) saturate(1.1); }
+@keyframes appear { from { opacity: 0; } }
+/* Thin circles and a slanted ray of coloured light behind the watch. */
+.orbits { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #0000 20%, #07050c8c 75%), radial-gradient(ellipse 50% 22% at 50% 70%, #c46a1a4d, #0000), linear-gradient(118deg, #0000 30%, #b46cff1c 33%, #7fd8ff1a 35%, #ffd98a26 37%, #0000 40% 58%, #ffcf8a12 62%, #0000 66%), repeating-radial-gradient(circle at 50% 38%, #0000 0 158px, #e9bd7226 159px 160px); }
+canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+ul { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+li { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; }
+/* The button covers the medal; its words lie under it. */
+button { position: absolute; left: calc(var(--reach) * -1); top: calc(var(--reach) * -1); width: calc(var(--reach) * 2); height: calc(var(--reach) * 2); padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+strong, span { position: absolute; left: 50%; translate: -50%; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 9px #000, 0 0 9px #000; }
+strong { top: calc(100% + 3px); font: 700 18px/1 Cinzel, serif; color: #ffe6b0; }
+span { top: calc(100% + 22px); font: 600 17px/1 var(--body); font-variant-numeric: lining-nums; }
+/* On wide screens the words stay outside the circle of medals. */
+li[data-side="left"] :is(strong, span) { left: auto; right: calc(100% + 12px); translate: 0; }
+li[data-side="right"] :is(strong, span) { left: calc(100% + 12px); translate: 0; }
+li:is([data-side="left"], [data-side="right"]) strong { top: calc(50% - 20px); }
+li:is([data-side="left"], [data-side="right"]) span { top: calc(50% + 3px); }
+.lit strong { font-size: 25px; }
+.lit span { font-size: 20px; }
+li.lit:is([data-side="left"], [data-side="right"]) strong { top: calc(50% - 26px); }
+li[data-side="under"] :is(strong, span) { translate: calc(-50% + var(--shift, 0px)); }
+li[data-side="under"] strong { font-size: 13px; }
+li[data-side="under"] span { top: calc(100% + 17px); font-size: 14px; }
+li.lit[data-side="under"] strong { font-size: 19px; }
+li.lit[data-side="under"] span { top: calc(100% + 24px); font-size: 17px; }
+
+.flat canvas { display: none; }
+.flat arcana-sky-wheel { position: absolute; left: 50%; top: 4%; width: min(56vh, 88vw); translate: -50%; }
+/* The flat drawing has no medals: the list stays for who listens to the page. */
+.flat ul { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.flat li { position: static; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { :host { animation: none; } }

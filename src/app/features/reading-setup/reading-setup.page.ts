@@ -7,6 +7,7 @@ import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.com
 import { TITLE } from "../home/home.script";
 import { THEMES } from "../ritual/ritual.script";
 import type { SetupScene } from "./table/setup.scene";
+import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
 
 /** Smallest question the API accepts. */
 const QUESTION_MIN = 5;
@@ -21,7 +22,7 @@ const TO = "Às cartas";
 
 @Component({
   standalone: true,
-  imports: [TextCountComponent, RouterLink],
+  imports: [PlaceMenuComponent, TextCountComponent, RouterLink],
   templateUrl: "./reading-setup.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })
