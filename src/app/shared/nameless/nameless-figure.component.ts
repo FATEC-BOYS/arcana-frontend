@@ -1,26 +1,31 @@
 import { Component, computed, input } from "@angular/core";
-import { figureOf, RADIUS } from "./figure";
+import { figureOf } from "./figure";
 
-/** Shows the drawing of the nameless card, line by line. */
+/** Shows the drawing of the nameless card; its thread is drawn line by line. */
 @Component({
   selector: "arcana-nameless-figure",
   standalone: true,
   host: { "aria-hidden": "true" },
   template: `<svg viewBox="-100 -100 200 200">
-    <circle [attr.r]="radius" class="ring" />
-    @for (d of lines(); track d; let i = $index) {
-      <path [attr.d]="d" pathLength="1" [style.animation-delay.ms]="i * 90" />
+    @let f = figure();
+    @for (r of f.rings; track r) { <circle [attr.r]="r" class="faint" /> }
+    @for (d of f.web; track $index) { <path [attr.d]="d" class="web" /> }
+    @for (p of f.petals; track $index) {
+      <path [attr.d]="p.shape" class="petal" [class.found]="p.found" />
+      @if (p.found) { <circle class="bead" [attr.cx]="p.bead.x" [attr.cy]="p.bead.y" r="2.4" /> }
+      @else { <path [attr.d]="p.vein" class="faint" /> }
     }
-    @for (p of points(); track $index) {
-      <circle class="star" [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="$first || $last ? 3.4 : 2" />
-    }
+    @for (d of f.thread; track d; let i = $index) { <path [attr.d]="d" class="thread" pathLength="1" [style.animation-delay.ms]="i * 90" /> }
   </svg>`,
   styles: `
     :host { display: block; }
     svg { display: block; width: 100%; overflow: visible; fill: none; stroke: currentColor; }
-    .ring { stroke-width: .5; opacity: .45; }
-    path { stroke-width: var(--stroke, 1.1); stroke-linecap: round; stroke-dasharray: 1; animation: trace 1s ease-out both; }
-    .star { fill: currentColor; stroke: none; }
+    .faint { stroke-width: .6; opacity: .5; }
+    .web { stroke-width: .45; opacity: .32; }
+    .petal { stroke-width: .8; stroke-linejoin: round; fill: currentColor; fill-opacity: .05; }
+    .petal.found { fill-opacity: .88; }
+    .bead { fill: currentColor; stroke: none; }
+    .thread { stroke-width: 1.1; stroke-linecap: round; stroke-dasharray: 1; animation: trace 1s ease-out both; }
     @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   `,
 })
@@ -28,8 +33,5 @@ export class NamelessFigureComponent {
   /** Cards in the order they were found. */
   readonly path = input.required<{ card_id: string }[]>();
   readonly total = input.required<number>();
-  readonly radius = RADIUS;
-  private readonly figure = computed(() => figureOf(this.path(), this.total()));
-  readonly points = computed(() => this.figure().points);
-  readonly lines = computed(() => this.figure().lines);
+  readonly figure = computed(() => figureOf(this.path(), this.total()));
 }

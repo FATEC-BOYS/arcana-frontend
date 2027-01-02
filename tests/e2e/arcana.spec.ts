@@ -178,7 +178,7 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
   await mock(page);
   await page.goto("/leitura");
   await page.getByLabel("Sua pergunta", { exact: true }).fill(reading.question);
-  await page.getByRole("button", { name: "Uma carta" }).click();
+  await page.getByRole("radio", { name: "Uma carta" }).check();
   const request = page.waitForRequest(
     (req) => req.url().endsWith("/readings") && req.method() === "POST",
   );
@@ -289,13 +289,12 @@ test("keeps the destination between the doors and writes the name on the ticket"
   await page.getByRole("button", { name: "Começar meu diário" }).click();
   await expect(page).toHaveURL("/app/conta");
 });
-test("the passport shows the arcana found and keeps a new name", async ({ page }) => {
+test("the account shows the arcana found and keeps a new name", async ({ page }) => {
   await session(page);
   await mock(page);
   await nameless(page, [night(0), night(1)]);
   await page.goto("/app/conta");
-  await expect(page.locator(".stamps li")).toHaveCount(majors.length);
-  await expect(page.locator(".stamps li.found")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: "Arcanos que já vieram até você" }).getByRole("listitem")).toHaveCount(2);
   const name = page.getByLabel("Como podemos chamar você?");
   await expect(name).toHaveValue(user.name);
   await expect(page.getByRole("button", { name: "Salvar nome" })).toHaveCount(0);
@@ -303,11 +302,36 @@ test("the passport shows the arcana found and keeps a new name", async ({ page }
   const [saved] = await Promise.all([page.waitForRequest((r) => r.method() === "PATCH"), page.getByRole("button", { name: "Salvar nome" }).click()]);
   expect(saved.postDataJSON()).toEqual({ name: "Outro nome" });
   await expect(page.getByRole("status")).toContainText("Nome atualizado");
-  await page.getByText("Excluir minha conta").click();
+  await page.getByRole("button", { name: "Excluir minha conta" }).click();
   const remove = page.getByRole("button", { name: "Excluir definitivamente" });
   await expect(remove).toBeDisabled();
   await page.getByLabel("Seu e-mail").fill(user.email);
   await expect(remove).toBeEnabled();
+});
+test("a tab opened before a new publication still reaches the other pages", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  await page.goto("/app/conta");
+  await expect(page.getByRole("heading", { name: "Minha conta", level: 1 })).toBeVisible();
+  // The files of the old version are gone: the server answers with the page of the site.
+  let gone = true;
+  page.on("request", (r) => r.isNavigationRequest() && (gone = false));
+  await page.route("**/*.js", (route) => (gone ? route.fulfill({ contentType: "text/html", body: "<!doctype html>" }) : route.continue()));
+  await (await openMenu(page)).getByRole("link", { name: "Quadro do céu" }).click();
+  await expect(page).toHaveURL("/ceu");
+  await expect(page.getByRole("heading", { name: "Quadro do céu", level: 1 })).toBeVisible();
+});
+test("the cards can only be opened when there is a question", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  await page.goto("/app/leitura");
+  const open = page.getByRole("button", { name: "Abrir as cartas" }), question = page.getByLabel("Sua pergunta", { exact: true });
+  await expect(question).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await question.fill("O que merece minha atenção?");
+  await expect(open).toBeEnabled();
+  await question.fill("");
+  await expect(open).toHaveCount(0);
 });
 test("account pages do not link to themselves", async ({ page }) => {
   await mock(page);
@@ -438,7 +462,7 @@ test("public navigation hides private destinations and private layout has its ow
   await page.goto("/entrar");
   await expect(page).toHaveURL("/app/diario");
   await page.goto("/app/conta");
-  await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Minha conta", level: 1 })).toBeVisible();
 });
 
 test("the salon keeps the menu in sight and a way back from the conversation", async ({ page }) => {
@@ -556,7 +580,7 @@ test("ignores a stale unauthorized response after a newer login", async ({
   await page.goto("/app/mesa/reading-1");
   await started;
   await (await openMenu(page)).getByRole("link", { name: "Minha conta" }).click();
-  await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Minha conta", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Sair de todos os dispositivos" }).click();
   await expect(page).toHaveURL("/entrar");
   await (await openMenu(page)).getByRole("link", { name: "Entrar", exact: true }).click();

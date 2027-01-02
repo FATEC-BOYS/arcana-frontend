@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, FrontSide, Group, HalfFloatType,
   HemisphereLight, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera, PCFShadowMap,
-  PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, RepeatWrapping, Scene, Shape, SpotLight, SRGBColorSpace, Texture,
+  PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, RepeatWrapping, Scene, Shape, ShadowMaterial, SpotLight, SRGBColorSpace, Texture,
   LoadingManager, TextureLoader, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { frameAt, Kind, PAGE, PX, Spot, spot, View } from "./measures";
@@ -20,6 +20,12 @@ const THICK = 0.042;
 const CANDLE = 80;
 const SEAL = "images/diary/seal-rose.webp";
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/** As a hand does it: the paper gathers speed and is laid down slowly. */
+const glide = (t: number) => t * t * (3 - 2 * t);
+/** How a leaf rolls: where its fold starts, how much it leans and how round it is. */
+const ROLL = { lean: 0.07, radius: 0.62, start: PAGE.w / (1 - (0.07 * PAGE.h) / 2) };
+/** Drawn as if it were a little nearer, over the papers that lie on the page, without moving it. */
+const above = (by: number) => ({ polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -by * 52_000 });
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 interface Tween { start: number; ms: number; step: (t: number) => void; done: () => void }
@@ -403,6 +409,8 @@ export abstract class TableScene {
     this.lit = index;
   }
 
+  /** Where the ticket goes when it leaves the table. */
+  protected readonly ticketAway: { x: number; y: number } = { x: -7.5, y: 0 };
   /** The red ticket that works as the main button of the page. */
   protected addTicket(at: Spot) {
     this.ticketSpot = at;
@@ -421,12 +429,12 @@ export abstract class TableScene {
       mesh.material.map = papers.ticket(this.paper, text, this.ticketSpot, enabled);
     }
     this.ticketState.visible = visible;
-    const from = mesh.position.z, x0 = mesh.position.x;
+    const { x: x0, y: y0, z: from } = mesh.position, away = this.ticketAway;
     const to = this.ticketSpot;
     if (visible) mesh.visible = true;
     void this.run(420, (t) => {
       const e = ease(t);
-      mesh.position.set(mix(x0, visible ? to.x : to.x - 7.5, e), to.y, mix(from, visible ? to.z : 1.2, e));
+      mesh.position.set(mix(x0, visible ? to.x : to.x + away.x, e), mix(y0, visible ? to.y : to.y + away.y, e), mix(from, visible ? to.z : 1.2, e));
     }).then(() => (mesh.visible = this.ticketState.visible));
   }
   raise(on: boolean) {
@@ -597,8 +605,8 @@ export abstract class TableScene {
     this.frameId = requestAnimationFrame(this.tick);
     const moving = this.tweens.size > 0 || now < this.awake;
     const busy = moving || !!this.sparks;
-    // Candles alone do not need every frame; with reduced motion nothing changes by itself.
-    if (this.paused || document.hidden || (!busy && (this.still || now - this.last < CANDLE))) return;
+    // Under the menu nothing is seen. Candles alone do not need every frame; with reduced motion nothing changes by itself.
+    if (this.paused || document.hidden || document.querySelector("dialog:modal") || (!busy && (this.still || now - this.last < CANDLE))) return;
     // The lamp and the papers are still most of the time, and so are their shadows.
     this.renderer.shadowMap.needsUpdate = moving;
     if (busy && this.hurried) this.pace(now - this.last);
@@ -700,62 +708,90 @@ export abstract class TableScene {
   }
 
   /**
-   * Turns one leaf of the book. Its front is a photograph of the page as it was; `swap` changes the
-   * papers of the page it leaves as soon as it lifts, and those of the other page once it covers them.
+   * Turns one leaf of the book, which peels off from its lower corner and rolls close to the other pages.
+   * Its front is a photograph of the page as it was and its back one of the page that is coming, so
+   * nothing has to change when it lands. `swap` puts the new papers on a page.
    */
   protected async turnLeaf(forward: boolean, swap: (side: "left" | "right") => void) {
-    const from = forward ? "right" : "left", to = forward ? "left" : "right";
+    const from = forward ? "right" : "left", to = forward ? "left" : "right", dir = forward ? 1 : -1;
     if (this.still || this.dead) {
       swap(from);
       swap(to);
       return this.wake();
     }
-    const old = this.photograph(from), dir = forward ? 1 : -1;
-    const g = new PlaneGeometry(PAGE.w, PAGE.h, 28, 1);
-    const at = g.getAttribute("position") as BufferAttribute, uv = g.getAttribute("uv") as BufferAttribute;
-    const along = Array.from({ length: at.count }, (_, i) => at.getX(i) / PAGE.w + 0.5);
-    // The plane is measured from the spine; on the left page that is its right edge.
-    if (!forward) for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - along[i]);
-    const front = new MeshBasicMaterial({ map: old.texture, side: forward ? FrontSide : BackSide, transparent: true });
-    const back = this.matt(this.blankPage(), { side: forward ? BackSide : FrontSide, transparent: true });
-    const leaf = new Group().add(new Mesh(g, front), new Mesh(g, back));
-    (leaf.children[1] as Mesh).castShadow = true;
-    this.book.add(leaf);
-    const steps = 28, xs = new Float32Array(steps + 1), zs = new Float32Array(steps + 1);
+    const old = this.photograph(from), covered = this.photograph(to);
+    swap(from);
+    swap(to);
+    const coming = this.photograph(to);
+
+    // The page that was there stays in sight, under the leaf, until the leaf lies on it.
+    const flat = new PlaneGeometry(PAGE.w, PAGE.h);
+    const cover = new Group().add(
+      new Mesh(flat, new MeshBasicMaterial({ map: covered.texture, ...above(0.5) })),
+      new Mesh(flat, new ShadowMaterial({ opacity: 0.4, ...above(0.52) })),
+    );
+    cover.children[1].receiveShadow = true;
+    cover.position.set((-dir * PAGE.w) / 2, 0, 0.02);
+
+    const front = new PlaneGeometry(PAGE.w, PAGE.h, 56, 24), back = front.clone();
+    const at = front.getAttribute("position") as BufferAttribute, count = at.count;
+    const shade = new BufferAttribute(new Float32Array(count * 3).fill(1), 3);
+    for (const g of [front, back]) {
+      g.setAttribute("position", at);
+      g.setAttribute("color", shade);
+    }
+    // How far each point is from the spine, and its height on the page.
+    const far = Float32Array.from({ length: count }, (_, i) => at.getX(i) + PAGE.w / 2), high = Float32Array.from({ length: count }, (_, i) => at.getY(i));
+    for (let i = 0; i < count; i++) {
+      const k = far[i] / PAGE.w;
+      front.getAttribute("uv").setX(i, forward ? k : 1 - k);
+      back.getAttribute("uv").setX(i, forward ? 1 - k : k);
+    }
+    const face = (map: Texture, outer: boolean) => new MeshBasicMaterial({ map, side: outer === forward ? FrontSide : BackSide, vertexColors: true, ...above(0.6) });
+    const leaf = new Group().add(new Mesh(front, face(old.texture, true)), new Mesh(back, face(coming.texture, false)));
+    leaf.children[1].castShadow = true;
+    // Its place changes at every step, so the bounds of the flat plane would be wrong.
+    for (const mesh of leaf.children) mesh.frustumCulled = false;
     const pose = (t: number) => {
-      const turn = Math.PI * t, curl = Math.sin(turn) * 0.95;
-      for (let k = 1; k <= steps; k++) {
-        const a = turn - curl * (k / steps - 0.35);
-        xs[k] = xs[k - 1] + (Math.cos(a) * PAGE.w) / steps;
-        zs[k] = zs[k - 1] + (Math.sin(a) * PAGE.w) / steps;
+      // The fold is a line that leaves the outer edge and ends on the spine, leaning less and less.
+      const fold = ROLL.start * (1 - t), lean = fold * ROLL.lean, long = Math.hypot(1, lean), nx = 1 / long, ny = -lean / long;
+      const radius = ROLL.radius * Math.min(1, fold / 2.6);
+      for (let i = 0; i < count; i++) {
+        const past = (far[i] - fold - lean * high[i]) * nx;
+        let x = far[i], y = high[i], z = 0, light = 1;
+        if (past > 0) {
+          const angle = radius ? Math.min(Math.PI, past / radius) : Math.PI;
+          const along = radius * Math.sin(angle) - Math.max(0, past - Math.PI * radius);
+          x += (along - past) * nx;
+          y += (along - past) * ny;
+          z = radius * (1 - Math.cos(angle));
+          light = 1 - 0.34 * Math.sin(angle) ** 2 * Math.min(1, radius / 0.3);
+        }
+        at.setXYZ(i, dir * x, y, 0.03 + z);
+        shade.setXYZ(i, light, light, light);
       }
-      for (let i = 0; i < at.count; i++) {
-        const k = Math.round(along[i] * steps);
-        at.setX(i, dir * xs[k]);
-        at.setZ(i, 0.62 + Math.max(0, zs[k]));
-      }
-      at.needsUpdate = true;
-      g.computeVertexNormals();
+      at.needsUpdate = shade.needsUpdate = true;
     };
     pose(0);
-    swap(from);
-    await this.run(1050, (t) => pose(ease(t)));
-    swap(to);
-    await this.run(240, (t) => (front.opacity = back.opacity = 1 - t));
-    leaf.removeFromParent();
-    g.dispose();
-    front.dispose();
-    back.map?.dispose();
-    back.dispose();
-    old.dispose();
+    this.book.add(cover, leaf);
+    await this.run(1250, (t) => pose(glide(t)));
+    for (const thing of [cover, leaf]) {
+      thing.removeFromParent();
+      for (const mesh of thing.children as Mesh[]) {
+        mesh.geometry.dispose();
+        (mesh.material as Material).dispose();
+      }
+    }
+    for (const photo of [old, covered, coming]) photo.dispose();
+    this.wake();
   }
-  protected abstract blankPage(): Texture;
   private photograph(side: "left" | "right") {
     const target = new WebGLRenderTarget(1040, 1360, { type: HalfFloatType, samples: 4 });
     const eye = new OrthographicCamera(-PAGE.w / 2, PAGE.w / 2, PAGE.h / 2, -PAGE.h / 2, 0.1, 20);
     const turn = this.book.rotation.z;
     this.book.rotation.z = 0;
     eye.position.set((side === "left" ? -1 : 1) * (PAGE.w / 2), 0, 8);
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.scene, eye);
     this.renderer.setRenderTarget(null);

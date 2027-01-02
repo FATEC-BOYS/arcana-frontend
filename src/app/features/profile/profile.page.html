@@ -1,0 +1,68 @@
+<arcana-top-bar />
+<main id="main" class="table" [class]="kind() + ' ' + book()">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  @if (!drawn() && book() !== "flat") {
+    <arcana-veil [done]="arrived()" title="Minha conta" animate.leave="gone" />
+  }
+
+  <div class="account">
+    @if (kind() === "tall" && book() === "open") {
+      <button type="button" class="plate leaf" (click)="looking.set(looking() === 'left' ? 'right' : 'left')">{{ looking() === "left" ? "Meus arcanos" : "Voltar" }}</button>
+    }
+  </div>
+
+  <header class="paper title" data-paper="title"><h1>Minha conta</h1></header>
+
+  <section class="paper who sheet-of-paper" data-paper="who" aria-label="Seus dados">
+    @if (book() === "flat" && nights(); as n) { <arcana-nameless-figure class="mine" [path]="n.found" [total]="n.total" /> }
+    <form #form="ngForm" (ngSubmit)="save()">
+      <label for="profile-name">Como podemos chamar você?</label>
+      <input id="profile-name" name="profileName" [(ngModel)]="name" required maxlength="80" autocomplete="name" />
+      @if (name.trim() && name.trim() !== api.user()?.name) { <button class="link" [disabled]="busy() || form.invalid">Salvar nome</button> }
+    </form>
+    <p><b>E-mail</b>{{ mail()[0] }}<wbr />{{ mail()[1] }}</p>
+    @if (reading(); as r) { <p><b>Leituras de hoje</b>{{ r.used }} de {{ r.limit }}, renova às {{ renews() }}</p> }
+    @if (error()) { <p class="said" role="alert">{{ error() }}</p> }
+    @if (notice()) { <p class="said" role="status">{{ notice() }}</p> }
+  </section>
+
+  <div class="paper ticket" data-paper="ticket">
+    <a routerLink="/app/diario" (pointerenter)="scene?.raise(true)" (pointerleave)="scene?.raise(false)">{{ diary }}</a>
+  </div>
+
+  <div class="paper doors" data-paper="doors">
+    <button type="button" class="link" [disabled]="busy()" (click)="logout()">Sair de todos os dispositivos</button>
+    <button type="button" class="link" (click)="sayGoodbye(true)">Excluir minha conta</button>
+  </div>
+
+  <header class="paper found" data-paper="found">
+    <h2>Meus arcanos</h2>
+    @if (nights(); as n) { <p><b>{{ n.found.length }}</b> de {{ n.total }}</p> }
+  </header>
+
+  <ol class="paper cards" data-paper="cards" aria-label="Arcanos que já vieram até você">
+    @for (p of places(); track p.id) {
+      @if (p.label) {
+        <li class="came" [attr.data-label]="p.label" [style.left.%]="p.x * 100" [style.top.%]="p.y * 100" [style.width.%]="p.w * 100" [style.height.%]="p.h * 100">
+          @if (book() === "flat") { <img [src]="p.face" alt="" /> }
+          <span class="sr">{{ p.label }}</span>
+        </li>
+      } @else if (book() === "flat") {
+        <li aria-hidden="true"><img [src]="cardBack" alt="" /></li>
+      }
+    }
+  </ol>
+  <small class="fine">Entretenimento e reflexão.</small>
+
+  <dialog #farewell aria-labelledby="farewell-title">
+    <h2 id="farewell-title">Excluir minha conta</h2>
+    <p>Isso remove permanentemente suas leituras, mapas e anotações. Digite seu e-mail para confirmar.</p>
+    <label for="delete-email">Seu e-mail</label>
+    <input id="delete-email" type="email" autocomplete="off" [(ngModel)]="confirmation" />
+    <div class="options">
+      <button type="button" class="slip" [disabled]="busy() || confirmation !== api.user()?.email" (click)="remove()">Excluir definitivamente</button>
+      <button type="button" class="link" (click)="sayGoodbye(false)">Voltar</button>
+    </div>
+  </dialog>
+</main>

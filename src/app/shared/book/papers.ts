@@ -195,15 +195,6 @@ export function titlePage(paper: CanvasImageSource, title: string, subtitle: str
     c.fillText(subtitle, w - 0.6, 0.78);
   });
 }
-/** A page with nothing on it but its border. */
-export function blankPage(paper: CanvasImageSource) {
-  return texture(PAGE.w, PAGE.h, (c, w, h) => {
-    c.beginPath();
-    c.rect(0, 0, w, h);
-    fillPaper(c, paper, w, h);
-    border(c, 0.3, 0.2, w - 0.6, h - 0.4, "#a87a35cc");
-  });
-}
 /** The sheet for the stamps, with an empty place for every arcana. */
 export function stampPage(paper: CanvasImageSource, cards: readonly { id: string }[], sheet: Spot, kind: Kind) {
   return texture(PAGE.w, PAGE.h, (c, w, h) => {
@@ -452,7 +443,7 @@ export function gilding(title: string, arcana: number) {
     write(c, title, w / 2, 1.45, 0.78, TITLE, "#f6d492");
   });
 }
-/** The nameless card: blank, with the drawing of the nights so far or with the person. */
+/** The nameless card: the rosette of the nights so far and, when it has one, the name of the person. */
 export function nameless(paper: CanvasImageSource, frame: HTMLImageElement, path: readonly { card_id: string }[], total: number, person: string) {
   return texture(2.1, 3.94, (c, w, h) => {
     const x = w * 0.115, y = h * 0.108, iw = w * 0.77, ih = h * 0.795;
@@ -467,29 +458,48 @@ export function nameless(paper: CanvasImageSource, frame: HTMLImageElement, path
     c.fillRect(x, y, iw, ih);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    if (!person) {
-      c.globalAlpha = total ? 1 - path.length / total : 1;
-      write(c, "?", w / 2, h * 0.5, 1.15, CAPS, "#b98a4466");
-      c.globalAlpha = 1;
-    }
-    if (path.length) {
-      const { points, lines } = figureOf(path, total);
+    if (total) {
+      const { petals, web, thread, rings } = figureOf(path, total);
+      const line = (d: string, width: number, tint: string) => {
+        c.lineWidth = width;
+        c.strokeStyle = tint;
+        c.stroke(new Path2D(d));
+      };
       c.save();
-      c.translate(w / 2, h * (person ? 0.44 : 0.5));
-      c.scale(0.0068, 0.0068);
-      c.strokeStyle = c.fillStyle = WINE;
-      c.lineWidth = 0.7;
-      c.beginPath();
-      c.arc(0, 0, 88, 0, 7);
-      c.stroke();
-      c.lineWidth = person ? 1.7 : 1.4;
-      for (const line of lines) c.stroke(new Path2D(line));
-      points.forEach((p, i) => {
+      c.translate(w / 2, h * (person ? 0.43 : 0.5));
+      c.scale(0.0081, 0.0081);
+      const glow = c.createRadialGradient(0, 0, 10, 0, 0, 100);
+      glow.addColorStop(0, "#fff8dc");
+      glow.addColorStop(1, "#fff3cf00");
+      c.fillStyle = glow;
+      c.fillRect(-100, -100, 200, 200);
+      for (const r of rings) line(`M${r} 0A${r} ${r} 0 1 1 ${r} -.01Z`, 0.8, GOLD);
+      for (const d of web) line(d, 0.7, "#a87a35b0");
+      for (const p of petals) {
+        const shape = new Path2D(p.shape), tint = c.createRadialGradient(0, 0, 50, 0, 0, 88);
+        tint.addColorStop(0, p.found ? "#5a0c1c" : "#c9975aa0");
+        tint.addColorStop(1, p.found ? "#c22a42" : "#f0d6a070");
+        c.fillStyle = tint;
+        c.fill(shape);
+        line(p.shape, 1.1, p.found ? "#e2b467" : "#966425");
+        line(p.vein, 0.5, p.found ? "#e9bd72" : "#a87a3566");
+      }
+      for (const d of thread) line(d, 1.6, WINE);
+      c.fillStyle = WINE;
+      for (const { found, bead } of petals) {
+        if (!found) continue;
         c.beginPath();
-        c.arc(p.x, p.y, i && i < points.length - 1 ? 2.4 : 4, 0, 7);
+        c.arc(bead.x, bead.y, 2.6, 0, 7);
         c.fill();
-      });
+      }
       c.restore();
+      star(c, w / 2, h * (person ? 0.43 : 0.5), 0.15, "#b3782c");
+      // A thin rule and a star close the card above and below.
+      for (const up of person ? [0.19] : [0.235, 0.765]) {
+        star(c, w / 2, h * up, 0.075, GOLD);
+        c.fillStyle = GOLD;
+        for (const side of [-1, 1]) c.fillRect(w / 2 + (side > 0 ? 0.13 : -0.48), h * up - 0.005, 0.35, 0.01);
+      }
     }
     if (person) write(c, person, w / 2, h * 0.75, 0.42, HAND, WINE, iw * 0.66, 400);
     c.drawImage(frame, 0, 0, w, h);

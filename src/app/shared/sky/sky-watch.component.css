@@ -18,14 +18,9 @@ li[data-side="left"] :is(strong, span) { left: auto; right: calc(100% + 12px); t
 li[data-side="right"] :is(strong, span) { left: calc(100% + 12px); translate: 0; }
 li:is([data-side="left"], [data-side="right"]) strong { top: calc(50% - 20px); }
 li:is([data-side="left"], [data-side="right"]) span { top: calc(50% + 3px); }
-.lit strong { font-size: 25px; }
-.lit span { font-size: 20px; }
-li.lit:is([data-side="left"], [data-side="right"]) strong { top: calc(50% - 26px); }
 li[data-side="under"] :is(strong, span) { translate: calc(-50% + var(--shift, 0px)); }
 li[data-side="under"] strong { font-size: 13px; }
 li[data-side="under"] span { top: calc(100% + 17px); font-size: 14px; }
-li.lit[data-side="under"] strong { font-size: 19px; }
-li.lit[data-side="under"] span { top: calc(100% + 24px); font-size: 17px; }
 
 .flat canvas { display: none; }
 .flat arcana-sky-wheel { position: absolute; left: 50%; top: 4%; width: min(56vh, 88vw); translate: -50%; }
@@ -34,8 +29,11 @@ li.lit[data-side="under"] span { top: calc(100% + 24px); font-size: 17px; }
 .flat li { position: static; visibility: visible; }
 @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
 
-/* Ao focar num planeta, o resto recua: fundo borrado e apagado, palavras em fade. */
-.dome, .orbits, li { transition: filter .7s ease, opacity .7s ease; }
-:host(.focusing) .dome { filter: brightness(.45) saturate(.75) blur(5px); }
-:host(.focusing) .orbits { opacity: .35; }
-:host(.focusing) li:not(.lit) { opacity: .22; filter: blur(1.5px); }
+/* The planet being told stands in the middle, with its words under it; the others wait in the dark. */
+li { transition: opacity .5s; }
+:host(.focusing) li:not(.lit) { opacity: .2; }
+:host(.focusing) li:not(.lit):is(:hover, :focus-within) { opacity: .8; }
+li.lit { z-index: 1; }
+li.lit strong { top: calc(100% + 20px); font-size: clamp(28px, 4.6cqmin, 40px); }
+li.lit span { top: calc(100% + 26px + clamp(28px, 4.6cqmin, 40px)); font-size: clamp(19px, 2.8cqmin, 24px); }
+@media (prefers-reduced-motion: reduce) { li { transition: none; } }

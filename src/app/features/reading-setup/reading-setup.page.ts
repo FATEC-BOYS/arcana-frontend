@@ -42,6 +42,8 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
   readonly sealed = signal(false);
   readonly error = signal("");
   readonly ready = computed(() => !this.busy() && this.question().trim().length >= QUESTION_MIN);
+  /** The ticket comes to the table only when there is a question to send. */
+  readonly offered = computed(() => this.busy() || this.ready());
   readonly action = computed(() => (this.busy() ? "Abrindo sua mesa…" : "Abrir as cartas"));
   /** An idea never takes the place of what the person wrote. */
   readonly suggested = computed(() => !this.question() || IDEAS.includes(this.question()));
@@ -52,12 +54,11 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
     super();
     effect(() => {
       this.drawn();
-      this.scene?.setTabs(SPREADS.map((s) => s.name), SPREADS.indexOf(this.spread()), "spreads");
       void this.scene?.choose(this.spread().cards);
     });
     effect(() => {
       this.drawn();
-      this.scene?.setTicket(this.action(), this.ready(), true);
+      this.scene?.setTicket(this.action(), this.ready(), this.offered());
     });
   }
   protected async create(canvas: HTMLCanvasElement) {
