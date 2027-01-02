@@ -33,3 +33,9 @@ li.lit[data-side="under"] span { top: calc(100% + 24px); font-size: 17px; }
 .flat ul { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .flat li { position: static; visibility: visible; }
 @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
+
+/* Ao focar num planeta, o resto recua: fundo borrado e apagado, palavras em fade. */
+.dome, .orbits, li { transition: filter .7s ease, opacity .7s ease; }
+:host(.focusing) .dome { filter: brightness(.45) saturate(.75) blur(5px); }
+:host(.focusing) .orbits { opacity: .35; }
+:host(.focusing) li:not(.lit) { opacity: .22; filter: blur(1.5px); }

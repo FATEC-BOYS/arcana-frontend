@@ -11,7 +11,7 @@ const degree = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   selector: "arcana-sky-watch",
   standalone: true,
   imports: [SkyWheelComponent],
-  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()", "[style.--side.px]": "side()" },
+  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[class.focusing]": "!!lit()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()", "[style.--side.px]": "side()" },
   template: `
     <img class="dome" src="images/ritual/observatory.webp" alt="" />
     <div class="orbits" aria-hidden="true"></div>
