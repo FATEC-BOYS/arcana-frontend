@@ -39,6 +39,9 @@ em { color: var(--gold); font-style: normal; }
 main { position: relative; z-index: 1; min-height: 76vh; }
 footer { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 16px; max-width: 1240px; margin: auto; padding: 20px 30px 26px; color: var(--muted); font-size: 17px; }
 
+/* A page that fits the screen keeps the foot of the site over its scene. */
+@media (min-width: 861px) { body:has(.room.open) footer { position: absolute; left: 0; bottom: 0; padding: 0 24px 12px; font-size: 16px; } body:has(.room.open) footer > span { display: none; } body:has(.room.open) arcana-shell { display: block; position: relative; } }
+
 /* A small dark plate with a thin gold line: the menu and the switch between pages. */
 .plate.plate { padding: 8px 16px 9px; border: 0; background: linear-gradient(#d9b778, #d9b778) 0 0 / 100% 1px, linear-gradient(#d9b778, #d9b778) 0 100% / 100% 1px, linear-gradient(#d9b778, #d9b778) 0 0 / 1px 100%, linear-gradient(#d9b778, #d9b778) 100% 0 / 1px 100%, #140d0be8; background-repeat: no-repeat; outline: 1px solid #ffe6b02e; outline-offset: 4px; color: #ffe6b0; font: 700 16px/1.1 Cinzel, serif; white-space: nowrap; cursor: pointer; transition: background-color .25s; }
 .plate:hover { background-color: #4a2f16; }

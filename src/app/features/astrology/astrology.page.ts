@@ -55,6 +55,13 @@ export class AstrologyPage {
     const links = linksOf(this.chart()?.data), lit = this.lit();
     return lit ? linksFrom(lit, links).map((link) => ({ ...link, from: lit, to: link.other })) : links;
   });
+  /** As many threads as the sheet shows without growing. They come from the strongest. */
+  readonly shownTies = 8;
+  /** The sheet shows the threads in place of the positions. */
+  readonly threads = signal(false);
+  /** The question before a chart is erased is open. */
+  readonly leaving = signal(false);
+  private readonly goodbye = viewChild.required<ElementRef<HTMLDialogElement>>("goodbye");
   readonly tied = computed(() => !!linksOf(this.chart()?.data).length);
   readonly pageSize = PAGE_SIZE;
   /** Width, in pixels, that the papers take from the watch. */
@@ -88,6 +95,7 @@ export class AstrologyPage {
   }
   private show(chart: Chart) {
     this.lit.set("");
+    this.threads.set(false);
     this.chart.set(chart);
     // The list of charts is further down the page than the watch.
     afterNextRender(() => scrollTo({ top: 0 }), { injector: this.injector });
@@ -174,6 +182,7 @@ export class AstrologyPage {
   async remove() {
     await this.action(async () => {
       await this.api.request("/astrology/charts/" + this.chart()!.id, "DELETE");
+      this.goodbye().nativeElement.close();
       this.back();
       await this.loadHistory();
     });

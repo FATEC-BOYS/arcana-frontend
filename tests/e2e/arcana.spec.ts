@@ -452,16 +452,26 @@ test("follows the threads between the planets of a chart", async ({ page }) => {
   await page.goto("/app/mapa");
   await page.getByRole("button", { name: /12\/06\/1994/ }).click();
   const ties = page.locator(".ties li");
-  await expect(page.getByRole("heading", { name: "Os fios do seu céu" })).toBeVisible();
+  const planet = (name: string) => page.locator(".planet-grid").getByRole("button", { name });
+  // The whole chart fits the screen of a computer: nothing waits further down.
+  if (page.viewportSize()!.width > 860) {
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+    // Without 3D the drawing of the sky also stays clear of the sheet.
+    const wheel = (await page.locator("arcana-sky-wheel").boundingBox())!, sheet = (await page.locator(".found").boundingBox())!;
+    expect(wheel.x + wheel.width).toBeLessThanOrEqual(sheet.x);
+  }
+  await page.getByRole("button", { name: "Os fios do céu" }).click();
   // The closest to the exact angle comes first.
   await expect(ties).toHaveText([/Lua e Vênus.*Conjunção/, /Lua e Júpiter.*Quadratura/]);
-  const planet = (name: string) => page.locator(".planet-grid").getByRole("button", { name });
+  const positions = page.getByRole("button", { name: "Planetas" });
+  await positions.click();
   await planet("Vênus").click();
-  await expect(page.getByRole("heading", { name: "Os fios de Vênus" })).toBeVisible();
+  await page.getByRole("button", { name: "Os fios de Vênus" }).click();
   await expect(ties).toHaveText([/Vênus e Lua.*Conjunção/]);
+  await positions.click();
   await expect(planet("Vênus")).toHaveAttribute("aria-pressed", "true");
   await planet("Sol").click();
-  await expect(page.getByRole("heading", { name: "Os fios do Sol" })).toBeVisible();
+  await page.getByRole("button", { name: "Os fios do Sol" }).click();
   await expect(ties).toHaveText([/Nenhum fio/]);
 });
 test("asks which hour it was when the clock went back on the day of birth", async ({

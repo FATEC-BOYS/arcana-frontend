@@ -22,11 +22,11 @@ li[data-side="under"] :is(strong, span) { translate: calc(-50% + var(--shift, 0p
 li[data-side="under"] strong { font-size: 13px; }
 li[data-side="under"] span { top: calc(100% + 17px); font-size: 14px; }
 
-.flat canvas { display: none; }
-.flat arcana-sky-wheel { position: absolute; left: 50%; top: 4%; width: min(56vh, 88vw); translate: -50%; }
+:host(.flat) canvas { display: none; }
+:host(.flat) arcana-sky-wheel { position: absolute; left: calc((100% - var(--side, 0px)) / 2); top: 4%; width: min(56vh, 88vw, 100% - var(--side, 0px) - 40px); translate: -50%; }
 /* The flat drawing has no medals: the list stays for who listens to the page. */
-.flat ul { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.flat li { position: static; visibility: visible; }
+:host(.flat) ul { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:host(.flat) li { position: static; visibility: visible; }
 @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
 
 /* The planet being told stands in the middle, with its words under it; the others wait in the dark. */
