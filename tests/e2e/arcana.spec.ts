@@ -697,6 +697,9 @@ test("the reception is only for who arrives", async ({ page }) => {
   await page.getByRole("button", { name: "A mesa" }).click();
   await page.getByRole("link", { name: "Sentar à mesa" }).click();
   await expect(page).toHaveURL("/app/leitura");
+  // So is the one on the film of the diary.
+  await page.goto("/app/diario");
+  await expect(page.getByLabel("Lugares do Arcana").getByRole("link", { name: "A mesa" })).toHaveAttribute("href", "/app/leitura");
   // The way out of the observatory is the diary, not the reception.
   await page.goto("/ritual?cena=observatorio");
   await page.getByRole("button", { name: "Voltar ao diário" }).click();
