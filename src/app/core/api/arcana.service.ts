@@ -15,6 +15,8 @@ export class ApiError extends Error {
           ? "A verificação de segurança está indisponível. Tente mais tarde."
           : detail === "press_unavailable"
             ? "Muita gente olhando para o céu agora. Tente de novo em instantes."
+            : detail === "wrong_password"
+            ? "Senha incorreta. Confira e tente novamente."
             : status === 0
             ? "Não foi possível conectar ao Arcana. Tente novamente em instantes."
             : status === 401
@@ -79,15 +81,20 @@ export class ArcanaService {
     this.store(null);
     this.user.set(null);
   }
-  /** A picture made by a public route. */
-  async picture(
+  /** A picture made by the server. */
+  picture(
     path: string,
     body: unknown,
     signal?: AbortSignal,
+    protectedRoute = false,
   ): Promise<Blob> {
-    return (
-      await this.call(path, "POST", body, undefined, undefined, signal)
-    ).blob();
+    return this.guarded(
+      async (access) =>
+        (
+          await this.call(path, "POST", body, undefined, access, signal)
+        ).blob(),
+      protectedRoute,
+    );
   }
   private async wire<T>(
     path: string,
@@ -149,23 +156,27 @@ export class ArcanaService {
       .catch(() => {});
     return pending;
   }
-  async request<T>(
+  request<T>(
     path: string,
     method = "GET",
     body?: unknown,
     key?: string,
     protectedRoute = true,
   ): Promise<T> {
+    return this.guarded(
+      (access) => this.wire<T>(path, method, body, key, access),
+      protectedRoute,
+    );
+  }
+  /** Sends with the session of the person, renewing it once when it ended. */
+  private async guarded<T>(
+    send: (access?: string) => Promise<T>,
+    protectedRoute: boolean,
+  ): Promise<T> {
     const original = this.tokens()?.access_token;
     const requestEpoch = this.epoch;
     try {
-      return await this.wire<T>(
-        path,
-        method,
-        body,
-        key,
-        protectedRoute ? original : undefined,
-      );
+      return await send(protectedRoute ? original : undefined);
     } catch (error) {
       if (
         !(error instanceof ApiError) ||
@@ -181,7 +192,7 @@ export class ArcanaService {
         if (requestEpoch !== this.epoch) throw new ApiError(401, null);
         replayToken = this.tokens()?.access_token;
         if (!replayToken) throw new ApiError(401, null);
-        return await this.wire<T>(path, method, body, key, replayToken);
+        return await send(replayToken);
       } catch (retryError) {
         if (
           retryError instanceof ApiError &&

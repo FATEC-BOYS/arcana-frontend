@@ -9,8 +9,14 @@ export interface Order {
   status: /** The seller looks at it before any payment. */ "held" | /** The Pix was not sent yet. */ "waiting" | /** The person says that it was. */ "checking" |
     "released" | /** The money went back, and there is no file any more. */ "refunded";
   pix: { code: string; receiver: string } | null;
+  /** When the link stops working, in seconds. Before the release it has no end. */
+  link_expires: number | null;
 }
 export interface Ticket { id: string; key: string }
+/** What was bought with the e-mail of the account. Without the confirmation the list comes empty. */
+export interface Purchases { email_confirmed: boolean; orders: Pick<Order, "id" | "number" | "status" | "recipe">[] }
+/** A way into one order: by its link, or by the account of who bought it. */
+export interface Door { open(): Promise<Order>; paid(): Promise<Order>; file(file: FileKind["key"]): Promise<Blob> }
 /** What the seller sees of an order. */
 export interface Review { number: number; price_cents: number; email: string; title: string; status: Order["status"]; pix_id: string; created_at: number }
 /** The link of an order ends in `#id.key`, a part that never reaches the logs of a server. */
@@ -28,12 +34,25 @@ export class OrdersService {
   offer = () => this.api.request<Offer>("/orders/offer", "GET", undefined, undefined, false);
   create = (email: string, recipe: Recipe, captcha?: string) =>
     this.api.request<Order & { key: string }>("/orders", "POST", { email, recipe, ...(captcha ? { captcha_token: captcha } : {}) }, undefined, false);
-  open = (ticket: Ticket) => this.api.request<Order>("/orders/open", "POST", ticket, undefined, false);
-  /** A clean file, which the server draws only for a released order. */
-  file = (ticket: Ticket, file: FileKind["key"]) => this.api.picture("/orders/file", { ...ticket, file });
+  /** The clean file is drawn by the server only for a released order. */
+  byLink = (ticket: Ticket): Door => ({
+    open: () => this.api.request<Order>("/orders/open", "POST", ticket, undefined, false),
+    paid: () => this.api.request<Order>("/orders/paid", "POST", ticket, undefined, false),
+    file: (file) => this.api.picture("/orders/file", { ...ticket, file }),
+  });
+  byAccount = (id: string): Door => {
+    const path = "/orders/mine/" + encodeURIComponent(id);
+    return {
+      open: () => this.api.request<Order>(path),
+      paid: () => this.api.request<Order>(path + "/paid", "POST"),
+      file: (file) => this.api.picture(path + "/file", { file }, undefined, true),
+    };
+  };
+  mine = () => this.api.request<Purchases>("/orders/mine");
+  /** Another link goes to the e-mail of the order, in place of the one that expired. */
+  renew = (ticket: Ticket) => this.api.request("/orders/renew", "POST", ticket, undefined, false);
   review = (ticket: Ticket) => this.api.request<Review>("/orders/review", "POST", ticket, undefined, false);
   release = (ticket: Ticket) => this.api.request<Review>("/orders/release", "POST", ticket, undefined, false);
   approve = (ticket: Ticket) => this.api.request<Review>("/orders/approve", "POST", ticket, undefined, false);
   refund = (ticket: Ticket) => this.api.request<Review>("/orders/refund", "POST", ticket, undefined, false);
-  paid = (ticket: Ticket) => this.api.request<Order>("/orders/paid", "POST", ticket, undefined, false);
 }
