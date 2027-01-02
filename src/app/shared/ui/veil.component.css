@@ -1,0 +1,39 @@
+:host { --w: min(100vw, 150vh); position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: hidden; background: #0b0406; color: #e9cf9f; animation: rise .5s both; }
+:host(.gone) { pointer-events: none; animation: fall .6s both; }
+@keyframes rise { from { opacity: 0; } }
+@keyframes fall { to { opacity: 0; } }
+p { margin: 0; }
+.far { position: absolute; inset: -3%; background: radial-gradient(ellipse at 50% 40%, #c8701e40, #3a160a80 34%, #0b0406cc 62%, #0b0406 90%), linear-gradient(#2a10085c, #2a10085c), url("/images/ritual/salon-far.webp") 50% 30% / cover; animation: near 14s ease-out both; }
+@keyframes near { from { scale: 1.09; } }
+
+.dial { position: absolute; width: min(88vh, 103vw); aspect-ratio: 1; top: 45%; left: 50%; translate: -50% -50%; overflow: visible; }
+.lines { fill: none; stroke: #e3c48d; stroke-width: 1.2; opacity: .5; }
+.lines .full { fill: #f3dcae; stroke: none; }
+.lines ellipse { opacity: .5; }
+.wander { rotate: -18deg; animation: wander 90s linear infinite; }
+.wander.back { rotate: 24deg; animation-duration: 130s; animation-direction: reverse; }
+@keyframes wander { to { rotate: 342deg; } }
+.star { fill: #8a6a45; opacity: .55; transition: opacity .5s, fill .5s; }
+.star text { font: 700 14px Cinzel, serif; text-anchor: middle; letter-spacing: 1px; }
+.star.lit { fill: #ffe3a4; opacity: 1; filter: drop-shadow(0 0 7px #ffae4a); }
+.hand { fill: url(#veil-gold); rotate: calc(var(--done) * 360deg); transition: rotate .7s cubic-bezier(.3, 1.3, .5, 1); filter: drop-shadow(0 0 12px #ffb45a88); }
+
+.name { position: relative; display: grid; justify-items: center; top: -5%; text-align: center; }
+.name::before { content: ""; position: absolute; z-index: -1; inset: -30% -14%; background: radial-gradient(closest-side, #0b0406d9 30%, #0b040600); }
+.hello { font: 400 clamp(17px, calc(var(--w) * .019), 26px)/1.3 var(--hand); color: #f0dcbc; }
+.word { font: 700 clamp(56px, calc(var(--w) * .094), 140px)/1.08 var(--title); background: linear-gradient(100deg, #0000 42%, #fffbe9 50%, #0000 58%) 130% 0 / 260% 100% no-repeat, linear-gradient(#fff3d0 14%, #e9b45c 50%, #94541f 60%, #ffdf9c 88%); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #2c0a08) drop-shadow(0 0 26px #ff9d3a66); animation: shine 3.6s ease-in-out infinite; }
+@keyframes shine { 0%, 20% { background-position: 130% 0, 0 0; } 75%, 100% { background-position: -40% 0, 0 0; } }
+.title { margin-top: 10px; padding: 8px clamp(34px, 6vw, 92px) 9px; border: solid; border-width: 1px 0; border-image: linear-gradient(90deg, #0000, #e3b866, #0000) 1; background: linear-gradient(90deg, #0000, #0b0406c4 25% 75%, #0000); font: 700 clamp(15px, calc(var(--w) * .0145), 20px)/1.2 Cinzel, serif; letter-spacing: .08em; color: #f3dcae; }
+
+.foot { position: absolute; left: 50%; bottom: max(5.5vh, 26px); width: min(430px, 78vw); translate: -50%; text-align: center; }
+.foot p { margin-bottom: 11px; font: 600 20px/1.2 var(--body); font-variant-numeric: lining-nums tabular-nums; color: #f0dcbc; text-shadow: 0 1px 6px #000; }
+.foot b { color: #ffcf7a; }
+.bar { position: relative; height: 7px; border: 1px solid #b98a48; background: #0b0406c0; }
+.bar::before, .bar::after { content: ""; position: absolute; top: 50%; width: 12px; height: 12px; border: 1px solid #e3b866; background: #7c1226; rotate: 45deg; translate: 0 -50%; transform-origin: center; }
+.bar::before { left: -20px; }
+.bar::after { right: -20px; }
+.bar i { position: absolute; inset: 1px; background: linear-gradient(90deg, #a8651f, #ffe6b0); box-shadow: 0 0 12px #ffb45a99; transform: scaleX(var(--done)); transform-origin: 0; transition: transform .5s ease-out; }
+
+.dust { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff0c8, #ffb55a77 35%, #0000 70%); animation: dust 3.2s ease-in-out infinite alternate; }
+@keyframes dust { from { opacity: .08; transform: translateY(10px) scale(.6); } to { opacity: .9; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { :host, :host(.gone), .far, .wander, .word, .dust { animation: none; } .dust { opacity: .4; } .hand, .star, .bar i { transition: none; } }

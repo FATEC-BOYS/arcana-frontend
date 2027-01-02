@@ -3,7 +3,7 @@
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   @if (!drawn() && book() !== "flat") {
-    <p class="loading" aria-hidden="true">{{ titles.title }}</p>
+    <arcana-veil [done]="arrived()" [title]="titles.subtitle" animate.leave="gone" />
   }
 
   <h1 class="sr">{{ titles.title }}</h1>

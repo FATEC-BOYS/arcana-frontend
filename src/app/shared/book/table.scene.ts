@@ -2,7 +2,7 @@ import {
   AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, FrontSide, Group, HalfFloatType,
   HemisphereLight, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, RepeatWrapping, Scene, Shape, SpotLight, SRGBColorSpace, Texture,
-  TextureLoader, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  LoadingManager, TextureLoader, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { frameAt, Kind, PAGE, PX, Spot, spot, View } from "./measures";
 import * as papers from "./papers";
@@ -43,7 +43,9 @@ export abstract class TableScene {
   protected readonly left = new Group();
   protected readonly right = new Group();
   protected readonly pile = new Group();
-  protected readonly loader = new TextureLoader();
+  /** Counts the pictures asked for and the ones that came. */
+  readonly arrivals = new LoadingManager();
+  protected readonly loader = new TextureLoader(this.arrivals);
   protected readonly tweens = new Set<Tween>();
   private readonly anchors = new Map<string, { element: HTMLElement; holder: Object3D }>();
   private readonly holders: Record<string, Object3D> = {};
@@ -94,7 +96,7 @@ export abstract class TableScene {
   /** Loads the materials of the table and lights it, with the book still closed or without any book. */
   protected async prepare(book = true) {
     const [paper, map, leather, table, back] = await Promise.all([
-      papers.picture("images/book/paper.webp"),
+      this.picture("images/book/paper.webp"),
       this.load("images/book/paper.webp", false),
       book ? Promise.all([this.load("images/book/leather.webp"), this.load("images/book/leather-normal.webp", false)]) : null,
       this.load("images/ritual/table.webp"),
@@ -129,6 +131,15 @@ export abstract class TableScene {
     this.renderer.dispose();
   }
 
+  /** A picture to be painted on a paper. */
+  protected async picture(src: string) {
+    this.arrivals.itemStart(src);
+    try {
+      return await papers.picture(src);
+    } finally {
+      this.arrivals.itemEnd(src);
+    }
+  }
   protected async load(src: string, colour = true) {
     const map = await this.loader.loadAsync(src);
     if (colour) map.colorSpace = SRGBColorSpace;

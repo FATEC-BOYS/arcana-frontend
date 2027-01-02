@@ -19,6 +19,7 @@ import { cardSpots, layoutFor, Spread } from "./book/layout";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 import { Drafts } from "../../core/auth/unsaved-changes.guard";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
+import { VeilComponent } from "../../shared/ui/veil.component";
 interface Clipping {
   image: string;
   name: string;
@@ -37,7 +38,7 @@ const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
+  imports: [TopBarComponent, VeilComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })

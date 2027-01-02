@@ -24,6 +24,8 @@ export abstract class TablePage<S extends TableScene> {
   readonly kind = computed(() => kindFor(this.size().width, this.size().height));
   readonly book = signal<"closed" | "open" | "flat">("closed");
   readonly drawn = signal(false);
+  /** How much of the screen has arrived, from 0 to 1. It never goes back when more things are asked for. */
+  readonly arrived = signal(0);
 
   /** Creates the scene of the screen; its code is only downloaded here. */
   protected abstract create(canvas: HTMLCanvasElement): Promise<S>;
@@ -53,12 +55,16 @@ export abstract class TablePage<S extends TableScene> {
     try {
       const made = (scene = await this.create(this.canvas().nativeElement));
       if (!this.alive) return made.dispose();
+      // The code of the scene has just arrived; laying everything on the table is the last step.
+      const arrived = (items: number, asked: number) => this.arrived.update((was) => Math.max(was, (items + 1) / (asked + 2)));
+      made.arrivals.onProgress = (_, items, asked) => arrived(items, asked);
       made.resize(this.size().width, this.size().height, this.kind());
       await this.build(made);
       if (!this.alive) return made.dispose();
       this.scene = made;
       made.resize(this.size().width, this.size().height, this.kind());
       this.root.nativeElement.querySelectorAll<HTMLElement>("[data-paper]").forEach((el) => made.anchor(el.dataset["paper"]!, el));
+      this.arrived.set(1);
       this.drawn.set(true);
       await made.open();
       if (this.alive) this.book.set("open");

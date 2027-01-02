@@ -46,9 +46,9 @@ export class HomeScene extends TableScene {
 
   async build(subtitle: string, places: readonly FilmPlace[], host: Host) {
     const [frame, salon, images] = await Promise.all([
-      papers.picture("images/ui/card-front.webp"),
-      papers.picture("images/ritual/salon.webp"),
-      Promise.all(places.map((p) => papers.picture(p.image))),
+      this.picture("images/ui/card-front.webp"),
+      this.picture("images/ritual/salon.webp"),
+      Promise.all(places.map((p) => this.picture(p.image))),
       this.prepare(),
     ]);
     if (this.dead) return;
@@ -118,7 +118,7 @@ export class HomeScene extends TableScene {
   }
   /** The figure turns like a paper doll and comes back as the other host. */
   async changeHost(host: Host) {
-    await papers.picture(host.poses.smile);
+    await this.picture(host.poses.smile);
     await this.run(260, (t) => (this.host.rotation.y = (ease(t) * Math.PI) / 2));
     await this.setHost(host);
     this.setHostName(host.name);
@@ -203,7 +203,7 @@ export class HomeScene extends TableScene {
       const at = grid.stamps[i], w = at.w * sheet.w - 0.04, h = at.h * sheet.h - 0.04, { x, y } = place(at);
       const holder = new Mesh();
       this.stampMeshes.set(card_id, holder);
-      void papers.picture(`images/cards/${card_id}.webp`).then((art) => {
+      void this.picture(`images/cards/${card_id}.webp`).then((art) => {
         if (this.dead || this.stampMeshes.get(card_id) !== holder) return;
         const map = papers.stamp(this.paper, art, card_id, night, w, h);
         const mesh = this.sheet(map, w, h, 0.025, { bumpScale: 0, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.3 });
@@ -264,7 +264,7 @@ export class HomeScene extends TableScene {
     this.wake();
     const home = this.layout.arcana, turns = celebrate ? 2 : 1;
     const swapAt = (turns - 0.5) / turns;
-    if (side.kind === "arcana") await papers.picture(side.image);
+    if (side.kind === "arcana") await this.picture(side.image);
     let swapped = false;
     const high = celebrate ? 4.2 : 1.9, x = celebrate ? home.x - 1.1 : home.x;
     await this.run(celebrate ? 2100 : 950, (t) => {

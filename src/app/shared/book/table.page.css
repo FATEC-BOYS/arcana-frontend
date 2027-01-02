@@ -1,7 +1,6 @@
 .table { --hand-ink: #3b1a16; position: fixed; inset: var(--bar) 0 0; z-index: 10; min-height: 0; overflow: hidden; background: #0d0508; color: var(--hand-ink); font: 600 25px/1.3 var(--body); font-variant-numeric: lining-nums; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, #0000 52%, #0a030799 100%); }
-.loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 700 clamp(40px, 7vw, 76px)/1 var(--title); color: var(--gold); animation: breathe 1.8s ease-in-out infinite alternate; }
 @keyframes breathe { from { opacity: .35; } }
 .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 button, a { font: inherit; color: inherit; }
@@ -27,7 +26,7 @@ button { padding: 0; border: 0; background: none; cursor: pointer; }
 /* Without WebGL: the same papers, one under the other. */
 .flat { --perforated: radial-gradient(circle at 0 50%, #0000 5px, #000 5.5px) 0 0 / 51% 14px, radial-gradient(circle at 100% 50%, #0000 5px, #000 5.5px) 100% 0 / 51% 14px;
   overflow: auto; padding: 62px 14px 30px; background: linear-gradient(#0d050866, #0d0508a0), url("/images/ritual/table.webp") 60% 50% / cover fixed; }
-.flat canvas, .flat .shade, .flat .loading { display: none; }
+.flat canvas, .flat .shade { display: none; }
 .flat .paper { position: relative; box-sizing: border-box; width: min(480px, 100%); margin: 0 auto 16px; transition: none; }
 .flat .sr { position: absolute; }
 /* Papers of the page: uneven edges, a gold line inside and a strip of tape. */
@@ -46,4 +45,4 @@ button { padding: 0; border: 0; background: none; cursor: pointer; }
 .flat .tab button { position: static; padding: 9px 15px 11px; border-radius: 7px 7px 0 0; background: url("/images/book/paper.webp") center / 300px, #c9a06a; background-blend-mode: multiply; color: #4a2113; font: 700 15px/1 Cinzel, serif; }
 .flat .tab [aria-pressed=true] { background-color: #b01f2e; color: #fbeeda; }
 .flat .fine { position: static; display: block; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .loading { animation: none; } .paper, .slip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .paper, .slip { transition: none; } }

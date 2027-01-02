@@ -8,6 +8,7 @@ import { TITLE } from "../home/home.script";
 import type { DeckScene, PileName, Piles } from "./table/deck.scene";
 import { CardGalleryComponent } from "./gallery.component";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
+import { VeilComponent } from "../../shared/ui/veil.component";
 
 /** Parts of the deck: every card, the major arcana and the four suits. */
 const PARTS = [
@@ -35,7 +36,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, CardGalleryComponent, DatePipe],
+  imports: [TopBarComponent, VeilComponent, CardGalleryComponent, DatePipe],
   templateUrl: "./library.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./library.page.css"],
   host: {

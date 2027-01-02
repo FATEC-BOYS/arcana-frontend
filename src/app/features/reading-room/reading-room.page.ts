@@ -20,12 +20,13 @@ import type { ReadingScene } from "./table/reading.scene";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 import { Drafts } from "../../core/auth/unsaved-changes.guard";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
+import { VeilComponent } from "../../shared/ui/veil.component";
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
+  imports: [TopBarComponent, VeilComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })

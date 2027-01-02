@@ -9,7 +9,7 @@ button:disabled { cursor: default; }
 .views [aria-pressed="true"] { background: linear-gradient(#ee6a1c, #c53c0d); color: #fff; text-shadow: 0 1px 2px #5b1c06; }
 .views :focus-visible { outline-color: var(--focus); }
 .tall .views { left: 50%; right: auto; top: 9px; translate: -50%; }
-.covered :is(.paper, .loading, .fine) { display: none; }
+.covered :is(.paper, arcana-veil, .fine) { display: none; }
 .news { position: absolute; z-index: 5; left: 30px; top: 170px; margin: 0; color: var(--ink); }
 .news button { text-decoration: underline; }
 .pile button { touch-action: none; cursor: grab; }

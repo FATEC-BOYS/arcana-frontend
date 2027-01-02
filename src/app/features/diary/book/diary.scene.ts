@@ -30,7 +30,7 @@ export class DiaryScene extends TableScene {
   }
 
   async build(places: readonly FilmPlace[], photo: string) {
-    const [images, picture] = await Promise.all([Promise.all(places.map((p) => papers.picture(p.image))), papers.picture(photo), this.prepare()]);
+    const [images, picture] = await Promise.all([Promise.all(places.map((p) => this.picture(p.image))), this.picture(photo), this.prepare()]);
     if (this.dead) return;
     this.photo = picture;
     this.slots = places.length;

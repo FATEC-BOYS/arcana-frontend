@@ -8,6 +8,7 @@ import { TITLE } from "../home/home.script";
 import { THEMES } from "../ritual/ritual.script";
 import type { SetupScene } from "./table/setup.scene";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
+import { VeilComponent } from "../../shared/ui/veil.component";
 
 /** Smallest question the API accepts. */
 const QUESTION_MIN = 5;
@@ -22,7 +23,7 @@ const TO = "Às cartas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, TextCountComponent, RouterLink],
+  imports: [TopBarComponent, VeilComponent, TextCountComponent, RouterLink],
   templateUrl: "./reading-setup.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })
