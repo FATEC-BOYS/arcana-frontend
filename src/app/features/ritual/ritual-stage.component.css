@@ -73,6 +73,9 @@ img { display: block; max-width: none; user-select: none; -webkit-user-drag: non
   :host(.shot-sky) .near { opacity: 0; }
   .spread { --h: 54vw; inset-block: 110px 330px; }
   :host(.shot-card) .card.focus { transform: translateX(calc(((var(--n) - 1) / 2 - var(--i)) * (var(--w) + var(--gap)))) scale(2); }
+  /* A card alone has the table to itself. */
+  .spread:has(.card:only-child) { --h: clamp(54vw, 100dvh - 540px, 104vw); }
+  :host(.shot-card) .card.focus:only-child { transform: scale(1.08); }
 }
 @media (max-height: 620px) { .spread { inset: 24px 0 230px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .petals { display: none; } }

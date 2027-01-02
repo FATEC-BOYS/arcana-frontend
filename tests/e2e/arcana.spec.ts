@@ -706,27 +706,6 @@ test("the reception is only for who arrives", async ({ page }) => {
   await expect(page).toHaveURL("/app/diario");
 });
 
-test("a new account finds on the table what was chosen in the salon", async ({ page }) => {
-  await mock(page);
-  await page.goto("/ritual");
-  await expect(page).toHaveURL("/ritual");
-  await page.getByRole("button", { name: "Sentar à mesa" }).click();
-  const skip = page.getByRole("button", { name: "Pular" });
-  await skip.click();
-  await page.getByRole("button", { name: "O trabalho" }).click();
-  await skip.click();
-  const question = "Que passo eu estou adiando na minha carreira?";
-  await page.getByRole("button", { name: question }).click();
-  await skip.click();
-  await page.getByRole("button", { name: "Só uma" }).click();
-  await skip.click();
-  await page.getByRole("button", { name: "Criar meu diário" }).click();
-  await signUp(page);
-  await expect(page).toHaveURL("/app/leitura");
-  await expect(page.getByLabel("Sua pergunta")).toHaveValue(question);
-  await expect(page.getByRole("radio", { name: "Uma carta" })).toBeChecked();
-});
-
 test("an account made from the reception goes to the diary", async ({ page }) => {
   await mock(page);
   await page.goto("/cadastro?returnUrl=%2Fritual");
@@ -760,13 +739,10 @@ test("asks for the birth data in the observatory and reads the chart", async ({
   });
   const spoken = page.locator(".box [aria-live]");
   await expect(spoken).toContainText("Achei.");
-  await skip.click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(spoken).toContainText("12,3 graus de Câncer");
-  await skip.click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(spoken).toContainText("Sem a hora");
-  await skip.click();
   await page.getByRole("button", { name: "Continuar" }).click();
   const request = page.waitForRequest(
     (req) => req.url().endsWith("/readings") && req.method() === "POST",
@@ -798,7 +774,6 @@ test("answers a question in crisis with care instead of a reading", async ({
   const told = page.locator(".box [aria-live]");
   for (const line of ["Achei.", "E a sua Lua", "Sem a hora"]) {
     await expect(told).toContainText(line);
-    await skip.click();
     await on.click();
   }
   await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
@@ -892,6 +867,89 @@ test("a visitor turns a card and the diary receives that same card", async ({ pa
   expect(turns).toHaveLength(1);
   expect(turns[0].body).toMatchObject({ claim: claim.claim });
   expect(await page.evaluate(() => localStorage.getItem("arcana.visitor-card"))).toBeNull();
+});
+
+/** In the salon, goes on with the talk until the choice appears. */
+async function until(page: Page, name: string) {
+  const choice = page.getByRole("button", { name, exact: true }), on = page.getByRole("button", { name: "Continuar" });
+  await expect(async () => {
+    // The last touch takes the button away as the choices come.
+    if (!(await choice.count())) await on.click({ timeout: 300 });
+    await expect(choice).toBeVisible({ timeout: 100 });
+  }).toPass({ intervals: [50] });
+  return choice;
+}
+
+test("who arrives turns a card in the salon before any account, and finds it there after signing up", async ({ page }) => {
+  await mock(page);
+  const calls = await nameless(page);
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  // The skip stops at the next choice, and says so.
+  await page.getByRole("button", { name: "Pular para a escolha" }).click();
+  await page.getByRole("button", { name: "O trabalho" }).click();
+  // One choice back, and out of the free text, without starting over.
+  await page.getByRole("button", { name: "Mudar de assunto" }).click();
+  await page.getByRole("button", { name: "O trabalho" }).click();
+  await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
+  await page.getByRole("button", { name: "Ver as perguntas prontas" }).click();
+  const question = "Que passo eu estou adiando na minha carreira?";
+  await page.getByRole("button", { name: question }).click();
+  const diary = page.getByRole("button", { name: "Criar meu diário" });
+  await (await until(page, "Virar a carta")).click();
+  const told = page.locator(".box [aria-live]");
+  await expect(told).toContainText("O Mago, o arcano I.");
+  await expect(diary).toHaveCount(0);
+  // Skipping the reading ends in the reading, never in the invitation.
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(told).toContainText("Trabalho em O Mago.");
+  await page.getByRole("button", { name: "Pular para o fim da fala" }).click();
+  await expect(told).toContainText("Pergunta de O Mago?");
+  await expect(diary).toHaveCount(0);
+  // Another question looks at the same card of the night.
+  await page.getByRole("button", { name: "Mudar a pergunta" }).click();
+  await page.getByRole("button", { name: question }).click();
+  await expect(told).toContainText("já está virada: O Mago");
+  await (await until(page, "Criar meu diário")).click();
+  await signUp(page);
+  await expect(page).toHaveURL("/ritual");
+  await expect(told).toContainText("O Mago já está guardada");
+  expect(calls.filter((x) => x.path === "/encounters/visitor")).toHaveLength(1);
+  expect(calls.find((x) => x.path === "/encounters" && x.method === "POST")?.body).toMatchObject({ claim: claim.claim });
+  const asked = page.waitForRequest((req) => req.url().endsWith("/readings") && req.method() === "POST");
+  await (await until(page, "Três cartas")).click();
+  expect((await asked).postDataJSON()).toMatchObject({ question, spread: "three_cards", kind: "tarot" });
+  await expect(page.getByRole("button", { name: /^Virar/ })).toBeVisible();
+  // The salon is not a place to come back to: the next visit goes to the diary.
+  await page.goto("/ritual");
+  await expect(page).toHaveURL("/app/diario");
+});
+
+test("one touch in the middle of a line goes on with the talk", async ({ page }) => {
+  await mock(page);
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  const told = page.locator(".box [aria-live]");
+  await expect(told).toContainText("Você veio.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(told).toContainText("Sente-se perto de mim.");
+});
+
+test("the fan of the deck says how many cards are out of sight, and brings them", async ({ page }) => {
+  await mock(page);
+  const deck = Array.from({ length: 22 }, (_, i) => ({ ...majors[0], id: `major-${String(i).padStart(2, "0")}`, name: `Arcano ${i}` }));
+  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: deck }));
+  await page.goto("/biblioteca");
+  const more = page.getByRole("button", { name: /^Ver mais \d+ cartas? à direita$/ });
+  await expect(more).toBeVisible();
+  await expect(page.getByRole("button", { name: /à esquerda$/ })).toHaveCount(0);
+  await expect(async () => {
+    if (await more.count()) await more.click({ timeout: 500 });
+    await expect(more).toHaveCount(0, { timeout: 100 });
+  }).toPass();
+  await page.getByRole("radio", { name: "XXI, Arcano 21" }).click();
+  await expect(page.getByRole("heading", { name: "Arcano 21" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /à esquerda$/ })).toBeVisible();
 });
 
 test("keeps the words of the night and shows the card again without another draw", async ({ page }) => {

@@ -5,6 +5,8 @@ export interface Theme {
   label: string;
   reply: string;
   mood: Mood;
+  /** What the turned card says about it, among the texts of the API. */
+  reads: "love" | "work" | "meaning";
   questions: string[];
 }
 export const GREETING = [
@@ -17,6 +19,7 @@ export const THEMES: Theme[] = [
     label: "O coração",
     reply: "O coração... e você me diz isso olhando assim? Prometo guardar segredo. O que ele quer saber?",
     mood: "surprised",
+    reads: "love",
     questions: [
       "O que eu preciso enxergar nesta relação?",
       "O que eu quero viver no amor?",
@@ -27,6 +30,7 @@ export const THEMES: Theme[] = [
     label: "O trabalho",
     reply: "Alguém anda trabalhando demais. Descanse as mãos, eu cuido do chá. Qual é a pergunta?",
     mood: "thoughtful",
+    reads: "work",
     questions: [
       "O que merece minha atenção no trabalho agora?",
       "Que passo eu estou adiando na minha carreira?",
@@ -37,6 +41,7 @@ export const THEMES: Theme[] = [
     label: "Eu",
     reply: "Você. Meu assunto preferido da noite. Por onde quer começar?",
     mood: "smile",
+    reads: "meaning",
     questions: [
       "O que estou evitando olhar em mim?",
       "Que parte de mim está pedindo espaço?",
@@ -45,9 +50,24 @@ export const THEMES: Theme[] = [
   },
 ];
 export const OWN_QUESTION = "Quero dizer com as minhas palavras";
+export const TO_THEMES = "Mudar de assunto";
+export const TO_QUESTIONS = "Ver as perguntas prontas";
+export const TO_OTHER = "Mudar a pergunta";
 export const ASK_OWN = "Então diga, do seu jeito. Tenho a noite inteira para ouvir você.";
-export const ASK_SPREAD = "Que pergunta bonita. Quantas cartas eu tiro para você?";
-export const ASK_NAME = "Quero guardar esta noite num diário só seu. Vá sem pressa, eu fico aqui com a sua pergunta.";
+/** The card of who has no account yet: one for each night. */
+export const ONE_CARD = "Antes de mais nada, uma carta. Tirei agora, com a sua pergunta na mesa. Quer virar?";
+export const TURN = "Virar a carta";
+export const TURNED = (name: string, number: string) => `Veja quem veio: ${name}, o arcano ${number}.`;
+export const SEEN = (name: string, number: string) => `A sua carta desta noite já está virada: ${name}, o arcano ${number}. Vamos olhar para ela com a sua pergunta.`;
+export const ASKS = (question: string) => `E ela devolve uma pergunta a você: ${question}`;
+export const KEEP = [
+  "Esta carta já é sua. Posso guardar a noite num diário, e de lá nós continuamos a tiragem com a sua pergunta.",
+  "O diário é a sua conta aqui no Arcana. Vá sem pressa: a carta e a pergunta esperam por você na mesa.",
+];
+/** Back from signing in, with the same card on the table. */
+export const KEPT = (name: string) => `Pronto, ${name} já está guardada no seu diário. E a sua pergunta continua aqui.`;
+export const STILL_HERE = (name: string) => `Voltamos à mesa. ${name} continua aqui, e a sua pergunta também.`;
+export const MORE_CARDS = "Quantas cartas eu tiro agora para você?";
 export const SHUFFLING = "Um instante. Estou embaralhando com todo o cuidado que você merece.";
 export const DEALT = "Aqui estão, e são só suas. Posso virar a primeira para você?";
 export const NEXT_CARD = "Ainda tem mais. Vamos à próxima?";

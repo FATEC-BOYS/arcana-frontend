@@ -55,10 +55,7 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
     super();
     // What was chosen in the salon before the account existed is already on the table.
     const brought = inject(RitualStore).take();
-    if (brought) {
-      this.question.set(brought.question);
-      this.spread.set(SPREADS.find((s) => s.id === brought.spread) ?? this.spread());
-    }
+    if (brought) this.question.set(brought.question);
     effect(() => {
       this.drawn();
       void this.scene?.choose(this.spread().cards);

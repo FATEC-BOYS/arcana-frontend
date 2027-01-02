@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
-import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
+import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters, Reading, VisitorCard } from "../../core/api/models";
 import { careFor } from "../../shared/care/guard";
 import { cardFront } from "../../shared/cards/card-art";
@@ -40,7 +40,7 @@ export class HomePage extends TablePage<HomeScene> {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly store = inject(VisitorCardStore);
-  private readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  private readonly timezone = inject(VisitorCardStore).timezone;
   private typing?: ReturnType<typeof setInterval>;
   private poll?: ReturnType<typeof setTimeout>;
   private queue: string[] = [];
@@ -181,30 +181,24 @@ export class HomePage extends TablePage<HomeScene> {
     }
   }
   private remember(): null {
-    const card = this.store.read();
-    this.visitor.set(card && card.next_night_at > this.seconds() ? card : null);
+    this.visitor.set(this.store.tonight());
     return null;
   }
   /** Name of the visitor's card when the diary has just received it. */
   private async follow(): Promise<string | null> {
     const card = this.store.read();
     if (card) {
-      try {
-        const state = await this.turn(card.claim);
-        this.store.write(null);
+      const state = await this.store.deliver(card);
+      if (state) {
         this.state.set(state);
         return state.tonight?.card_id === card.card_id ? card.name : null;
-      } catch (e) {
-        // 422: the signature expired. 409: nothing left to find. Neither will change by insisting.
-        if (!(e instanceof ApiError) || ![409, 422].includes(e.status)) throw e;
-        this.store.write(null);
       }
     }
     this.state.set(await this.api.request<Encounters>("/encounters?timezone=" + encodeURIComponent(this.timezone)));
     return null;
   }
-  private turn(claim?: string) {
-    return this.api.request<Encounters>("/encounters", "POST", { timezone: this.timezone, ...(claim ? { claim } : {}) });
+  private turn() {
+    return this.api.request<Encounters>("/encounters", "POST", { timezone: this.timezone });
   }
   private greet() {
     if (this.complete()) this.say([script.COMPLETE]);
@@ -264,8 +258,7 @@ export class HomePage extends TablePage<HomeScene> {
         const state = await this.turn();
         if (this.alive && state.tonight) await this.reveal(state.tonight, () => this.state.set(state));
       } else {
-        const card = await this.api.request<VisitorCard>("/encounters/visitor", "POST", { timezone: this.timezone }, undefined, false);
-        this.store.write(card);
+        const card = await this.store.draw();
         if (this.alive) await this.reveal(asEncounter(card), () => this.visitor.set(card));
       }
     } catch (e) {
