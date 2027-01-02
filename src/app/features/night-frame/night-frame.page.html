@@ -1,0 +1,65 @@
+<div class="room">
+  <div class="wall">
+    <button type="button" class="frame" [class.slim]="model() !== 'watch'" [class.ready]="painted()" [style.--x]="tilt()[0]" [style.--y]="tilt()[1]" (click)="approach()" aria-label="Ver o quadro de perto">
+      <canvas #canvas width="3" height="4" aria-hidden="true"></canvas>
+    </button>
+  </div>
+  <section class="letter">
+    <h1>Quadro do céu</h1>
+    <p class="lead">As estrelas que estavam lá em cima no dia que você não quer esquecer.</p>
+    <form (submit)="$event.preventDefault()">
+      <fieldset class="picks">
+        <legend>Modelo</legend>
+        @for (m of models; track m.key) {
+          <label><input type="radio" name="model" [value]="m.key" [checked]="model() === m.key" (change)="model.set(m.key)" /><span>{{ m.name }}</span></label>
+        }
+      </fieldset>
+      <fieldset class="picks">
+        <legend>Que dia foi esse?</legend>
+        @for (o of occasions; track o.name) {
+          <label><input type="radio" name="occasion" [value]="o.name" [checked]="occasion() === o" (change)="choose(o.name)" /><span>{{ o.name }}</span></label>
+        }
+      </fieldset>
+      <div class="when">
+        <div>
+          <label for="night-date">Data</label>
+          <input id="night-date" name="date" type="date" min="1900-01-01" max="2099-12-31" [ngModel]="date()" (ngModelChange)="date.set($event); second.set(false)" />
+        </div>
+        @if (!unknown()) {
+          <div>
+            <label for="night-time">Hora</label>
+            <input id="night-time" name="time" type="time" [ngModel]="time()" (ngModelChange)="time.set($event); second.set(false)" />
+          </div>
+        }
+      </div>
+      <label class="check"><input type="checkbox" name="unknown" [ngModel]="unknown()" (ngModelChange)="unknown.set($event)" /> Não sei a hora</label>
+      @if (unknown()) { <p class="small">Mostramos o céu das nove da noite, e o quadro leva só a data.</p> }
+      @if (moments()?.length === 0) { <p class="clock" role="alert">Nesse dia o relógio foi adiantado e essa hora não existiu. Tente um pouco antes ou depois.</p> }
+      @if (moments()?.length === 2) {
+        <div class="clock" role="status">
+          Nesse dia o relógio foi atrasado e essa hora aconteceu duas vezes.
+          <button type="button" class="text-link" [attr.aria-pressed]="!second()" (click)="second.set(false)">A primeira</button>
+          <button type="button" class="text-link" [attr.aria-pressed]="second()" (click)="second.set(true)">A segunda</button>
+        </div>
+      }
+      <label for="night-place">Cidade</label>
+      <arcana-place-field fieldId="night-place" [(place)]="place" />
+      <label for="night-title">Título</label>
+      <input id="night-title" name="title" type="text" autocomplete="off" [maxlength]="lengths.title" [placeholder]="occasion().title" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+      <label for="night-names">Nomes</label>
+      <input id="night-names" name="names" type="text" autocomplete="off" [maxlength]="lengths.names" placeholder="De quem é esse céu" [ngModel]="names()" (ngModelChange)="names.set($event)" />
+      <fieldset class="picks">
+        <legend>Cor</legend>
+        @for (p of palettes; track p.key) {
+          <label><input type="radio" name="palette" [value]="p.key" [checked]="palette() === p.key" (change)="palette.set(p.key)" /><span [attr.data-paper]="p.key">{{ p.name }}</span></label>
+        }
+      </fieldset>
+    </form>
+    @if (error()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p> }
+    <p class="small credit">Estrelas: catálogo Hipparcos, por d3-celestial.</p>
+  </section>
+</div>
+<dialog #dialog aria-label="O quadro de perto" (click)="dialog.close()">
+  <div class="closer"><canvas #near aria-hidden="true"></canvas></div>
+  <button type="button" class="plate" autofocus>Fechar</button>
+</dialog>

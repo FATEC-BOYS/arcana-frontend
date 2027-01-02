@@ -92,6 +92,12 @@ export const routes: Routes = [
       import("./layouts/public.layout").then((m) => m.PublicLayout),
     children: [
       {
+        path: "ceu",
+        title: "Quadro do céu | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/night-frame.page").then((m) => m.NightFramePage),
+      },
+      {
         path: "cadastro",
         title: "Criar conta | Arcana",
         canActivate: [guestGuard],

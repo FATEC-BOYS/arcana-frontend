@@ -26,7 +26,7 @@ import { Place, PlacesService } from "./places.service";
   `,
   styles: `
     :host { display: block; position: relative; }
-    input { width: 100%; }
+    input { width: 100%; padding-inline: 4px; }
     ul { position: absolute; z-index: 2; top: 50px; left: 0; right: 0; margin: 0; padding: 6px 0; list-style: none; background: #fffaf0; outline: 1px solid #a87a35; box-shadow: 0 12px 22px #0008; }
     li { margin: 0; padding: 10px 16px; color: #3b1a16; font-size: 20px; font-weight: 600; line-height: 1.2; cursor: pointer; }
     li:is(:hover, [aria-selected="true"]) { background: #8c172c; color: #fff0cf; }

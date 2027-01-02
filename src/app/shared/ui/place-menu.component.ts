@@ -6,10 +6,11 @@ interface Place { name: string; path: string; icon: string; query?: Record<strin
 const SHARED: Place[] = [
   { name: "As cartas", path: "/biblioteca", icon: "M-4-9H9V7H-4ZM-4-5l-5 2 4 13 5-2M2.5-4 5-1 2.5 2 0-1Z" },
   { name: "O salão", path: "/ritual", icon: "M0-10v5M-7-7v4M7-7v4M-7-3q0 6 7 6t7-6M0-5V8M-5 9H5" },
+  { name: "Quadro do céu", path: "/ceu", icon: "M-8-10H8V10H-8ZM0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z" },
 ];
 const HOME: Place = { name: "Início", path: "/", icon: "M0-10 10-1H7V9H2V3H-2V9H-7V-1H-10Z" };
-/** Degrees between one place and the next on the dial. */
-const STEP = 14.5;
+/** Most degrees between one place and the next, and the arc of the dial they share when there are many. */
+const STEP = 14.5, ARC = 88;
 const TICKS = 61;
 /** Pages that already ask who the person is: they are not a place to return to. */
 const DOORS = /^\/(entrar|cadastro|recuperar-senha|redefinir-senha)/;
@@ -33,7 +34,8 @@ export class PlaceMenuComponent {
   readonly ticks = Array.from({ length: TICKS }, (_, i) => -60 + (i * 120) / (TICKS - 1));
 
   angle(i: number) {
-    return (i - (this.places().length - 1) / 2) * STEP;
+    const gaps = this.places().length - 1;
+    return (i - gaps / 2) * Math.min(STEP, ARC / gaps);
   }
 
   open() {
