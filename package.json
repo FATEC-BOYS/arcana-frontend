@@ -25,7 +25,6 @@
     "@fontsource/petit-formal-script": "^6.0.0",
     "@fontsource/playfair-display": "^6.0.1",
     "@fontsource/unifrakturmaguntia": "^6.0.0",
-    "astronomy-engine": "^2.1.19",
     "qrcode-generator": "2.0.4",
     "rxjs": "~7.8.2",
     "three": "^0.184.0",
