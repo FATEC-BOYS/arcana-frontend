@@ -136,6 +136,7 @@ export class HomePage extends TablePage<HomeScene> {
       this.scene?.shine(hovered >= 0 ? hovered : place ? this.places.indexOf(place) : -1);
     });
     effect(() => {
+      this.drawn();
       const at = this.looking();
       this.scene?.look(at);
     });

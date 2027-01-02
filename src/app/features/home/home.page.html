@@ -28,6 +28,8 @@
       <button
         type="button"
         [attr.aria-pressed]="place() === p"
+        [style.background-image]="book() === 'flat' ? 'url(' + p.image + ')' : null"
+        [style.background-position]="p.focus"
         [style.left.%]="at.x * 100"
         [style.top.%]="at.y * 100"
         [style.width.%]="at.w * 100"
@@ -49,7 +51,7 @@
   <div class="paper tag" data-paper="tag">
     <button type="button" [attr.aria-label]="'Chamar ' + otherName()" [title]="'Chamar ' + otherName()" (click)="changeHost()"></button>
   </div>
-  <section class="paper caption" data-paper="caption">
+  <section class="paper caption sheet-of-paper" data-paper="caption">
     @if (face(); as f) {
       @if (f.kind === "arcana" && book() === "flat") {
         <img [src]="f.image" alt="" />
@@ -61,7 +63,7 @@
     }
   </section>
 
-  <section class="paper note" data-paper="note" [attr.aria-label]="host().name">
+  <section class="paper note sheet-of-paper" data-paper="note" [attr.aria-label]="host().name">
     <p class="sr" aria-live="polite">{{ line() }}</p>
     <p class="text" aria-hidden="true">{{ typed() }}</p>
     @if (more()) {
@@ -102,7 +104,7 @@
     }
   </section>
 
-  <section class="paper sheet" data-paper="sheet" aria-label="Arcanos encontrados">
+  <section class="paper sheet sheet-of-paper" data-paper="sheet" aria-label="Arcanos encontrados">
     @if (majors().length) {
       <p class="count"><b>{{ path().length }} de {{ majors().length }}</b> arcanos encontrados</p>
     }

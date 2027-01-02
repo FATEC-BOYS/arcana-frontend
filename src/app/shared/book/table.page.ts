@@ -12,7 +12,7 @@ import type { TableScene } from "./table.scene";
 export abstract class TablePage<S extends TableScene> {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected scene?: S;
+  scene?: S;
   protected readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   protected alive = true;
 

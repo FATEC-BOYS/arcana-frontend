@@ -54,7 +54,10 @@ export abstract class TableScene {
   private motes!: Points<BufferGeometry, PointsMaterial>;
   private sparks?: { points: Points<BufferGeometry, PointsMaterial>; speed: Float32Array; born: number };
   private ticketSpot!: Spot;
-  private ticketState = { text: "", enabled: false };
+  private ticketState = { text: "", enabled: false, visible: true };
+  private readonly tabGroup = new Group();
+  private tabSpots: readonly Spot[] = [];
+  private tabs: { names: readonly string[]; active: number } = { names: [], active: 0 };
   private raised = false;
   private lit = -1;
   private frameId = 0;
@@ -77,13 +80,12 @@ export abstract class TableScene {
     this.book.add(this.left, this.right);
   }
 
-  /** Loads the materials of the table and lights it, with the book still closed. */
-  protected async prepare() {
-    const [paper, map, leather, leatherNormal, table, back] = await Promise.all([
+  /** Loads the materials of the table and lights it, with the book still closed or without any book. */
+  protected async prepare(book = true) {
+    const [paper, map, leather, table, back] = await Promise.all([
       papers.picture("images/book/paper.webp"),
       this.load("images/book/paper.webp", false),
-      this.load("images/book/leather.webp"),
-      this.load("images/book/leather-normal.webp", false),
+      book ? Promise.all([this.load("images/book/leather.webp"), this.load("images/book/leather-normal.webp", false)]) : null,
       this.load("images/ritual/table.webp"),
       this.load("images/ui/card-back.webp"),
       papers.fonts(),
@@ -95,7 +97,8 @@ export abstract class TableScene {
     this.backMap = back;
     this.light();
     this.table(table);
-    this.cover(leather, leatherNormal);
+    if (leather) this.cover(...leather);
+    else this.closed = 0;
     this.air();
   }
   /** Lays the papers of the screen for the current kind of layout. */
@@ -104,7 +107,7 @@ export abstract class TableScene {
   protected begin() {
     if (this.dead) return;
     this.arrange();
-    this.openTo(0);
+    if (!this.opened) this.openTo(0);
     this.frameId = requestAnimationFrame(this.tick);
   }
 
@@ -264,7 +267,6 @@ export abstract class TableScene {
 
   protected burst(from: Object3D) {
     if (this.still) return;
-    if (this.still) return;
     const n = 240, at = new Float32Array(n * 3), speed = new Float32Array(n * 3);
     const { x, y, z } = from.position;
     for (let i = 0; i < n; i++) {
@@ -281,6 +283,7 @@ export abstract class TableScene {
   /** Opens the cover from closed to the double page. */
   async open() {
     await this.run(300, () => undefined);
+    if (this.opened) return;
     await this.run(2100, (t) => this.openTo(ease(t)));
     this.openTo(1);
   }
@@ -334,6 +337,7 @@ export abstract class TableScene {
   protected addTicket(at: Spot) {
     this.ticketSpot = at;
     this.ticketMesh = this.put(this.sheet(papers.ticket(this.paper, this.ticketState.text, at, this.ticketState.enabled), at.w, at.h, 0.05), at);
+    this.ticketMesh.visible = this.ticketState.visible;
     this.left.add(this.ticketMesh);
     return this.ticketMesh;
   }
@@ -342,21 +346,41 @@ export abstract class TableScene {
     const mesh = this.ticketMesh;
     if (!mesh) return;
     if (text !== this.ticketState.text || enabled !== this.ticketState.enabled) {
-      this.ticketState = { text, enabled };
+      this.ticketState = { text, enabled, visible };
       mesh.material.map?.dispose();
       mesh.material.map = papers.ticket(this.paper, text, this.ticketSpot, enabled);
     }
+    this.ticketState.visible = visible;
     const from = mesh.position.z, x0 = mesh.position.x;
     const to = this.ticketSpot;
     if (visible) mesh.visible = true;
     void this.run(420, (t) => {
       const e = ease(t);
       mesh.position.set(mix(x0, visible ? to.x : to.x - 7.5, e), to.y, mix(from, visible ? to.z : 1.2, e));
-    }).then(() => (mesh.visible = visible));
+    }).then(() => (mesh.visible = this.ticketState.visible));
   }
   raise(on: boolean) {
     this.wake();
     this.raised = on;
+  }
+
+  /** Dividers that stick out of a paper: to its side or, on narrow screens, above it. */
+  protected layTabs(spots: readonly Spot[], parent: Object3D) {
+    this.tabSpots = spots;
+    parent.add(this.tabGroup);
+    this.paintTabs();
+  }
+  private paintTabs() {
+    this.clear(this.tabGroup);
+    this.tabs.names.forEach((name, i) => {
+      const at = this.tabSpots[i], active = i === this.tabs.active, out = active ? 0.08 : 0, wide = this.kind === "wide";
+      if (at) this.tabGroup.add(this.put(this.sheet(papers.tab(this.paper, name, at, active), at.w, at.h, 0.01), { ...at, x: at.x + (wide ? out : 0), y: at.y + (wide ? 0 : out) }));
+    });
+  }
+  setTabs(names: readonly string[], active: number) {
+    this.tabs = { names, active };
+    this.paintTabs();
+    this.wake();
   }
 
   /** A card with its back, ready to be turned. */

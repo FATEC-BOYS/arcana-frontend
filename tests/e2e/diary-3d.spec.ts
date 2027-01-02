@@ -52,3 +52,23 @@ test("turns a page of the personal diary in 3D", async ({ page }) => {
   await expect(page.getByRole("button", { name: /O Louco. Virar carta/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("shows help in front of the person, and not across the table", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() =>
+    sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "a", refresh_token: "b", expires_in: 900 })),
+  );
+  const reading = {
+    id: "reading-1", kind: "tarot", chart_id: null, question: "Uma pergunta difícil", status: "failed", error_code: "guard_crisis", created_at: 1792270000, result: null,
+    facts: { spread: "daily", cards: [{ card_id: "major-00", name: "O Louco", position: "Reflexão do dia", reversed: false }] },
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/messages")) return route.fulfill({ json: [] });
+    return path.endsWith("/readings/reading-1") ? route.fulfill({ json: reading }) : route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto("/app/mesa/reading-1");
+  await expect(page.locator("main.open")).toBeVisible(SLOW);
+  await expect(page.getByRole("link", { name: "Ligar para o CVV, 188" })).toBeInViewport(SLOW);
+});

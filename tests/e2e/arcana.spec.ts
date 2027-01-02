@@ -178,8 +178,12 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
   await expect(
     page.getByRole("button", { name: "Carta revelada: O Louco" }),
   ).toBeVisible();
+  // The interpretation waits in its envelope until the person opens it.
+  await expect(page.getByText(result.summary)).toHaveCount(0);
+  await page.getByRole("button", { name: "Abrir a carta" }).click();
   await page.getByText("Conhecer as fontes desta leitura").click();
   await expect(page.getByText(sources[0].text)).toBeVisible();
+  await page.getByRole("button", { name: "Notas" }).click();
   await page
     .getByLabel("Suas anotações privadas")
     .fill("Quero guardar esta reflexão.");
@@ -188,6 +192,7 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
   await expect(
     page.getByRole("status").filter({ hasText: "Sua página foi guardada." }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Conversa" }).click();
   await page
     .getByLabel("Sua próxima pergunta")
     .fill("Como posso aprofundar essa reflexão?");
@@ -196,6 +201,8 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
     "Como posso aprofundar essa reflexão?",
   );
   await page.reload();
+  await page.getByRole("button", { name: "Abrir a carta" }).click();
+  await page.getByRole("button", { name: "Notas" }).click();
   await expect(page.getByLabel("Suas anotações privadas")).toHaveValue(
     "Quero guardar esta reflexão.",
   );
@@ -349,6 +356,8 @@ test("preserves reading-room drafts until saved or explicitly discarded", async 
   await session(page);
   await mock(page);
   await page.goto("/app/mesa/reading-1");
+  await page.getByRole("button", { name: "Abrir a carta" }).click();
+  await page.getByRole("button", { name: "Notas" }).click();
   const note = page.getByLabel("Suas anotações privadas");
   await expect(note).toBeEnabled();
   await note.fill("Quero voltar a esta reflexão.");

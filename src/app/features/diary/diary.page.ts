@@ -111,10 +111,12 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
       this.scene?.setCorners(open && this.selectedIndex() > 0, open && this.selectedIndex() < this.readings().length - 1);
     });
     effect(() => {
+      this.drawn();
       const at = this.looking();
       this.scene?.look(at);
     });
     effect(() => {
+      this.drawn();
       const at = this.hovered();
       this.scene?.shine(at);
     });

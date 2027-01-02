@@ -36,3 +36,5 @@ O backend continua responsável por autenticar e autorizar cada requisição.
 folha que vira), `TablePage` (abre a cena e mede a tela) e `papers` (papéis desenhados com os dados
 recebidos). Cada tela estende os dois. Textos e controles são HTML sobre os papéis; sem WebGL, os
 mesmos elementos aparecem em versão plana, usada pelos testes de regras.
+Início e diário usam o livro; a leitura (`reading-room/table`) usa só a mesa: as cartas são
+distribuídas no pano e a interpretação espera em um envelope até a pessoa abrir.

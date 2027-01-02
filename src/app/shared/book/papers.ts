@@ -7,7 +7,7 @@ import { frameAt, Kind, PAGE, Spot, stampGrid } from "./measures";
 type Ctx = CanvasRenderingContext2D;
 const DPU = 210;
 const INK = "#3b1a16", WINE = "#7c1226", GOLD = "#a87a35", CREAM = "#fbeeda";
-const TITLE = '"Cinzel Decorative"', CAPS = "Cinzel", TEXT = '"Cormorant Garamond"', HAND = "Caveat";
+const TITLE = '"Cinzel Decorative"', CAPS = "Cinzel", TEXT = '"Cormorant Garamond"', HAND = '"Petit Formal Script"';
 
 export async function picture(src: string) {
   const image = new Image();
@@ -16,7 +16,7 @@ export async function picture(src: string) {
   return image;
 }
 export const fonts = () =>
-  Promise.all([TITLE, CAPS, TEXT, HAND].map((f) => document.fonts.load(`${f === TEXT || f === HAND ? 600 : 700} 40px ${f}`)));
+  Promise.all([TITLE, CAPS, TEXT, HAND].map((f) => document.fonts.load(`${f === HAND ? 400 : f === TEXT ? 600 : 700} 40px ${f}`)));
 
 /** Repeatable noise, so a paper keeps the same torn edge when it is drawn again. */
 function dice(seed: number) {
@@ -277,8 +277,16 @@ function star(c: Ctx, x: number, y: number, r: number, color: string) {
   }
   c.fill();
 }
-/** The label with the name of who receives the person. */
-export function label(paper: CanvasImageSource, name: string, { w, h }: Spot) {
+/** Breaks a short text in two when it does not fit, at the space closest to the middle. */
+function inLines(c: Ctx, text: string, most: 1 | 2, size: number, room: number) {
+  c.font = `700 ${size}px ${CAPS}`;
+  const spaces = [...text.matchAll(/ /g)].map((x) => x.index);
+  if (most === 1 || !spaces.length || c.measureText(text).width <= room) return [text];
+  const at = spaces.reduce((best, x) => (Math.abs(x - text.length / 2) < Math.abs(best - text.length / 2) ? x : best));
+  return [text.slice(0, at), text.slice(at + 1)];
+}
+/** A perforated label with a name: who receives the person, or the place of a card. */
+export function label(paper: CanvasImageSource, name: string, { w, h }: Spot, swap = false) {
   return texture(w, h, (c) => {
     bitten(c, w, h, 0.036, "all");
     fillPaper(c, paper, w, h);
@@ -287,7 +295,9 @@ export function label(paper: CanvasImageSource, name: string, { w, h }: Spot) {
     c.strokeRect(0.1, 0.1, w - 0.2, h - 0.2);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    write(c, name, w / 2 - 0.16, h / 2 + 0.01, 0.27, CAPS, WINE, w - 1);
+    const size = swap ? 0.27 : w > 2.6 ? 0.24 : 0.19, room = w - (swap ? 1 : 0.5), lines = inLines(c, name, swap ? 1 : 2, size, room);
+    lines.forEach((line, i) => write(c, line, w / 2 - (swap ? 0.16 : 0), h / 2 + 0.01 + (i - (lines.length - 1) / 2) * size * 1.12, size, CAPS, WINE, room));
+    if (!swap) return;
     // Two arrows in a circle: this label can be touched to change who receives.
     c.translate(w - 0.34, h / 2);
     c.strokeStyle = c.fillStyle = GOLD;
@@ -473,7 +483,7 @@ export function nameless(paper: CanvasImageSource, frame: HTMLImageElement, path
       });
       c.restore();
     }
-    if (person) write(c, person, w / 2, h * 0.75, 0.5, HAND, WINE, iw * 0.66, 600);
+    if (person) write(c, person, w / 2, h * 0.75, 0.42, HAND, WINE, iw * 0.66, 400);
     c.drawImage(frame, 0, 0, w, h);
   });
 }
@@ -569,5 +579,35 @@ export function corner(paper: CanvasImageSource, { w, h }: Spot, forward: boolea
     c.lineTo(w * 0.87, h * 0.75);
     c.lineTo(w * 0.72, h * 0.9);
     c.stroke();
+  });
+}
+
+/** A closed envelope, addressed by hand; the seal is laid over it. */
+export function envelope(paper: CanvasImageSource, { w, h }: Spot, to: string) {
+  return texture(w, h, (c) => {
+    torn(c, w, h, 0.02, 53);
+    fillPaper(c, paper, w, h, "#f3dfbd");
+    border(c, 0.16, 0.16, w - 0.32, h - 0.32, "#a87a3599");
+    const fold = (points: [number, number][], shade: string) => {
+      c.beginPath();
+      points.forEach(([x, y]) => c.lineTo(x * w, y * h));
+      c.closePath();
+      c.save();
+      c.shadowColor = "#3a170b70";
+      c.shadowBlur = 18;
+      c.shadowOffsetY = 5;
+      c.fillStyle = shade;
+      c.fill();
+      c.restore();
+      fillPaper(c, paper, w, h, shade);
+      c.strokeStyle = "#a87a35b0";
+      c.lineWidth = 0.014;
+      c.stroke();
+    };
+    fold([[0.01, 0.99], [0.44, 0.44], [0.56, 0.44], [0.99, 0.99]], "#efd8b2");
+    fold([[0.01, 0.01], [0.46, 0.56], [0.54, 0.56], [0.99, 0.01]], "#f8e8ca");
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    if (to) write(c, to, w / 2, h * 0.85, 0.46, HAND, WINE, w * 0.6, 400);
   });
 }

@@ -191,7 +191,7 @@ export class HomeScene extends TableScene {
   private paintTag() {
     this.clear(this.tag);
     const { tag } = this.layout;
-    if (this.hostName) this.tag.add(this.sheet(papers.label(this.paper, this.hostName, tag), tag.w, tag.h, 0.03));
+    if (this.hostName) this.tag.add(this.sheet(papers.label(this.paper, this.hostName, tag, true), tag.w, tag.h, 0.03));
   }
   private paintStamps(arriving: boolean) {
     const { sheet } = this.layout;

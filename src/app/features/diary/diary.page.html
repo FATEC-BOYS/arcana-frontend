@@ -22,6 +22,8 @@
       <a
         [routerLink]="p.path"
         [queryParams]="p.query"
+        [style.background-image]="book() === 'flat' ? 'url(' + p.image + ')' : null"
+        [style.background-position]="p.focus"
         [style.left.%]="at.x * 100"
         [style.top.%]="at.y * 100"
         [style.width.%]="at.w * 100"
@@ -42,7 +44,7 @@
     }
   </div>
 
-  <header class="paper head" data-paper="head">
+  <header class="paper head sheet-of-paper" data-paper="head">
     @if (spread() === "reading" && selected(); as r) {
       <p class="date">
         <span>{{ r.created_at * 1000 | date: "dd/MM/yyyy" }}, {{ r.kind === "tarot" ? "Tarot" : "Mapa natal" }}</span>
@@ -54,7 +56,7 @@
     }
   </header>
 
-  <section class="paper cards" data-paper="cards" aria-label="Cartas da leitura">
+  <section class="paper cards sheet-of-paper" data-paper="cards" aria-label="Cartas da leitura">
     @if (spread() === "reading" && selected(); as r) {
       @if (r.facts.spread === "portrait") {
         <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
@@ -87,7 +89,7 @@
     }
   </div>
 
-  <section class="paper letter" data-paper="letter" [attr.aria-label]="host().name">
+  <section class="paper letter sheet-of-paper" data-paper="letter" [attr.aria-label]="host().name">
     @if (loading()) {
       <p role="status">Buscando suas páginas…</p>
     } @else if (error() && !selected()) {
@@ -114,7 +116,7 @@
     }
   </section>
 
-  <section class="paper notes" data-paper="notes" aria-label="Suas anotações">
+  <section class="paper notes sheet-of-paper" data-paper="notes" aria-label="Suas anotações">
     @if (spread() === "reading" && selected()) {
       <h2>O que ficou?</h2>
       @if (noteLoading()) {
@@ -150,7 +152,7 @@
   </section>
 
   @for (half of halves(); track $index; let side = $index) {
-    <section class="paper list" [attr.data-paper]="side ? 'list-right' : 'list-left'" [attr.aria-label]="side ? 'Índice, continuação' : 'Índice'">
+    <section class="paper list sheet-of-paper" [attr.data-paper]="side ? 'list-right' : 'list-left'" [attr.aria-label]="side ? 'Índice, continuação' : 'Índice'">
       @if (spread() === "index") {
         @if (!side) {
           <h2>{{ favorites() ? "Favoritas" : "Todas as leituras" }}</h2>

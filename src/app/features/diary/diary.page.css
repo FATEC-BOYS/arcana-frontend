@@ -14,7 +14,7 @@ h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; color: var(--wine)
 
 .cards figure { position: absolute; margin: 0; }
 .cards figure button { display: block; width: 100%; }
-.cards figcaption { margin: 9px -6px 0; font: 600 24px/.95 var(--hand); text-align: center; color: var(--wine); }
+.cards figcaption { margin: 9px -6px 0; font: 600 23px/1 var(--caption); text-align: center; color: var(--wine); }
 .portrait { width: 300px; margin: 14px auto 0; color: var(--wine); }
 .sky { display: block; width: 100%; height: 100%; object-fit: contain; }
 
@@ -23,13 +23,13 @@ h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; color: var(--wine)
 .letter { overflow: auto; font-size: 23px; line-height: 1.28; scrollbar-width: thin; scrollbar-color: #a87a35 #0000; pointer-events: auto; }
 blockquote { padding: 0 0 0 16px; border: solid var(--wine); border-width: 0 0 0 2px; background: none; font-style: italic; color: var(--wine); }
 
-.notes h2 { height: 43px; font: 600 36px/43px var(--hand); }
-textarea { display: block; box-sizing: border-box; width: 100%; height: 190px; padding: 0 4px; border: 0; border-radius: 0; resize: none; background: none; color: #3d1420; font: 600 28px/38px var(--hand); }
+.notes h2 { height: 43px; font: 400 30px/43px var(--hand); }
+textarea { display: block; box-sizing: border-box; width: 100%; height: 190px; padding: 0 4px; border: 0; border-radius: 0; resize: none; background: none; color: #3d1420; font: 400 23px/38px var(--hand); }
 textarea::placeholder { color: #8a6055; opacity: 1; }
 textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 2px; }
 .keep { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 44px 0 0; }
 .keep small { flex: 1; font-size: 18px; line-height: 1.1; }
-.heart { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 600 28px/1 var(--hand); color: var(--wine); }
+.heart { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 400 23px/1 var(--hand); color: var(--wine); }
 .heart input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .hearts { position: relative; width: 50px; height: 46px; transition: scale .2s; }
 .hearts img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -42,20 +42,21 @@ textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 2px; }
 .list h2 { height: 50px; font-size: 30px; line-height: 44px; }
 .row { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 8px; width: 100%; height: 52px; border-bottom: 1px solid #a87a3577; text-align: left; transition: background .2s; }
 .row:hover, .now { background: #7c122614; }
-.row span { font: 600 25px/1 var(--hand); color: var(--wine); }
+.row span { font: 400 21px/1 var(--hand); color: var(--wine); }
 .row strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 22px; font-weight: 600; }
 .row small { font-size: 16px; font-style: italic; }
 .pagination { display: flex; justify-content: space-between; margin-top: 8px; }
 .link:disabled { opacity: .4; cursor: default; }
 
-.flat .tab, .flat .ticket, .flat .corner { display: inline-block; width: auto; margin: 4px; }
-.flat [role=group], .flat .ticket { text-align: center; }
-.flat .tab button, .flat .ticket a, .flat .corner button { position: static; display: inline-block; padding: 8px 16px; background: #a81f30; color: #fbeeda; text-decoration: none; }
-.flat .tab [aria-pressed=true] { background: #7c1226; }
-.flat .head, .flat .cards, .flat .letter, .flat .notes, .flat .list { box-sizing: border-box; padding: 22px 26px; background: url("/images/book/paper.webp"); }
-.flat .paper:not(:has(*)) { display: none; }
-.flat .ticket { display: block; }
-.flat .cards { display: flex; gap: 10px; justify-content: center; }
-.flat .cards figure { position: static; flex: 0 1 180px; }
+.flat .cards { display: flex; gap: 8px; justify-content: center; padding-inline: 22px; }
+.flat .cards figure { position: static; flex: 0 1 170px; min-width: 0; }
 .flat .cards figure img { display: block; width: 100%; }
+.flat .cards figcaption { margin-inline: 0; font-size: 21px; }
+.flat .head h2 { font-size: 27px; overflow: visible; }
+.flat .head .long { font-size: 22px; }
+.flat .keep { padding-right: 0; }
+.flat .notes textarea { background: repeating-linear-gradient(#0000 0 36px, #7c122650 36px 38px) local; }
+.flat .corner { display: inline-block; width: 46px; margin: 0 8px 14px; }
+.flat .corner button { position: static; width: 46px; height: 46px; border-radius: 50%; background: #a81f30; color: #fbeeda; font: 700 26px/1 Cinzel, serif; }
+.flat .paper:not(:has(*)) { display: none; }
 @media (prefers-reduced-motion: reduce) { .hearts, .hearts .full, .row { transition: none; } }

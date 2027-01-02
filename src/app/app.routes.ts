@@ -6,7 +6,7 @@ import { ArcanaService } from "./core/api/arcana.service";
 const account = () =>
   import("./features/account/account.page").then((m) => m.AccountPage);
 export const routes: Routes = [
-  // The diary takes the whole screen, like the home.
+  // The diary and the readings take the whole screen, like the home.
   {
     path: "app/diario",
     canActivate: [authGuard],
@@ -14,6 +14,16 @@ export const routes: Routes = [
     canDeactivate: [unsavedChangesGuard],
     loadComponent: () =>
       import("./features/diary/diary.page").then((m) => m.DiaryPage),
+  },
+  {
+    path: "app/mesa/:id",
+    canActivate: [authGuard],
+    title: "Minha leitura | Arcana",
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import("./features/reading-room/reading-room.page").then(
+        (m) => m.ReadingRoomPage,
+      ),
   },
   {
     path: "app",
@@ -37,15 +47,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import("./features/astrology/astrology.page").then(
             (m) => m.AstrologyPage,
-          ),
-      },
-      {
-        path: "mesa/:id",
-        title: "Minha leitura | Arcana",
-        canDeactivate: [unsavedChangesGuard],
-        loadComponent: () =>
-          import("./features/reading-room/reading-room.page").then(
-            (m) => m.ReadingRoomPage,
           ),
       },
       { path: "conta", title: "Minha conta | Arcana", data: { mode: "profile" }, loadComponent: account },

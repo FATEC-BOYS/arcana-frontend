@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, inject, signal } from "@angular/core";
+import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
@@ -13,272 +13,20 @@ import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 import { CareNoteComponent } from "../../shared/care/care-note.component";
 import { careFor } from "../../shared/care/guard";
 import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
-import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
+import { cardBack, cardFront } from "../../shared/cards/card-art";
+import { TablePage } from "../../shared/book/table.page";
+import { TITLE } from "../home/home.script";
+import type { ReadingScene } from "./table/reading.scene";
+/** What the letter is showing. */
+type Side = "Carta" | "Conversa" | "Notas";
+
 @Component({
   standalone: true,
-  imports: [CareNoteComponent, NamelessFigureComponent, TarotCardComponent, FormsModule, RouterLink, DatePipe],
-  template: ` <section class="page reading-room">
-    @if (loading()) {
-      <p class="feedback" role="status">Abrindo sua leitura…</p>
-    }
-    @if (error()) {
-      <div class="feedback error" role="alert">
-        {{ error() }}
-        <button class="text-link" (click)="reload()">
-          Tentar carregar novamente
-        </button>
-      </div>
-    }
-    @if (reading(); as r) {
-      <p class="eyebrow">
-        {{ r.kind === "tarot" ? "As cartas na mesa" : "Um olhar para o céu" }},
-        {{ r.created_at * 1000 | date: "dd/MM/yyyy" }}
-      </p>
-      @if (r.facts.spread === "portrait") {
-        <h1>A carta sem nome <em>é você.</em></h1>
-      } @else {
-        <h1>Um instante.<br /><em>Novas perspectivas.</em></h1>
-      }
-      <p class="reading-question">{{ r.question }}</p>
-      @if (r.facts.spread === "portrait") {
-        <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
-        <ol class="nights">
-          @for (card of r.facts.cards; track card.card_id) {
-            <li>
-              <span class="eyebrow">{{ card.position }}</span>
-              <strong>{{ card.name }}</strong>
-              @if (card.words) { <q>{{ card.words }}</q> }
-            </li>
-          }
-        </ol>
-      } @else if (r.kind === "tarot") {
-        <div class="reading-cards">
-          @for (card of r.facts.cards; track card.card_id; let i = $index) {
-            <div>
-              <p class="eyebrow">{{ card.position }}</p>
-              <arcana-tarot-card
-                [cardId]="card.card_id"
-                [reversed]="card.reversed"
-                [position]="i + 1"
-                [label]="card.name"
-                [revealed]="revealed().includes(i)"
-                (reveal)="reveal(i)"
-              />
-              @if (revealed().includes(i)) {
-                <span class="muted small">{{
-                  card.reversed ? "Invertida" : "Na posição natural"
-                }}</span>
-              }
-            </div>
-          }
-        </div>
-        <p class="muted small" aria-live="polite">
-          {{ revealed().length }} de {{ r.facts.cards?.length }} cartas
-          reveladas. Toque em cada carta.
-        </p>
-      }
-      @if (r.kind === "astrology" && r.facts.chart) {
-        <p class="notice">
-          {{
-            r.facts.chart.birth_time_known
-              ? "Interpretação a partir das posições calculadas no seu mapa natal."
-              : "Horário desconhecido: posições aproximadas ao meio-dia. Casas e ascendente não são utilizados."
-          }}
-        </p>
-      }
-      <div class="reading-content">
-        @if (r.status === "pending" || r.status === "processing") {
-          <div class="ritual-wait notice" role="status" aria-live="polite">
-            <span aria-hidden="true">✦</span>
-            <h2>Seu momento está tomando forma.</h2>
-            <p>
-              As evidências estão sendo reunidas e a interpretação será
-              revisada. Você pode sair e voltar pelo diário.
-            </p>
-          </div>
-        }
-        @if (r.status === "failed") {
-          <div class="notice">
-            @if (care(r.error_code); as care) {
-              <arcana-care-note [care]="care" />
-            } @else {
-            <h2>O ritual precisa de uma pausa.</h2>
-            <p>{{ failure(r.error_code) }}</p>
-            <button class="button" [disabled]="busy()" (click)="retry()">
-              Tentar a interpretação novamente
-            </button>
-            <p class="small">
-              Suas cartas serão mantidas. A tentativa está sujeita ao limite de
-              uso.
-            </p>
-            }
-          </div>
-        }
-        @if (r.result) {
-          <article class="interpretation">
-            <h2>O que se abre <em>agora.</em></h2>
-            <p class="result-summary">{{ r.result.summary }}</p>
-            <ul>
-              @for (item of r.result.reflections; track $index) {
-                <li>{{ item }}</li>
-              }
-            </ul>
-            <details>
-              <summary>Conhecer as fontes desta leitura</summary>
-              @for (source of r.result.sources; track source.source_id) {
-                <blockquote>
-                  <strong>{{ source.source }}</strong>
-                  <p>{{ source.text }}</p>
-                  <small
-                    >Versão {{ source.document_version }} ·
-                    {{ source.license }}</small
-                  >
-                </blockquote>
-              }
-            </details>
-          </article>
-          <section class="conversation">
-            <h2>O que ficou <em>com você?</em></h2>
-            @for (message of messages(); track message.id) {
-              <article class="message">
-                <p class="message-question">{{ message.question }}</p>
-                @if (message.result) {
-                  <p class="result-summary">{{ message.result.summary }}</p>
-                  <ul>
-                    @for (item of message.result.reflections; track $index) {
-                      <li>{{ item }}</li>
-                    }
-                  </ul>
-                  <details>
-                    <summary>Fontes da resposta</summary>
-                    @for (
-                      source of message.result.sources;
-                      track source.source_id
-                    ) {
-                      <blockquote>
-                        <strong>{{ source.source }}</strong>
-                        <p>{{ source.text }}</p>
-                        <small>{{ source.license }}</small>
-                      </blockquote>
-                    }
-                  </details>
-                } @else if (message.status === "failed") {
-                  @if (care(message.error_code); as care) {
-                    <arcana-care-note [care]="care" />
-                  } @else {
-                  <p>{{ failure(message.error_code) }}</p>
-                  <button
-                    class="text-link"
-                    [disabled]="busy()"
-                    (click)="retry(message.id)"
-                  >
-                    Tentar esta resposta novamente
-                  </button>
-                  }
-                } @else {
-                  <p role="status">Preparando uma resposta…</p>
-                }
-              </article>
-            }
-            <form #chatForm="ngForm" (ngSubmit)="send()">
-              <label for="follow-up">Sua próxima pergunta</label
-              ><textarea
-                id="follow-up"
-                name="followUp"
-                [(ngModel)]="question"
-                (ngModelChange)="messageKey = ''"
-                required
-                minlength="5"
-                maxlength="2000"
-                rows="3"
-                [disabled]="busy() || awaitingMessage()"
-              ></textarea
-              ><button
-                class="button"
-                [disabled]="
-                  busy() ||
-                  awaitingMessage() ||
-                  chatForm.invalid ||
-                  question.trim().length < 5
-                "
-              >
-                {{
-                  awaitingMessage()
-                    ? "Resposta em preparação…"
-                    : "Abrir a conversa"
-                }}
-              </button>
-            </form>
-          </section>
-        }
-        <section class="journal-editor">
-          <h2>Escreva o que <em>permanece.</em></h2>
-          @if (noteLoading()) {
-            <p role="status" class="muted">Carregando suas anotações…</p>
-          }
-          @if (hasUnsavedChanges()) {
-            <p class="small muted" role="status">Alterações ainda não salvas.</p>
-          }
-          <form (ngSubmit)="saveNote()">
-            <fieldset [disabled]="noteLoading() || busy()">
-            <label for="note">Suas anotações privadas</label
-            ><textarea
-              id="note"
-              name="note"
-              [(ngModel)]="note"
-              rows="5"
-              maxlength="10000"
-              placeholder="O que você gostaria de guardar desta leitura?"
-            ></textarea
-            ><label class="check"
-              ><input type="checkbox" name="favorite" [(ngModel)]="favorite" />
-              Guardar entre minhas favoritas</label
-            ><button class="button" [disabled]="busy()">
-              Salvar no diário
-            </button>
-            </fieldset>
-          </form>
-        </section>
-      </div>
-      <div class="reading-actions">
-        <a class="text-link" routerLink="/app/diario">Voltar ao meu diário</a
-        ><a class="text-link" routerLink="/app/leitura">Nova leitura</a
-        ><button
-          class="text-link danger"
-          (click)="confirmDelete.set(!confirmDelete())"
-        >
-          Excluir esta leitura
-        </button>
-      </div>
-      @if (confirmDelete()) {
-        <div class="feedback" role="alert">
-          <p>Excluir permanentemente esta leitura, conversa e anotações?</p>
-          <button class="button" (click)="remove()" [disabled]="busy()">
-            Sim, excluir leitura</button
-          ><button class="text-link" (click)="confirmDelete.set(false)">
-            Cancelar
-          </button>
-        </div>
-      }
-    }
-    @if (actionError()) {
-      <p class="feedback error" role="alert">{{ actionError() }}</p>
-    }
-    @if (notice()) {
-      <p class="feedback" role="status">{{ notice() }}</p>
-    }
-  </section>`,
-  host: { "[class.sky]": "reading()?.kind === 'astrology'" },
-  styles: `
-    :host::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#14040ab3, #14040a80 45%, #14040ab3), url("/images/ritual/table.webp") center / cover; }
-    .portrait { width: min(340px, 80vw); margin: 10px auto 24px; color: var(--gold-bright); }
-    .nights { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 26px; margin: 0 0 30px; padding: 0; list-style: none; text-align: left; }
-    .nights li { display: flex; flex-direction: column; margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-    .nights q { color: var(--muted); font: 500 24px/1.2 var(--hand); overflow-wrap: anywhere; }
-    :host(.sky)::before { background-image: linear-gradient(#0a0614b3, #0a061480 45%, #0a0614b3), url("/images/ritual/observatory.webp"); }
-  `,
+  imports: [CareNoteComponent, NamelessFigureComponent, FormsModule, RouterLink, DatePipe],
+  templateUrl: "./reading-room.page.html",
+  styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })
-export class ReadingRoomPage implements DraftAware {
+export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAware {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -298,15 +46,58 @@ export class ReadingRoomPage implements DraftAware {
   messageKey = "";
   private timer?: ReturnType<typeof setTimeout>;
   private generation = 0;
-  private alive = true;
   private id = "";
   private savedNote = "";
   private savedFavorite = false;
+  readonly title = TITLE;
+  readonly cardBack = cardBack;
+  /** Faces of the cards, painted once for each reading. */
+  readonly faces = signal<string[]>([]);
+  readonly side = signal<Side>("Carta");
+  /** On narrow screens the camera sees the cards or the letter. */
+  readonly looking = signal<"cards" | "letter">("cards");
+  readonly opened = signal(false);
+  /** Drawing of the sky, in the readings of a birth chart. */
+  readonly sky = signal("");
+  /** Cards to turn; the portrait keeps its arcana in a drawing. */
+  readonly cards = computed(() => {
+    const r = this.reading();
+    return r?.kind === "tarot" && r.facts.spread !== "portrait" ? r.facts.cards ?? [] : [];
+  });
+  readonly sealed = computed(() => !!this.reading()?.result && !!this.cards().length && !this.opened());
+  readonly sides = computed<Side[]>(() =>
+    !this.reading() || this.sealed() ? [] : this.reading()!.result ? ["Carta", "Conversa", "Notas"] : ["Carta", "Notas"],
+  );
+  readonly action = computed(() => (this.sealed() ? "Abrir a carta" : this.reading() && this.kind() === "tall" ? "Ler a carta" : ""));
+
   constructor() {
+    super();
     inject(DestroyRef).onDestroy(() => {
-      this.alive = false;
       this.generation++;
       clearTimeout(this.timer);
+      this.showSky(null);
+    });
+    effect(() => {
+      const faces = this.faces(), drawn = this.drawn(), id = this.dealt();
+      if (drawn && id) untracked(() => void this.deal(faces));
+    });
+    effect(() => {
+      this.drawn();
+      void this.scene?.seal(this.sealed());
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setTabs(this.sides(), this.sides().indexOf(this.side()));
+    });
+    effect(() => {
+      this.drawn();
+      const action = this.action();
+      this.scene?.setTicket(action, !!action, !!action);
+    });
+    effect(() => {
+      this.drawn();
+      const at = this.looking();
+      this.scene?.look(at);
     });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.id = params.get("id") || "";
@@ -315,6 +106,12 @@ export class ReadingRoomPage implements DraftAware {
       this.reading.set(null);
       this.messages.set([]);
       this.revealed.set([]);
+      this.faces.set([]);
+      this.dealt.set("");
+      this.opened.set(false);
+      this.side.set("Carta");
+      this.looking.set("cards");
+      this.showSky(null);
       this.note = "";
       this.favorite = false;
       this.savedNote = "";
@@ -325,12 +122,50 @@ export class ReadingRoomPage implements DraftAware {
       void this.load(true, this.generation);
     });
   }
+  /** Reading whose faces are ready to be dealt. */
+  private readonly dealt = signal("");
+  protected async create(canvas: HTMLCanvasElement) {
+    const { ReadingScene } = await import("./table/reading.scene");
+    return new ReadingScene(canvas, this.title, this.still);
+  }
+  protected build(scene: ReadingScene) {
+    return scene.build();
+  }
+  private async deal(faces: readonly string[]) {
+    const cards = this.cards();
+    await this.scene?.deal(
+      { cards: cards.map((c, i) => ({ image: faces[i], position: c.position })), drawing: !cards.length },
+      this.api.user()?.name.trim().split(/\s+/)[0] ?? "",
+    );
+  }
+  /** Paints the faces of a reading that has just arrived. */
+  private async prepare(ticket: number) {
+    this.showSky(this.reading()?.facts.chart?.svg ?? null);
+    const faces = await Promise.all(this.cards().map((c) => cardFront(c.card_id, c.name, c.reversed)));
+    if (!this.alive || ticket !== this.generation) return;
+    this.faces.set(faces);
+    this.dealt.set(this.id);
+  }
+  /** The drawing is shown as an image, never as markup of the page. */
+  private showSky(svg: string | null) {
+    if (this.sky()) URL.revokeObjectURL(this.sky());
+    this.sky.set(svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : "");
+  }
+  openLetter() {
+    this.opened.set(true);
+    this.looking.set("letter");
+  }
+  turnTo(side: Side) {
+    this.side.set(side);
+    this.confirmDelete.set(false);
+  }
   awaitingMessage() {
     return this.messages().some(
       (m) => m.status === "pending" || m.status === "processing",
     );
   }
   reveal(index: number) {
+    void this.scene?.reveal(index);
     this.revealed.update((items) =>
       items.includes(index) ? items : [...items, index],
     );
@@ -351,6 +186,9 @@ export class ReadingRoomPage implements DraftAware {
       this.messages.set(messages);
       this.error.set("");
       if (initial) {
+        // Help comes before the cards.
+        if (careFor(reading.error_code)) this.looking.set("letter");
+        void this.prepare(ticket).catch((e) => this.actionError.set(errorText(e)));
         try {
           const entry = await this.api.request<Journal>("/journal/" + this.id);
           if (!this.alive || ticket !== this.generation) return;
@@ -381,7 +219,7 @@ export class ReadingRoomPage implements DraftAware {
       if (ticket === this.generation) this.loading.set(false);
     }
   }
-  private async action(fn: () => Promise<void>) {
+  private async attempt(fn: () => Promise<void>) {
     if (this.busy()) return;
     this.busy.set(true);
     this.actionError.set("");
@@ -395,7 +233,7 @@ export class ReadingRoomPage implements DraftAware {
     }
   }
   async retry(messageId?: string) {
-    await this.action(async () => {
+    await this.attempt(async () => {
       await this.api.request(
         "/readings/" +
           this.id +
@@ -408,7 +246,7 @@ export class ReadingRoomPage implements DraftAware {
   }
   async send() {
     if (this.awaitingMessage() || this.question.trim().length < 5) return;
-    await this.action(async () => {
+    await this.attempt(async () => {
       this.messageKey ||= crypto.randomUUID();
       await this.api.request(
         "/readings/" + this.id + "/messages",
@@ -422,7 +260,7 @@ export class ReadingRoomPage implements DraftAware {
     });
   }
   async saveNote() {
-    await this.action(async () => {
+    await this.attempt(async () => {
       await this.api.request("/journal/" + this.id, "PUT", {
         note: this.note,
         favorite: this.favorite,
@@ -433,7 +271,7 @@ export class ReadingRoomPage implements DraftAware {
     });
   }
   async remove() {
-    await this.action(async () => {
+    await this.attempt(async () => {
       await this.api.request("/readings/" + this.id, "DELETE");
       await this.router.navigate(["/app/diario"]);
     });

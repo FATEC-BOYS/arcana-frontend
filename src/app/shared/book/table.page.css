@@ -27,10 +27,25 @@ button { padding: 0; border: 0; background: none; cursor: pointer; }
 .slip:hover:not(:disabled) { rotate: -1.2deg; scale: 1.03; }
 
 /* Without WebGL: the same papers, one under the other. */
-.flat { overflow: auto; padding: 64px 16px 30px; background: linear-gradient(#0d0508b0, #0d0508b0), url("/images/ritual/table.webp") center / cover fixed; }
-.flat canvas, .flat .shade { display: none; }
-.flat .paper { position: relative; width: min(480px, 100%); margin: 0 auto 14px; transition: none; }
-.flat .film button, .flat .film a { position: static; display: inline-block; width: auto !important; height: auto !important; margin: 4px; padding: 8px 16px; background: #a81f30; color: #fbeeda; }
-.flat .film { text-align: center; }
+.flat { --perforated: radial-gradient(circle at 0 50%, #0000 5px, #000 5.5px) 0 0 / 51% 14px, radial-gradient(circle at 100% 50%, #0000 5px, #000 5.5px) 100% 0 / 51% 14px;
+  overflow: auto; padding: 62px 14px 30px; background: linear-gradient(#0d050866, #0d0508a0), url("/images/ritual/table.webp") 60% 50% / cover fixed; }
+.flat canvas, .flat .shade, .flat .loading { display: none; }
+.flat .paper { position: relative; box-sizing: border-box; width: min(480px, 100%); margin: 0 auto 16px; transition: none; }
+.flat .sr { position: absolute; }
+/* Papers of the page: uneven edges, a gold line inside and a strip of tape. */
+.flat .sheet-of-paper { padding: 34px 32px 30px; background: url("/images/book/paper.webp") center / 420px; filter: drop-shadow(0 7px 9px #0009); clip-path: none; outline: 1px solid #a87a3599; outline-offset: -11px; }
+.flat .sheet-of-paper::before { content: ""; position: absolute; top: -9px; left: 50%; width: 92px; height: 25px; translate: -50%; rotate: -3deg; background: repeating-linear-gradient(90deg, #a5182fd0 0 7px, #fff3d8b0 7px 14px); }
+.flat .film { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 19px 8px; background: radial-gradient(circle, #6a1a2c 3px, #0000 3.5px) 0 2px / 15px 13px repeat-x, radial-gradient(circle, #6a1a2c 3px, #0000 3.5px) 0 calc(100% - 2px) / 15px 13px repeat-x, #17110f; box-shadow: 0 7px 14px #000a; }
+.flat .film button, .flat .film a { position: static; display: flex; align-items: end; width: auto !important; height: 84px !important; padding: 0 5px 5px; background-size: cover; border-radius: 0; box-shadow: inset 0 -40px 24px -14px #0d0508; filter: grayscale(1) sepia(.25) brightness(1.3); color: #f4ead9; font: 700 9.5px/1.1 Cinzel, serif; text-align: left; text-decoration: none; overflow: hidden; }
+.flat .film :is(:hover, :focus-visible, [aria-pressed=true]) { filter: none; }
+/* The red ticket. */
+.flat .ticket { width: fit-content; max-width: 100%; }
+.flat .ticket button, .flat .ticket a { position: static; display: block; padding: 15px 30px 16px; background: linear-gradient(#f3cf9a, #f3cf9a) 18px 6px / calc(100% - 36px) 1px no-repeat, linear-gradient(#f3cf9a, #f3cf9a) 18px calc(100% - 6px) / calc(100% - 36px) 1px no-repeat, url("/images/book/paper.webp") center / 300px, #a81f30; background-blend-mode: normal, normal, multiply, normal; color: #fbeeda; font: 700 20px/1.1 Cinzel, serif; text-align: center; text-decoration: none; mask: var(--perforated); }
+.flat .ticket button:disabled { filter: saturate(.4); }
+/* Dividers of the book, over the next paper. */
+.flat [role=group] { display: flex; justify-content: center; gap: 6px; }
+.flat .tab { width: auto; margin: 0 0 -3px; }
+.flat .tab button { position: static; padding: 9px 15px 11px; border-radius: 7px 7px 0 0; background: url("/images/book/paper.webp") center / 300px, #c9a06a; background-blend-mode: multiply; color: #4a2113; font: 700 15px/1 Cinzel, serif; }
+.flat .tab [aria-pressed=true] { background-color: #b01f2e; color: #fbeeda; }
 .flat .fine { position: static; display: block; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .loading { animation: none; } .paper, .slip { transition: none; } }

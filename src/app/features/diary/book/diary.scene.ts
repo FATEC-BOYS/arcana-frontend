@@ -11,13 +11,11 @@ interface Laid { group: Group; front: Mesh<PlaneGeometry, MeshStandardMaterial> 
 export class DiaryScene extends TableScene {
   private readonly leaves = { left: new Group(), right: new Group() };
   private readonly corners = new Map<"previous" | "next", Object3D>();
-  private readonly tabGroup = new Group();
   private frames: papers.Frame[] = [];
   private slots = 0;
   private photo!: HTMLImageElement;
   private cards: Laid[] = [];
   private spread: DiarySpread = { kind: "empty", cards: [], stickers: [], ticket: "" };
-  private tabs: { names: readonly string[]; active: number } = { names: [], active: 0 };
   private can = { previous: false, next: false };
   private looking: "left" | "right" = "left";
 
@@ -70,7 +68,7 @@ export class DiaryScene extends TableScene {
       this.corners.set(name, holder);
       (name === "next" && wide ? this.right : this.left).add(holder);
     }
-    (wide ? this.right : this.left).add(this.tabGroup);
+    this.layTabs(l.tabs, wide ? this.right : this.left);
     this.scatter(
       wide
         ? [[4.2, 3, "#25335c", "#c9a25e", -4.6, 3.35, -0.5, 0.2], [3.4, 4.4, "#efe3c8", "#a87a35", 5.1, 2.9, -0.5, -0.2], [4.4, 3, "#26345e", "#c9a25e", 4.6, -3.1, -0.48, 0.16], [3.2, 4.2, "#8c1d31", "#e9bd72", -5.1, -2.4, -0.5, -0.14]]
@@ -80,7 +78,6 @@ export class DiaryScene extends TableScene {
         ? [["bouquet", 1.9, 6, -2.75, 0.2, -0.2], ["letter-stamped", 1.9, 5.9, 3.35, 0.06, -0.12], ["butterfly", 1.05, -5.5, 3.2, 0.34, 0.3]]
         : [["rose", 1.4, 2.5, -4.5, 0.3, -0.3], ["butterfly-side", 0.9, 4.8, 3.5, 0.34, -0.25]],
     );
-    this.paintTabs();
     this.paint("left");
     this.paint("right");
     this.book.rotation.z = l.turn;
@@ -150,20 +147,7 @@ export class DiaryScene extends TableScene {
       this.wake();
     });
   }
-  private paintTabs() {
-    this.clear(this.tabGroup);
-    this.tabs.names.forEach((name, i) => {
-      const at = this.layout.tabs[i], out = i === this.tabs.active ? 0.08 : 0;
-      const wide = this.kind === "wide";
-      this.tabGroup.add(this.put(this.sheet(papers.tab(this.paper, name, at, i === this.tabs.active), at.w, at.h, 0.01), { ...at, x: at.x + (wide ? out : 0), y: at.y + (wide ? 0 : out) }));
-    });
-  }
 
-  setTabs(names: readonly string[], active: number) {
-    this.tabs = { names, active };
-    this.paintTabs();
-    this.wake();
-  }
   setCorners(previous: boolean, next: boolean) {
     this.can = { previous, next };
     for (const [name, holder] of this.corners) holder.visible = this.can[name];

@@ -16,7 +16,8 @@
   --wine: #7c1226;
   --body: "Cormorant Garamond", Georgia, serif;
   --title: "Cinzel Decorative", Georgia, serif;
-  --hand: Caveat, cursive;
+  --hand: "Petit Formal Script", cursive;
+  --caption: "Cormorant Upright", Georgia, serif;
   --velvet: radial-gradient(ellipse at 30% 0, #6b0f22f2, #3a0813f2 55%, #22050cf5);
   font-family: var(--body);
 }
