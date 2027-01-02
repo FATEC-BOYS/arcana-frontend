@@ -57,8 +57,14 @@ export class AdminPage {
     clearTimeout(this.closing);
     this.access.set(access);
     if (access.status !== "open") return this.sales.set(null);
-    this.closing = setTimeout(() => void this.load(), Math.max(0, access.until! * 1000 - Date.now()) + 1000);
+    this.closing = setTimeout(() => this.close(), Math.max(0, access.until! * 1000 - Date.now()));
     this.sales.set(await this.admin.sales());
+  }
+  /** Here and now, also without a connection: the server already refuses. */
+  private close() {
+    clearTimeout(this.closing);
+    this.sales.set(null);
+    this.access.set({ status: "code", until: null, recovery_left: 0 });
   }
   private total(status: Order["status"]) {
     return this.sales()?.totals.find((x) => x.status === status) ?? { count: 0, cents: 0 };
@@ -110,9 +116,8 @@ export class AdminPage {
       // For any other account this address does not exist.
       if (e instanceof ApiError && e.status === 404) void this.router.navigate(["/app/diario"], { replaceUrl: true });
       else if (detail === "email_not_confirmed") this.unconfirmed.set(true);
-      else if (detail === "admin_closed") {
-        void this.show({ status: "code", until: null, recovery_left: 0 });
-      } else this.error.set(errorText(e));
+      else if (detail === "admin_closed") this.close();
+      else this.error.set(errorText(e));
     } finally {
       this.busy.set(false);
     }

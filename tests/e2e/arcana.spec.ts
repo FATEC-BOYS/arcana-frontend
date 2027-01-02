@@ -1166,6 +1166,16 @@ test("who runs the house ties a phone before seeing any sale", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Código do celular" })).toBeVisible();
 });
 
+test("the sales leave the screen when the time ends, also without a connection", async ({ page }) => {
+  await page.clock.install();
+  await house(page, "open");
+  await expect(page.getByText("buyer@example.com")).toBeVisible();
+  await page.route("**/api/v1/**", (route) => route.abort());
+  await page.clock.fastForward("01:00:01");
+  await expect(page.getByLabel("Código do aplicativo, ou um dos de reserva")).toBeVisible();
+  await expect(page.getByText("buyer@example.com")).toHaveCount(0);
+});
+
 test("the administration does not exist for any other account", async ({ page }) => {
   await house(page, "none");
   await expect(page).toHaveURL("/app/diario");
