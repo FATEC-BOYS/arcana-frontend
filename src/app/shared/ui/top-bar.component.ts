@@ -32,8 +32,8 @@ const VISITOR = [{ name: "O salão", path: "/ritual" }, CARDS, SKY, { name: "Ent
     :host { position: relative; z-index: 12; box-sizing: border-box; display: flex; align-items: center; gap: 26px; height: var(--bar); padding: 0 24px; background: linear-gradient(#1c0a10, #0f0508); box-shadow: inset 0 -1px #c9963f, inset 0 -4px #0f0508, inset 0 -5px #c9963f55, 0 6px 16px #0009; }
     nav { display: flex; gap: 24px; margin-right: auto; }
     nav a { padding: 8px 0; color: #f0dcbc; font: 700 15px/1.1 Cinzel, serif; text-decoration: none; white-space: nowrap; transition: color .2s; }
-    nav a:hover, .here { color: #ffcf7a; }
-    .here { text-decoration: underline; text-decoration-color: #f4731c; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+    nav a:hover, nav .here { color: #ffcf7a; }
+    nav .here { text-decoration: underline; text-decoration-color: var(--mark, var(--gold)); text-decoration-thickness: 2px; text-underline-offset: 7px; }
     .leave { padding: 8px 4px; border: 0; background: none; color: #f0dcbc; font: 700 15px/1.1 Cinzel, serif; cursor: pointer; }
     .leave:hover { color: #ffcf7a; }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
