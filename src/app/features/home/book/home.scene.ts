@@ -40,9 +40,6 @@ export class HomeScene extends TableScene {
   protected viewOf() {
     return this.layout[this.looking];
   }
-  protected blankPage() {
-    return papers.blankPage(this.paper);
-  }
 
   async build(subtitle: string, places: readonly FilmPlace[], host: Host) {
     const [frame, salon, images] = await Promise.all([

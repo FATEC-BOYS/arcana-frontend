@@ -35,6 +35,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: "app/conta",
+    canActivate: [authGuard],
+    title: "Minha conta | Arcana",
+    loadComponent: () =>
+      import("./features/profile/profile.page").then((m) => m.ProfilePage),
+  },
+  {
     path: "app",
     canActivate: [authGuard],
     canActivateChild: [authGuard],
@@ -50,7 +57,6 @@ export const routes: Routes = [
             (m) => m.AstrologyPage,
           ),
       },
-      { path: "conta", title: "Minha conta | Arcana", loadComponent: () => import("./features/account/passport.page").then((m) => m.PassportPage) },
       { path: "**", redirectTo: "diario" },
     ],
   },

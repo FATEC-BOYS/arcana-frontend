@@ -19,8 +19,9 @@ test("draws the diary in 3D and keeps its controls over the papers", async ({ pa
   await page.goto("/");
   await expect(page.locator("main.open")).toBeVisible(SLOW);
   const ticket = page.getByRole("button", { name: "Virar a carta da noite" });
+  // The papers get their places in the first drawing after the table opens.
+  await expect.poll(async () => (await ticket.boundingBox())!.x).toBeGreaterThan(0);
   const box = (await ticket.boundingBox())!;
-  expect(box.x).toBeGreaterThan(0);
   expect(box.y + box.height).toBeLessThan(360);
   await ticket.click();
   await expect(page.getByRole("heading", { name: "O Louco" })).toBeVisible(SLOW);
@@ -117,7 +118,7 @@ test("gives the note back when the question could not be sent", async ({ page })
   });
   await page.goto("/app/leitura");
   await expect(page.locator("main.open")).toBeVisible(SLOW);
-  await page.getByRole("button", { name: "Uma carta" }).click();
+  await page.getByRole("radio", { name: "Uma carta" }).check();
   await expect(page.getByText("Uma reflexão para hoje")).toBeVisible(SLOW);
   const question = page.getByLabel("Sua pergunta", { exact: true });
   await question.fill("O que pede minha atenção?");

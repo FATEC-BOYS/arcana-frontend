@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from "three";
+import { Group, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Texture } from "three";
 import * as papers from "../../../shared/book/papers";
 import { ease, mix, Paper, TableScene } from "../../../shared/book/table.scene";
 import { cardSpots, layoutFor, Spread } from "./layout";
@@ -15,6 +15,9 @@ export class DiaryScene extends TableScene {
   private slots = 0;
   private photo!: HTMLImageElement;
   private cards: Laid[] = [];
+  /** Pictures of the open spread, ready before it is painted: the leaf that turns already shows them. */
+  private pictures = new Map<string, Texture>();
+  private turns = Promise.resolve();
   private spread: DiarySpread = { kind: "empty", cards: [], stickers: [], ticket: "" };
   private can = { previous: false, next: false };
   private looking: "left" | "right" = "left";
@@ -24,9 +27,6 @@ export class DiaryScene extends TableScene {
   }
   protected viewOf() {
     return this.layout[this.looking];
-  }
-  protected blankPage() {
-    return papers.blankPage(this.paper);
   }
 
   async build(places: readonly FilmPlace[], photo: string) {
@@ -112,15 +112,12 @@ export class DiaryScene extends TableScene {
         holder.add(group);
         this.cards.push({ group, front });
         leaf.add(holder);
-        front.visible = false;
-        this.loader.load(image, (map) => {
-          map.colorSpace = SRGBColorSpace;
-          map.anisotropy = 8;
+        const map = this.pictures.get(image);
+        if (map) {
           front.material.map = map;
           front.material.needsUpdate = true;
-          front.visible = true;
-          this.wake();
-        });
+        }
+        front.visible = !!map;
         this.tape(holder, i % 2 ? "#c49a4c" : "#a5182f", 0, at.h / 2 - 0.02, i % 2 ? 0.1 : -0.08, 0.6);
       });
       // On narrow screens both corners that turn the page are on this side.
@@ -135,17 +132,13 @@ export class DiaryScene extends TableScene {
     on.add(strip);
   }
   private stick(leaf: Group, image: string, w: number, x: number, y: number, z: number, turn: number) {
-    const place = new Group();
-    leaf.add(place);
-    void this.load(image).then((map) => {
-      if (this.dead || !place.parent) return map.dispose();
-      const k = w / Math.max(map.image.width, map.image.height);
-      const mesh: Paper = this.sheet(map, map.image.width * k, map.image.height * k, 0.04, { roughness: 0.5, bumpScale: 0 });
-      mesh.position.set(x, y, z);
-      mesh.rotation.z = turn;
-      place.add(mesh);
-      this.wake();
-    });
+    const map = this.pictures.get(image);
+    if (!map) return;
+    const { width, height } = map.image as HTMLImageElement, k = w / Math.max(width, height);
+    const mesh: Paper = this.sheet(map, width * k, height * k, 0.04, { roughness: 0.5, bumpScale: 0 });
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = turn;
+    leaf.add(mesh);
   }
 
   setCorners(previous: boolean, next: boolean) {
@@ -154,13 +147,19 @@ export class DiaryScene extends TableScene {
     this.wake();
   }
   /** Opens another spread; `delta` says to which side the leaf goes, and zero changes the pages in place. */
-  async turnTo(spread: DiarySpread, delta: number) {
+  turnTo(spread: DiarySpread, delta: number) {
+    // One leaf at a time: a second one waits for the first to lie down.
+    return (this.turns = this.turns.then(() => this.turn(spread, delta)));
+  }
+  private async turn(spread: DiarySpread, delta: number) {
+    const names = [...new Set([...spread.cards.map((c) => c.image), ...spread.stickers])];
+    const ready = await Promise.allSettled(names.map((name) => this.load(name)));
+    if (this.dead) return;
+    this.pictures = new Map(ready.flatMap((x, i) => (x.status === "fulfilled" ? [[names[i], x.value] as const] : [])));
     this.spread = spread;
-    if (delta) await this.turnLeaf(delta > 0, (side) => this.paint(side));
-    else {
-      this.paint("left");
-      this.paint("right");
-    }
+    if (delta) return this.turnLeaf(delta > 0, (side) => this.paint(side));
+    this.paint("left");
+    this.paint("right");
   }
   /** Turns one of the cards face down, or up again. */
   async flip(index: number, down: boolean) {

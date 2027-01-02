@@ -8,9 +8,14 @@ h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; color: var(--wine)
 
 .head { display: flex; flex-direction: column; }
 .date { display: flex; justify-content: space-between; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 1px solid #a87a35; font-size: 20px; line-height: 1.1; }
-.head h2 { flex: 1; display: grid; align-content: safe center; overflow: auto; font-size: 33px; line-height: 1.12; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-.head .long { font-size: 25px; }
-.head .longer { font-size: 19px; text-align: left; text-wrap: wrap; }
+.head h2 { --lines: 3; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); overflow: hidden; margin-block: auto; font-size: 33px; line-height: 1.12; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.head .wide { font-size: 28px; }
+.head .long { --lines: 4; font-size: 23px; }
+.head .longer { --lines: 5; font-size: 18px; text-align: left; text-wrap: wrap; }
+.date .link { margin: 0 14px 0 auto; padding: 0; }
+/* The whole question opens over the page. */
+.table .head.whole { z-index: 5; height: auto !important; margin: -14px 0 0 -18px; padding: 14px 18px 18px; background: url("/images/book/paper.webp") center / 420px; box-shadow: 0 8px 22px #000b; outline: 1px solid #a87a3599; outline-offset: -7px; }
+.whole h2 { display: block; }
 
 .cards figure { position: absolute; margin: 0; }
 .cards figure button { display: block; width: 100%; }
@@ -18,9 +23,9 @@ h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; color: var(--wine)
 .portrait { width: 300px; margin: 14px auto 0; color: var(--wine); }
 .sky { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-.letter { box-sizing: border-box; padding: 34px 38px 26px; }
-.paper.letter > * { margin: 0 0 12px; }
-.letter { overflow: auto; font-size: 23px; line-height: 1.28; scrollbar-width: thin; scrollbar-color: #a87a35 #0000; pointer-events: auto; }
+.answer { box-sizing: border-box; padding: 34px 38px 26px; }
+.paper.answer > * { margin: 0 0 12px; }
+.answer { overflow: auto; font-size: 23px; line-height: 1.28; scrollbar-width: thin; scrollbar-color: #a87a35 #0000; pointer-events: auto; }
 blockquote { padding: 0 0 0 16px; border: solid var(--wine); border-width: 0 0 0 2px; background: none; font-style: italic; color: var(--wine); }
 
 .notes h2 { height: 43px; font: 400 30px/43px var(--hand); -webkit-text-stroke: .35px; }
@@ -63,7 +68,7 @@ textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 2px; }
 .flat .cards figure { position: static; flex: 0 1 170px; min-width: 0; }
 .flat .cards figure img { display: block; width: 100%; }
 .flat .cards figcaption { margin-inline: 0; font-size: 21px; }
-.flat .head h2 { font-size: 27px; overflow: visible; }
+.flat .head h2 { font-size: 27px; }
 .flat .head .long { font-size: 22px; }
 .flat .keep { padding-right: 0; }
 .flat .notes textarea { background: repeating-linear-gradient(#0000 0 36px, #7c122650 36px 38px) local; }

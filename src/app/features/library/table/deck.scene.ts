@@ -34,9 +34,6 @@ export class DeckScene extends TableScene {
   protected viewOf() {
     return this.layout.view;
   }
-  protected blankPage() {
-    return papers.blankPage(this.paper);
-  }
   async build() {
     await this.prepare(false);
     this.begin();

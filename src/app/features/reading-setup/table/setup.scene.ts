@@ -21,14 +21,14 @@ export class SetupScene extends TableScene {
   private sealed = false;
   private to = "";
 
+  /** The ticket comes from the edge of the table that is nearest to the person. */
+  protected override readonly ticketAway = { x: 0, y: -2 };
+
   private get layout() {
     return layoutFor(this.kind);
   }
   protected viewOf() {
     return this.layout.view;
-  }
-  protected blankPage() {
-    return papers.blankPage(this.paper);
   }
   async build(most: number, to: string) {
     this.most = most;
@@ -58,10 +58,7 @@ export class SetupScene extends TableScene {
 
     this.holder("title", l.title, pile);
     this.holder("page", page, this.note, 0.06);
-    this.holder("caption", l.caption, pile);
     this.holder("ticket", l.ticket, pile);
-    l.spreads.forEach((at, i) => this.holder(`spread-${i}`, at, pile, 0.14));
-    this.layTabs(l.spreads, pile, "spreads", true, papers.gilded);
     pile.add(this.addTicket(l.ticket));
 
     pile.add(stack(l.deck, DECK, 0.96));

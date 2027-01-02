@@ -43,13 +43,14 @@
     }
   </div>
 
-  <header class="paper head sheet-of-paper" data-paper="head">
+  <header class="paper head sheet-of-paper" data-paper="head" [class.whole]="!!whole() && whole() === selected()?.id">
     @if (spread() === "reading" && selected(); as r) {
       <p class="date">
         <span>{{ r.created_at * 1000 | date: "dd/MM/yyyy" }}, {{ r.kind === "tarot" ? "Tarot" : "Mapa natal" }}</span>
+        @if (r.question.length > 160) { <button type="button" class="link" [attr.aria-expanded]="whole() === r.id" (click)="whole.set(whole() === r.id ? '' : r.id)">{{ whole() === r.id ? "Recolher" : "Ler inteira" }}</button> }
         <span>{{ offset() + selectedIndex() + 1 }}</span>
       </p>
-      <h2 [class.long]="r.question.length > 70" [class.longer]="r.question.length > 130">{{ r.question }}</h2>
+      <h2 [class.wide]="r.question.length > 36" [class.long]="r.question.length > 60" [class.longer]="r.question.length > 105">{{ r.question }}</h2>
     } @else if (spread() === "empty" && !loading() && !error()) {
       <h2>As páginas ainda esperam por você</h2>
     }
@@ -88,7 +89,7 @@
     }
   </div>
 
-  <section class="paper letter sheet-of-paper" data-paper="letter" [attr.aria-label]="host().name">
+  <section class="paper answer sheet-of-paper" data-paper="letter" [attr.aria-label]="host().name">
     @if (loading()) {
       <p role="status">Buscando suas páginas…</p>
     } @else if (error() && !selected()) {

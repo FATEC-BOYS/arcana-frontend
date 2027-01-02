@@ -28,9 +28,6 @@ export class ReadingScene extends TableScene {
   protected viewOf() {
     return this.layout[this.looking];
   }
-  protected blankPage() {
-    return papers.blankPage(this.paper);
-  }
   async build() {
     await this.prepare(false);
     this.begin();

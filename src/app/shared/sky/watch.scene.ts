@@ -15,6 +15,8 @@ const HEART_UP = new Vector3(-0.42, 0.3, 0.92);
 const COIN = 0.7;
 /** Long enough, in milliseconds, for everything to have arrived. */
 const SETTLED = 60_000;
+/** Where the medal that is being told stands, before everything else, and how much it grows. */
+const STAGE = { y: 0.55, z: 4.2, size: 1.9 };
 const DUST = 170;
 /** The part of each illustration seen in its medal: centre from the left, height from the bottom, and width. */
 const LOOK: Record<string, [x: number, y: number, w: number]> = {
@@ -27,7 +29,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 
 export interface Body { key: string; real: number; angle: number }
 interface Seat { x: number; y: number }
-interface Coin { key: string; group: Group; seat: Vector3; halo: Sprite; face: MeshStandardMaterial; size: number; born: number }
+interface Coin { key: string; group: Group; seat: Vector3; halo: Sprite; face: MeshStandardMaterial; front: number; born: number }
 interface Plan { w: number; h: number; watch: number; y: number; coin: number; seats: Seat[] }
 /** Seats around the watch, against the clock from the right, so the order of the sky is kept. */
 const mirrored = (right: Seat[]) => [...right, ...[...right].reverse().map(({ x, y }) => ({ x: -x, y }))];
@@ -72,7 +74,8 @@ export class WatchScene {
   /** When the sky was found; null while it is still being looked for. */
   private opened: number | null = null;
   private lit = "";
-  private veil = false;
+  /** What darkens everything behind the medal that is being told. */
+  private readonly dark = new Mesh(new PlaneGeometry(80, 60), new MeshBasicMaterial({ color: "#0b0306", transparent: true, depthWrite: false }));
   private frame = 0;
   private last = 0;
   private dead = false;
@@ -88,7 +91,9 @@ export class WatchScene {
     this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.scene.add(this.watch, this.orbit);
+    this.dark.position.z = STAGE.z - 1.2;
+    this.dark.visible = false;
+    this.scene.add(this.watch, this.orbit, this.dark);
   }
 
   async build(words: readonly string[]) {
@@ -403,7 +408,7 @@ export class WatchScene {
     halo.scale.setScalar(COIN * 4.2);
     group.add(halo);
     this.scene.add(group);
-    return { key, group, seat: new Vector3(), halo, face, size: 1, born: 0 };
+    return { key, group, seat: new Vector3(), halo, face, front: 0, born: 0 };
   }
   /** Gives every medal a seat, keeping their order and the whole circle as close as possible to the real sky. */
   private seat() {
@@ -422,9 +427,9 @@ export class WatchScene {
       this.coins[o.i].seat.set(s.x * this.spread, s.y, 0.4);
     });
   }
-  tell(key: string, veil = false) {
+  /** Brings one medal to the front, in the middle, while everything else goes into the dark. */
+  tell(key: string) {
     this.lit = key;
-    this.veil = veil;
   }
   /** Names that follow the medals on the screen. */
   label(tags: { key: string; element: HTMLElement }[]) {
@@ -499,26 +504,29 @@ export class WatchScene {
     this.heart.position.copy(HEART_UP).multiplyScalar(up).add(new Vector3(0, 0, 0.1 + Math.sin(s * 0.9) * 0.03 * up));
     this.heart.rotation.set(-0.1 * up, 0.16 * up, 0);
     for (const { sprite, seed } of this.twinkles) sprite.material.opacity = 0.08 + 0.3 * Math.max(0, Math.sin(s * 1.1 + seed * 2.1)) ** 3;
-    this.renderer.toneMappingExposure += ((this.lit && this.veil ? 0.62 : 0.92) - this.renderer.toneMappingExposure) * Math.min(1, dt * 4);
     this.medals(s, dt);
     this.renderer.render(this.scene, this.camera);
     this.place();
   };
   private medals(s: number, dt: number) {
     let told: Coin | undefined;
+    let front = 0;
     this.coins.forEach((coin, i) => {
-      const lit = coin.key === this.lit, k = this.still ? 1 : Math.min(1, dt * 5);
+      const lit = coin.key === this.lit && this.plan.seats.length > 0, k = this.still ? 1 : Math.min(1, dt * 5);
       if (lit) told = coin;
-      coin.size += ((lit ? 1.62 : this.lit ? 0.78 : 1) - coin.size) * k;
+      coin.front += (+lit - coin.front) * k;
+      front = Math.max(front, coin.front);
       const grow = spring(Math.min(1, Math.max(0, (performance.now() - coin.born) / 700)));
       coin.group.visible = performance.now() > coin.born && this.plan.seats.length > 0;
-      coin.group.scale.setScalar(Math.max(0.001, grow * coin.size * this.plan.coin));
-      const inwards = (coin.size - 1) * (lit ? 0.5 : 0);
-      coin.group.position.set(coin.seat.x * (1 - inwards), coin.seat.y * (1 - inwards) + Math.sin(s * 0.8 + i) * 0.05, coin.seat.z + (lit ? 1 : 0));
+      coin.group.scale.setScalar(Math.max(0.001, grow * (this.plan.coin + (STAGE.size - this.plan.coin) * coin.front)));
+      coin.group.position.copy(coin.seat).lerp(this.stage.set(0, this.plan.y + STAGE.y, STAGE.z), coin.front);
+      coin.group.position.y += Math.sin(s * 0.8 + i) * 0.05;
       coin.group.rotation.set(-this.pointer.y * 0.2 + Math.sin(s * 0.6 + i * 2) * 0.1, this.pointer.x * 0.25 + Math.sin(s * 0.5 + i) * 0.16, 0);
-      coin.face.emissiveIntensity = lit ? 1.9 : this.lit && this.veil ? 0.1 : this.lit ? 0.7 : 1.15;
-      coin.halo.material.opacity = lit ? 0.75 : this.lit && this.veil ? 0.02 : 0.3;
+      coin.face.emissiveIntensity = 1.15 + 0.6 * coin.front;
+      coin.halo.material.opacity = 0.3 + 0.4 * coin.front;
     });
+    this.dark.material.opacity = front * 0.8;
+    this.dark.visible = front > 0.01;
     this.orbit.visible = !!told?.group.visible;
     if (!told) return;
     this.orbit.position.copy(told.group.position);
@@ -527,6 +535,7 @@ export class WatchScene {
     this.orbit.children[2].rotation.z = -s * 0.7;
   }
   private readonly spot = new Vector3();
+  private readonly stage = new Vector3();
   private place() {
     const { w, h } = this.size;
     for (const { key, element, half } of this.tags) {
@@ -536,12 +545,12 @@ export class WatchScene {
       const middle = edge.clone().project(this.camera);
       edge.y -= (COIN + 0.1) * coin.group.scale.x;
       edge.project(this.camera);
-      const x = ((middle.x + 1) / 2) * w, y = ((1 - middle.y) / 2) * h, reach = ((middle.y - edge.y) / 2) * h * (key === this.lit ? 1.2 : 1);
+      const x = ((middle.x + 1) / 2) * w, y = ((1 - middle.y) / 2) * h, reach = ((middle.y - edge.y) / 2) * h ;
       element.style.visibility = "visible";
       element.style.setProperty("--reach", `${reach}px`);
       // Under a medal close to the edge the words move inwards.
       element.style.setProperty("--shift", `${Math.max(0, half - x) - Math.max(0, x + half - w)}px`);
-      element.dataset["side"] = this.plan === TALL ? "under" : middle.x < 0 ? "left" : "right";
+      element.dataset["side"] = key === this.lit ? "stage" : this.plan === TALL ? "under" : middle.x < 0 ? "left" : "right";
       element.style.translate = `${x}px ${y}px`;
     }
   }

@@ -1,0 +1,44 @@
+/* Only what is written or can be touched stops the pointer: the papers overlap. */
+.paper { pointer-events: none; }
+.paper > * { pointer-events: auto; }
+h1, h2 { margin: 0; font: 700 34px/1.1 Cinzel, serif; letter-spacing: 0; color: var(--wine); text-shadow: none; }
+.title, .found { display: flex; align-items: end; justify-content: space-between; padding-bottom: 7px; box-sizing: border-box; border-bottom: 1px solid #a87a35; }
+.found p { margin: 0; font-size: 24px; line-height: 1; }
+.found b { font: 700 30px/1 "Playfair Display", serif; color: var(--wine); }
+
+.who { display: flex; flex-direction: column; justify-content: center; gap: 15px; font-size: 21px; line-height: 1.2; }
+.who p { margin: 0; overflow-wrap: anywhere; }
+.who :is(label, p b) { display: block; margin: 0 0 1px; font: 700 15px/1.25 Cinzel, serif; color: var(--wine); }
+input { box-sizing: border-box; width: 100%; padding: 2px 0 4px; border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; color-scheme: light; font: 600 24px/1.2 var(--body); }
+input:focus-visible { outline: 2px dashed #7c122688; outline-offset: 3px; }
+.who .link { padding: 5px 0 0; font-size: 20px; }
+.said { padding: 7px 10px; background: #7c12261a; color: var(--wine); font-weight: 700; }
+.ticket a { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
+.doors { display: flex; justify-content: center; align-items: center; gap: 30px; font-size: 20px; white-space: nowrap; }
+
+.cards { padding: 0; list-style: none; }
+li { position: absolute; margin: 0; }
+/* The name and the night of a card, when it is pointed at. */
+.came::after { content: attr(data-label); position: absolute; z-index: 1; left: 50%; top: 100%; translate: -50% -4px; padding: 5px 11px 6px; background: #4a0a16; box-shadow: 0 0 0 1px #c9963f, 0 5px 10px #0008; color: #ffe6b0; font: 600 18px/1 var(--body); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.came:hover::after { opacity: 1; }
+
+dialog { box-sizing: border-box; width: min(560px, calc(100vw - 32px)); padding: 34px 40px 30px; border: 0; outline: 1px solid #a87a3599; outline-offset: -11px; background: url("/images/book/paper.webp") center / 420px; box-shadow: 0 30px 60px #000c; color: var(--hand-ink); }
+dialog::backdrop { background: #0a0307c0; }
+dialog h2 { font-size: 27px; }
+dialog p { margin: 12px 0 16px; }
+dialog label { margin: 0; font: 700 16px/1.3 Cinzel, serif; color: var(--wine); }
+dialog .options { margin-top: 22px; }
+.slip:disabled { opacity: .5; cursor: default; }
+
+.flat .title { text-align: center; justify-content: center; border: 0; }
+.flat .title h1 { color: #ffe6b0; }
+.flat .mine { width: 220px; margin: 0 auto; color: var(--wine); }
+.flat .found { border-color: #c9963f; }
+.flat .found :is(h2, p, b) { color: #ffe6b0; }
+.flat .doors { flex-wrap: wrap; }
+.flat .doors .link { color: #ffe6b0; }
+.flat .cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.flat li { position: relative; inset: auto !important; width: auto !important; height: auto !important; }
+.flat li img { display: block; width: 100%; }
+.flat li:not(.came) { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .came::after { transition: none; } }

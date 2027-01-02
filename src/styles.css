@@ -44,9 +44,9 @@ footer { position: relative; z-index: 1; display: flex; justify-content: space-b
 .plate:hover { background-color: #4a2f16; }
 
 /* A mark made by hand in place of the one of the browser. */
-input[type="checkbox"] { appearance: none; flex: none; position: relative; width: 24px; height: 24px; min-height: 0; margin: 0 4px; padding: 0; rotate: 45deg; scale: .84; border: 2px solid var(--gold); border-radius: 2px; background: #0000; cursor: pointer; }
-input[type="checkbox"]::before { content: ""; position: absolute; inset: 3px; background: var(--gold); scale: 0; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
-input[type="checkbox"]:checked::before { scale: 1; }
+input:is([type="checkbox"], .check [type="radio"]) { appearance: none; flex: none; position: relative; width: 24px; height: 24px; min-height: 0; margin: 0 4px; padding: 0; rotate: 45deg; scale: .84; border: 2px solid var(--gold); border-radius: 2px; background: #0000; cursor: pointer; }
+input:is([type="checkbox"], .check [type="radio"])::before { content: ""; position: absolute; inset: 3px; background: var(--gold); scale: 0; transition: scale .25s cubic-bezier(.3, 1.8, .5, 1); }
+input:is([type="checkbox"], .check [type="radio"]):checked::before { scale: 1; }
 
 /* buttons and links */
 /* One button for the whole site: enamel in a loose gold frame. Unlit for what is not the main step. */

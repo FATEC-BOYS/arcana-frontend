@@ -1,21 +1,33 @@
 import { majorIndex } from "../cards/card-ranks";
 
 /** Radius of the drawing, in a square that goes from -100 to 100. */
-export const RADIUS = 88;
+export const RADIUS = 92;
+/** Rings of the drawing: the web in the middle and the petals around it. */
+const WEB = 44, FOOT = 50, TIP = 89;
 const round = (n: number) => Math.round(n * 10) / 10;
+const at = (r: number, angle: number) => `${round(r * Math.cos(angle))} ${round(r * Math.sin(angle))}`;
 
 /**
- * The drawing of the nameless card. Each major arcana has a fixed place in the circle and a line
- * joins them in the order of the nights, so two people only get the same figure by walking the
- * same path. Curves are pulled towards the centre: neighbours draw petals, opposites draw almost
- * straight lines.
+ * The drawing of the nameless card: a rosette with one petal for each major arcana, whole since the
+ * first night. The petal of an arcana lights up when it is found, and a thread crosses the web in the
+ * middle in the order of the nights, so two people only get the same figure by walking the same path.
  */
 export function figureOf(path: readonly { card_id: string }[], total: number) {
-  const points = path.map(({ card_id }) => {
-    const angle = (majorIndex(card_id) / total) * Math.PI * 2 - Math.PI / 2;
-    return { x: round(RADIUS * Math.cos(angle)), y: round(RADIUS * Math.sin(angle)) };
+  const angle = (i: number) => (i / total) * Math.PI * 2 - Math.PI / 2, half = Math.PI / total;
+  const found = new Set(path.map((c) => majorIndex(c.card_id)));
+  const places = Array.from({ length: total }, (_, i) => i);
+  const petals = places.map((i) => {
+    const a = angle(i);
+    return {
+      found: found.has(i),
+      shape: `M${at(FOOT, a)}C${at(64, a - half * 1.5)} ${at(80, a - half * 1.35)} ${at(TIP, a)}C${at(80, a + half * 1.35)} ${at(64, a + half * 1.5)} ${at(FOOT, a)}Z`,
+      vein: `M${at(FOOT + 6, a)}L${at(TIP - 11, a)}`,
+      bead: { x: round(WEB * Math.cos(a)), y: round(WEB * Math.sin(a)) },
+    };
   });
-  const pull = ({ x, y }: { x: number; y: number }) => `${round(x * 0.35)} ${round(y * 0.35)}`;
-  const lines = points.slice(1).map((p, i) => `M${points[i].x} ${points[i].y}C${pull(points[i])} ${pull(p)} ${p.x} ${p.y}`);
-  return { points, lines };
+  const jump = Math.max(1, Math.round(total * 0.41));
+  const web = places.map((i) => `M${at(WEB, angle(i))}L${at(WEB, angle(i + jump))}`);
+  const walked = path.map((c) => angle(majorIndex(c.card_id)));
+  const thread = walked.slice(1).map((a, i) => `M${at(WEB, walked[i])}L${at(WEB, a)}`);
+  return { petals, web, thread, rings: [RADIUS, WEB] };
 }

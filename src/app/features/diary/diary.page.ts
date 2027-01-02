@@ -53,6 +53,8 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
     const first = [...id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
     return [first, first + 3].map((n) => `images/diary/${STICKERS[n % STICKERS.length]}.webp`);
   });
+  /** The reading whose long question is shown whole; the others are cut with an ellipsis. */
+  readonly whole = signal("");
   readonly favorites = signal(false);
   readonly offset = signal(0);
   readonly loading = signal(true);
