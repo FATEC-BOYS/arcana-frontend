@@ -14,6 +14,8 @@ export interface Card {
   name: string;
   arcana: "major" | "minor";
   suit: string | null;
+  /** Three words that sum the card up. */
+  keywords: string[];
   /** What the card says in its normal position. */
   meaning: string;
   reversed: string;

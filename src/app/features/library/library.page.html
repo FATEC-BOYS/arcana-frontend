@@ -1,9 +1,11 @@
 <arcana-top-bar>
   <search class="search" (keydown.escape)="query.set('')">
+    <arcana-torn-paper [across]="44" [down]="6" [seed]="77" />
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="m15 15 6 6" /></svg>
     <input type="search" aria-label="Buscar uma carta ou um tema" placeholder="Buscar uma carta ou um tema" autocomplete="off" maxlength="80" [value]="query()" (input)="query.set(field.value)" (keydown.enter)="results()[0] && find(results()[0])" #field />
     @if (query().trim()) {
       <div class="results">
+        <arcana-torn-paper [across]="40" [down]="40" [seed]="12" />
         <p role="status">{{ results().length > 1 ? results().length + " cartas encontradas" : results().length ? "1 carta encontrada" : "Nenhuma carta encontrada" }}</p>
         <ul>
           @for (c of shown(); track c.id) {
@@ -22,9 +24,7 @@
   <div class="suits" role="group" aria-label="Partes do baralho">
     @for (s of suits; track s.name; let i = $index) {
       <button type="button" [attr.aria-pressed]="suit() === i" [disabled]="!cards().length" (click)="chooseSuit(i)">
-        @if (s.art) { <img [src]="s.art" alt="" /> } @else {
-          <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-19 2.6-2.6 19 0 2.6 2.6 0 19-2.6 2.6-19 0-2.6-2.6Z" /><path d="M0-9 1.6-1.6 9 0 1.6 1.6 0 9-1.6 1.6-9 0-1.6-1.6Z" transform="rotate(45)" /></svg>
-        }
+        <img [src]="s.art" alt="" />
         <span><strong>{{ s.name }}</strong><small>{{ s.about.length ? s.about.join(" · ") : cards().length ? count(s) + " arcanos" : "" }}</small></span>
       </button>
     }
@@ -35,17 +35,20 @@
       <arcana-card-face [class.going]="c !== card()" [attr.data-card]="c.id" [cardId]="c.id" [name]="c.name" />
     }
     @if (loading()) { <p class="news" role="status">Abrindo o baralho…</p> }
-    @if (error()) { <div class="news" role="alert"><p>{{ error() }}</p><button type="button" class="act" (click)="load()">Tentar novamente</button></div> }
+    @if (error()) { <div class="news" role="alert"><p>{{ error() }}</p><button type="button" class="text-link" (click)="load()">Tentar novamente</button></div> }
   </div>
 
   @if (card(); as c) {
     <arcana-card-fan [cards]="hand()" [chosen]="c.id" (choose)="choose($event)" />
 
     <section class="sheet" aria-label="Significado">
-      <p class="kind">{{ suits[suit()].kind }}</p>
+      <arcana-torn-paper [under]="true" />
+      <i class="tape" aria-hidden="true"></i>
+      <img class="sticker butterfly" src="images/diary/butterfly-side.webp" alt="" />
+      <img class="sticker rose" src="images/diary/rose.webp" alt="" />
+      <p class="kind"><span>{{ suits[suit()].kind }}</span><span>{{ numeral() }}</span></p>
       <h2>{{ c.name }}</h2>
-      @if (line().length) { <p class="line">{{ line().join(" · ") }}</p> }
-      <div class="rule" aria-hidden="true"></div>
+      <p class="keywords">{{ c.keywords.join(" · ") }}</p>
       @if (details()) {
         <dl>
           <dt>Invertida</dt><dd>{{ c.reversed }}</dd>
@@ -57,10 +60,8 @@
       } @else {
         <p class="meaning" aria-live="polite">{{ c.meaning }}</p>
       }
-      <div class="acts">
-        <button type="button" class="act" [attr.aria-expanded]="details()" (click)="details.set(!details())">{{ details() ? "Voltar" : "Ver detalhes" }}</button>
-        <a class="act quiet" routerLink="/app/leitura">Nova leitura</a>
-      </div>
+      <button type="button" class="text-link" [attr.aria-expanded]="details()" (click)="details.set(!details())">{{ details() ? "Voltar" : "Ver detalhes" }}</button>
+      <a class="button" routerLink="/app/leitura">Nova leitura</a>
       <small>Entretenimento e reflexão.</small>
     </section>
   }

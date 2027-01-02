@@ -30,7 +30,7 @@ const DRAG = 6, GLIDE_MS = 160;
         <li role="presentation" [style.transform]="places()[i].transform" [class.away]="places()[i].away" [style.--i]="i">
           <button
             type="button" role="radio" [attr.aria-checked]="c.id === chosen()" [attr.aria-label]="label(c)" [title]="c.name"
-            [tabindex]="c.id === chosen() ? 0 : -1" (click)="touch(c)"
+            [tabindex]="i === door() ? 0 : -1" (click)="touch(c)"
           ><arcana-card-face [cardId]="c.id" [name]="c.name" /></button>
         </li>
       }
@@ -88,6 +88,11 @@ export class CardFanComponent {
     const { x, y, angle } = this.onArc(i);
     return { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${angle.toFixed(2)}deg)`, away: Math.abs(i - this.middle()) > this.arc().seen / 2 + 2 };
   }));
+  /** The card that the keyboard reaches: the chosen one or, when it slid out of sight, the one in the middle. */
+  readonly door = computed(() => {
+    const at = this.cards().findIndex((c) => c.id === this.chosen());
+    return at >= 0 && !this.places()[at].away ? at : Math.round(this.middle());
+  });
 
   constructor() {
     const watch = new ResizeObserver(() => this.measure());
