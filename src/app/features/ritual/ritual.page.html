@@ -20,6 +20,7 @@
     <main class="title">
       <h1>Arcana</h1>
       <p>Eu estava esperando por você.</p>
+      <img class="flourish" src="images/ui/flourish.svg" alt="" />
       <div class="who" role="group" aria-label="Quem recebe você">
         @for (h of hosts; track h.id) {
           <button type="button" [class.on]="h.id === host().id" [attr.aria-pressed]="h.id === host().id" (click)="choose(h)">
@@ -27,11 +28,14 @@
           </button>
         }
       </div>
+      <img class="flourish" src="images/ui/flourish.svg" alt="" />
       <nav aria-label="Menu do ritual">
         <button type="button" class="choice main" (click)="begin()"><span>Sentar à mesa</span></button>
-        <button type="button" class="choice" (click)="climb()"><span>{{ climbLabel }}</span></button>
-        <a class="choice" routerLink="/entrar"><span>Já tenho um diário</span></a>
-        <a class="choice" routerLink="/biblioteca"><span>Ver o baralho</span></a>
+        <div>
+          <button type="button" class="choice" (click)="climb()"><span>{{ climbLabel }}</span></button>
+          <a class="choice" routerLink="/entrar"><span>Já tenho um diário</span></a>
+          <a class="choice" routerLink="/biblioteca"><span>Ver o baralho</span></a>
+        </div>
       </nav>
     </main>
   } @else {

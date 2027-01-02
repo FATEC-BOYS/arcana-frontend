@@ -3,6 +3,7 @@ img { display: block; max-width: none; user-select: none; -webkit-user-drag: non
 .view { position: absolute; inset: 0; transition: opacity 1s, transform 1.7s cubic-bezier(.4, .1, .2, 1), filter 1.4s; }
 .plate { position: absolute; left: 50%; top: 50%; height: max(109%, 61.4vw); aspect-ratio: 16/9; translate: calc(-46.2% - var(--px) * 9px) calc(-50% - var(--py) * 6px); transition: translate .5s ease-out; }
 .plate img { width: 100%; height: 100%; }
+.aside { display: none; }
 .table { opacity: 0; transform: scale(1.18); }
 /* The cards lie on the table, so neither of them follows the pointer. */
 .table .plate { translate: -50% -50%; }
@@ -27,7 +28,8 @@ img { display: block; max-width: none; user-select: none; -webkit-user-drag: non
 .standing, .near { position: absolute; left: 50%; transform-origin: 50% 100%; transition: opacity .7s, transform 1.3s cubic-bezier(.4, .1, .2, 1), translate .5s ease-out; }
 .standing { bottom: 1%; height: 92%; translate: calc(-50% + var(--px) * 8px) 0; opacity: 0; transform: scale(1.5); }
 .standing::after { content: ""; position: absolute; z-index: -1; left: 24%; right: 24%; bottom: 0; height: 5%; border-radius: 50%; background: radial-gradient(#0a0207cc, transparent 70%); }
-.standing img { height: 100%; animation: enter 1.5s cubic-bezier(.2, .8, .2, 1) both; filter: brightness(.94) drop-shadow(0 0 22px #ffce7a55); }
+/* The dress of the hostess reaches the edge of her picture. */
+.standing img { mask-image: linear-gradient(90deg, #000 91%, #0000 99.5%); height: 100%; animation: enter 1.5s cubic-bezier(.2, .8, .2, 1) both; filter: brightness(.94) drop-shadow(0 0 22px #ffce7a55); }
 :host(.shot-title) .standing { opacity: 1; transform: none; }
 .near { bottom: -14%; height: 108%; aspect-ratio: 1408/1760; translate: calc(-50% + var(--px) * 13px) calc(var(--py) * 4px); opacity: 0; transform: translateY(5%) scale(.93); pointer-events: none; }
 :host(.shot-talk) .near { opacity: 1; transform: none; }
@@ -74,3 +76,11 @@ img { display: block; max-width: none; user-select: none; -webkit-user-drag: non
 }
 @media (max-height: 620px) { .spread { inset: 24px 0 230px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .petals { display: none; } }
+/* The host and her window leave the middle of a wide screen to the invitation. */
+@media (min-aspect-ratio: 5/4) {
+  :host { --aside: 20.6vw; }
+  .aside { display: block; position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #0d030626, #0d030666 9%, #0d0306e6 17%, #0d0306 25%); transition: opacity 1s; }
+  :host(.shot-title) .aside { opacity: 1; }
+  .aside .plate { margin-left: var(--aside); mask-image: linear-gradient(90deg, #0000 15%, #0009 27%, #000 36%); }
+  :host(.shot-title) .standing { left: calc(50% + var(--aside)); }
+}

@@ -4,20 +4,23 @@
   --strip: polygon(0.0% 1.4px, 2.9% 1.1px, 5.9% 0.4px, 8.8% 2.6px, 11.8% 0.0px, 14.7% 1.5px, 17.6% 2.7px, 20.6% 0.2px, 23.5% 1.7px, 26.5% 1.8px, 29.4% 0.1px, 32.4% 1.1px, 35.3% 2.1px, 38.2% 1.4px, 41.2% 2.2px, 44.1% 0.5px, 47.1% 0.7px, 50.0% 0.3px, 52.9% 1.5px, 55.9% 2.8px, 58.8% 1.8px, 61.8% 2.3px, 64.7% 1.2px, 67.6% 2.2px, 70.6% 0.3px, 73.5% 0.9px, 76.5% 2.0px, 79.4% 2.2px, 82.4% 1.3px, 85.3% 0.3px, 88.2% 0.8px, 91.2% 0.6px, 94.1% 0.8px, 97.1% 2.4px, 100.0% 0.6px, calc(100% - 2.7px) 25%, calc(100% - 2.6px) 50%, calc(100% - 0.2px) 75%, 100.0% calc(100% - 1.1px), 97.1% calc(100% - 1.5px), 94.1% calc(100% - 0.1px), 91.2% calc(100% - 1.3px), 88.2% calc(100% - 2.7px), 85.3% calc(100% - 0.3px), 82.4% calc(100% - 1.8px), 79.4% calc(100% - 0.4px), 76.5% calc(100% - 1.7px), 73.5% calc(100% - 2.7px), 70.6% calc(100% - 0.6px), 67.6% calc(100% - 0.0px), 64.7% calc(100% - 0.3px), 61.8% calc(100% - 1.6px), 58.8% calc(100% - 0.1px), 55.9% calc(100% - 0.3px), 52.9% calc(100% - 1.5px), 50.0% calc(100% - 2.8px), 47.1% calc(100% - 1.3px), 44.1% calc(100% - 1.2px), 41.2% calc(100% - 1.9px), 38.2% calc(100% - 0.3px), 35.3% calc(100% - 1.7px), 32.4% calc(100% - 0.5px), 29.4% calc(100% - 1.8px), 26.5% calc(100% - 2.9px), 23.5% calc(100% - 0.2px), 20.6% calc(100% - 1.7px), 17.6% calc(100% - 1.8px), 14.7% calc(100% - 0.4px), 11.8% calc(100% - 0.8px), 8.8% calc(100% - 3.0px), 5.9% calc(100% - 3.0px), 2.9% calc(100% - 0.4px), 0.0% calc(100% - 2.1px), 2.9px 75%, 0.7px 50%, 1.8px 25%);
 }
 .ritual { --g: #e9bd72; --g2: #ffe6b0; position: fixed; inset: var(--bar) 0 0; z-index: 10; overflow: hidden; background: #0d0306; color: #fbeeda; font-family: "Cormorant Garamond", Georgia, serif; }
-.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 38%, transparent 55%, #0a061699), linear-gradient(#0a0616b0, transparent 15%, transparent 58%, #0a0616d9); }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 38%, transparent 55%, #0d030699), linear-gradient(#0d0306b0, transparent 15%, transparent 58%, #0d0306d9); }
 main { min-height: 0; }
 button, a { font: inherit; color: inherit; }
 button:focus-visible, a:focus-visible, :is(textarea, input):focus-visible { outline: 2px solid var(--g2); outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
 .title { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px clamp(34px, 6vh, 64px); text-align: center; }
-.title h1 { margin: 0; font: 700 clamp(52px, 9vw, 112px)/1 "Cinzel Decorative", serif; letter-spacing: .02em; background: linear-gradient(#fff3d0 12%, #e9b45c 48%, #8f4f1a 56%, #ffdf9c 90%); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #3a0611) drop-shadow(0 0 26px #ffb45a88); }
+.title h1 { margin: 0; text-shadow: none; font: 700 clamp(52px, 9vw, 112px)/1 "Cinzel Decorative", serif; letter-spacing: .02em; background: linear-gradient(#f6e6bd 14%, #dcb26c 52%, #a87a3f 88%); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #3a0611) drop-shadow(0 0 26px #ffb45a88); }
 .title p { margin: 4px 0 12px; font-size: clamp(19px, 2vw, 24px); font-weight: 500; text-shadow: 0 1px 8px #000; }
-.title nav { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.title nav, .title nav div { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.title nav { flex-direction: column; align-items: center; }
+.title .main { min-width: 290px; padding-block: 16px 18px; font-size: 24px; }
+.flourish { display: none; }
 
 .who { display: flex; gap: 26px; margin-bottom: 12px; }
 .who button { display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; opacity: .72; transition: opacity .2s, scale .2s; }
-.who img { width: 62px; height: 62px; object-fit: cover; border-radius: 50%; background: linear-gradient(#26315c, #6a1a2c); border: 2px solid #8d5a21; box-shadow: 0 3px 12px #000a; }
+.who img { width: 62px; height: 62px; object-fit: cover; border-radius: 50%; background: linear-gradient(#3a0c18, #6a1a2c); border: 2px solid #8d5a21; box-shadow: 0 3px 12px #000a; }
 .who span { font-size: 16px; font-weight: 600; text-shadow: 0 1px 5px #000; }
 .who .on, .who button:hover { opacity: 1; }
 .who .on { scale: 1.08; }
@@ -88,8 +91,9 @@ form button:disabled { opacity: 1; background: #8b6f5c; cursor: default; }
   header .plate.plate { gap: 6px; padding-inline: 10px; font-size: 14px; }
   header > span svg { display: none; }
   .play { width: 96vw; padding-bottom: 8px; }
-  .choices, .title nav { flex-direction: column; align-items: stretch; gap: 6px; }
+  .choices, .title nav, .title nav div { flex-direction: column; align-items: stretch; gap: 6px; }
   .title nav { order: 0; flex: none; overflow: visible; width: min(340px, 100%); }
+  .title .main { min-width: 0; padding-block: 12px 13px; font-size: 21px; }
   .title { padding-bottom: 20px; }
   .choice { min-width: 0; padding: 11px 22px 12px; font-size: 18px; }
   .box { min-height: 148px; margin-top: 26px; padding: 38px 30px 42px; }
@@ -101,3 +105,19 @@ form button:disabled { opacity: 1; background: #8b6f5c; cursor: default; }
   form button { align-self: stretch; padding: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* On a wide screen the invitation has one side of the salon and the host the other. Everything grows with the smaller side of the screen. */
+@media (min-aspect-ratio: 5/4) {
+  .title { --u: min(1vw, 2.1vh); inset: 0 37.3% 0 0; justify-content: center; padding: 0 12px; }
+  .title h1 { font-size: calc(var(--u) * 5.9); filter: drop-shadow(0 3px 0 #3a0611) drop-shadow(0 0 30px #c98a4a33); }
+  .title p { margin: calc(var(--u) * .5) 0 calc(var(--u) * .4); font-size: max(17px, var(--u) * 1.35); }
+  .flourish { display: block; width: calc(var(--u) * 15); }
+  .who { gap: calc(var(--u) * 1.6); margin: calc(var(--u) * .9) 0 calc(var(--u) * .6); }
+  .who img { width: max(44px, var(--u) * 5); height: max(44px, var(--u) * 5); border: 1px solid #1a0508; outline: 2px solid #a87a3f; box-shadow: 0 0 0 5px #1a0508, 0 0 0 6px #a87a3f99, 0 6px 16px #000a; }
+  .who .on { scale: none; }
+  .who .on img { outline-color: #e6c583; box-shadow: 0 0 0 5px #1a0508, 0 0 0 6px #e6c583, 0 0 24px #c98a4a88; }
+  .who span { margin-top: 6px; font-size: max(15px, var(--u) * .95); }
+  .title nav { gap: calc(var(--u) * 1.1); margin-top: calc(var(--u) * 1.8); }
+  .title nav div { gap: calc(var(--u) * .9); flex-wrap: nowrap; }
+  .title .main { min-width: calc(var(--u) * 14.8); padding: calc(var(--u) * .85) 30px calc(var(--u) * .95); font-size: max(19px, var(--u) * 1.5); }
+  .title nav div .choice { min-width: 0; padding: max(8px, var(--u) * .75) calc(var(--u) * 1.6) max(9px, var(--u) * .85); font-size: max(15.5px, var(--u) * 1.06); white-space: nowrap; }
+}
