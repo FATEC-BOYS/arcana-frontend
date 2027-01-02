@@ -84,7 +84,7 @@ export class WatchScene {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.add(this.watch, this.orbit);
@@ -96,7 +96,7 @@ export class WatchScene {
     this.halo = prints.glow(false);
     this.star = prints.glow(true);
     this.light();
-    this.gold = new MeshStandardMaterial({ color: "#ecc98c", metalness: 1, roughness: 0.25, emissive: "#6b4a1c", emissiveIntensity: 0.3 });
+    this.gold = new MeshStandardMaterial({ color: "#c9a45c", metalness: 0.85, roughness: 0.45, emissive: "#4a3312", emissiveIntensity: 0.12 });
     this.caseOf(leather, normal);
     this.wellOf();
     this.heartOf();
@@ -147,9 +147,9 @@ export class WatchScene {
       room.add(pane);
     };
     window("#ffe0ae", 9, 9, 5, -7, 13, 9);
-    window("#c4cfff", 3.2, 3, 14, 15, 5, 7);
+    window("#ffb3a0", 2.6, 3, 14, 15, 5, 7);
     window("#ffae58", 7, 14, 2.5, 3, -11, 12);
-    window("#a98cff", 1.6, 3, 9, -15, -2, 8);
+    window("#c4283f", 1.8, 3, 9, -15, -2, 8);
     window("#ffffff", 12, 1.6, 7, 3, 12, 13);
     const maker = new PMREMGenerator(this.renderer);
     this.scene.environment = maker.fromScene(room, 0.03).texture;
@@ -165,7 +165,7 @@ export class WatchScene {
     lamp.shadow.camera.near = 6;
     lamp.shadow.camera.far = 26;
     this.scene.add(lamp);
-    for (const [color, power, x, y, z] of [["#ff9d3a", 60, 0, -5, 2.5], ["#9fb0ff", 14, 5, 3, 3]] as const) {
+    for (const [color, power, x, y, z] of [["#ff9d3a", 60, 0, -5, 2.5], ["#c4283f", 18, 5, 3, 3]] as const) {
       const light = new PointLight(color, power, 16, 1.9);
       light.position.set(x, y, z);
       this.scene.add(light);
@@ -189,8 +189,8 @@ export class WatchScene {
       map.wrapS = map.wrapT = RepeatWrapping;
       map.repeat.set(9, 0.5);
     }
-    const steel = new MeshStandardMaterial({ color: "#26335c", metalness: 0.95, roughness: 0.32 });
-    const hide = new MeshStandardMaterial({ color: "#232c4c", map: leather, normalMap: normal, normalScale: new Vector2(1.3, 1.3), roughness: 0.62, metalness: 0.15 });
+    const steel = new MeshStandardMaterial({ color: "#4a2430", metalness: 0.95, roughness: 0.32 });
+    const hide = new MeshStandardMaterial({ color: "#3d0a16", map: leather, normalMap: normal, normalScale: new Vector2(1.3, 1.3), roughness: 0.62, metalness: 0.15 });
     const turn = (points: [number, number][]) => this.facing(new LatheGeometry(points.map(([r, z]) => new Vector2(r, z)), 128));
     this.add(this.watch, turn([[0, -0.74], [2.6, -0.74], [2.88, -0.66], [RIM + 0.02, -0.46], [RIM + 0.06, -0.3], [RIM + 0.02, -0.14]]), hide);
     this.add(this.watch, turn([[RIM + 0.02, -0.14], [RIM + 0.05, -0.08], [RIM + 0.03, 0.02], [BEZEL + 0.04, 0.14], [BEZEL - 0.02, 0.17]]), steel);
@@ -199,7 +199,7 @@ export class WatchScene {
     this.add(this.watch, new TorusGeometry(RIM + 0.03, 0.03, 10, 128), this.gold, -0.13);
     const engraved = prints.zodiac(WELL, BEZEL, false);
     const face = new MeshStandardMaterial({
-      map: prints.zodiac(WELL, BEZEL, true), emissiveMap: engraved, bumpMap: engraved, bumpScale: 2.4, emissive: "#ffc871", emissiveIntensity: 0.5, metalness: 0.8, roughness: 0.36,
+      map: prints.zodiac(WELL, BEZEL, true), emissiveMap: engraved, bumpMap: engraved, bumpScale: 2.4, emissive: "#e9bd72", emissiveIntensity: 0.18, metalness: 0.6, roughness: 0.5,
     });
     this.add(this.rim, new RingGeometry(WELL, BEZEL, 128, 1), face, 0.172);
     this.watch.add(this.rim);
@@ -233,7 +233,7 @@ export class WatchScene {
       gear.position.y = y;
       this.gears.push({ mesh: gear, speed });
     }
-    const lattice = this.add(this.watch, new CircleGeometry(WELL - 0.05, 96), new MeshStandardMaterial({ map: prints.lattice(WELL - 0.05), transparent: true, alphaTest: 0.12, metalness: 0.8, roughness: 0.3, emissive: "#8a5a1c", emissiveIntensity: 0.4 }), -0.08);
+    const lattice = this.add(this.watch, new CircleGeometry(WELL - 0.05, 96), new MeshStandardMaterial({ map: prints.lattice(WELL - 0.05), transparent: true, alphaTest: 0.12, metalness: 0.8, roughness: 0.3, emissive: "#8a5a1c", emissiveIntensity: 0.15 }), -0.08);
     lattice.receiveShadow = false;
     lattice.castShadow = false;
     this.gears.push({ mesh: lattice, speed: -0.03 });
@@ -257,14 +257,14 @@ export class WatchScene {
     return new ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 10 });
   }
   private heartOf() {
-    const steel = new MeshStandardMaterial({ color: "#2b3a6b", metalness: 0.95, roughness: 0.26 });
+    const steel = new MeshStandardMaterial({ color: "#5c1a28", metalness: 0.95, roughness: 0.26 });
     this.add(this.heart, this.facing(new CylinderGeometry(HEART + 0.06, HEART - 0.06, 0.16, 96)), steel, -0.09);
-    this.face = new MeshPhysicalMaterial({ emissive: "#ffffff", emissiveIntensity: 0.55, metalness: 0.55, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.25, iridescenceIOR: 1.5 });
+    this.face = new MeshPhysicalMaterial({ emissive: "#ffffff", emissiveIntensity: 0.3, metalness: 0.4, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, iridescence: 0.25, iridescenceIOR: 1.5 });
     this.paint();
     this.add(this.heart, new CircleGeometry(HEART, 96), this.face, 0.001);
     const shining = new MeshBasicMaterial({ color: new Color("#ffd488").multiplyScalar(1.3) });
     this.add(this.heart, new TorusGeometry(HEART + 0.01, 0.022, 10, 128), shining, 0.012).castShadow = false;
-    const around = new Mesh(new RingGeometry(HEART - 0.25, HEART + 0.4, 96, 1), new MeshBasicMaterial({ map: this.softRing(), transparent: true, blending: AdditiveBlending, depthWrite: false, color: "#e8a849", opacity: 0.35 }));
+    const around = new Mesh(new RingGeometry(HEART - 0.25, HEART + 0.4, 96, 1), new MeshBasicMaterial({ map: this.softRing(), transparent: true, blending: AdditiveBlending, depthWrite: false, color: "#e8a849", opacity: 0.16 }));
     around.position.z = 0.02;
     this.heart.add(around);
     for (const [group, long, wide] of [[this.hands.sun, 1.2, 0.17], [this.hands.moon, 0.86, 0.13]] as const) {
@@ -301,7 +301,7 @@ export class WatchScene {
   }
   private chain() {
     const from = new Vector3(Math.cos(rad(62)) * (RIM + 1), Math.sin(rad(62)) * (RIM + 1), -0.2);
-    const curve = new CatmullRomCurve3([from, new Vector3(3.3, 2.5, -0.9), new Vector3(4.25, 0.9, -1.4), new Vector3(3.9, -0.9, -1.2), new Vector3(2.9, -2.3, -0.9), new Vector3(3.3, -3.3, -0.5), new Vector3(2.5, -4.2, 0.2)]);
+    const curve = new CatmullRomCurve3([from, new Vector3(3.3, 2.5, -0.9), new Vector3(4.25, 0.9, -1.4), new Vector3(3.9, -0.9, -1.2), new Vector3(2.9, -2.3, -0.9), new Vector3(3.6, -3.6, -1.2), new Vector3(4.6, -5.2, -2.2), new Vector3(5.6, -6.8, -3.2)]);
     const count = Math.round(curve.getLength() / 0.07), links = new InstancedMesh(new TorusGeometry(0.044, 0.012, 6, 14), this.gold, count), at = new Object3D();
     for (let i = 0; i < count; i++) {
       const t = i / (count - 1);
@@ -336,11 +336,11 @@ export class WatchScene {
     const dust = new BufferGeometry(), spots = new Float32Array(DUST * 3);
     for (let i = 0; i < DUST; i++) spots.set([(((i * 0.618) % 1) - 0.5) * 20, (((i * 0.381 + i * i * 0.07) % 1) - 0.5) * 11, ((i * 0.27) % 1) * 5 - 3], i * 3);
     dust.setAttribute("position", new BufferAttribute(spots, 3));
-    this.dust = new Points(dust, new PointsMaterial({ map: this.halo, size: 0.1, color: "#ffd08a", transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.75 }));
+    this.dust = new Points(dust, new PointsMaterial({ map: this.halo, size: 0.1, color: "#ffd08a", transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.35 }));
     this.scene.add(this.dust);
     for (const [x, y, size, turn] of [[-7.6, 2.6, 1.5, 0.4], [-8.4, -1.3, 1.1, 2.1], [8.2, 1.7, 1.3, 3.6], [7.4, -2.7, 1, 5.2], [-3.4, 4, 0.8, 1.3], [3.1, -3.9, 0.7, 4.4]]) {
       const shard = new Shape([new Vector2(0, 0), new Vector2(size, size * 0.22), new Vector2(size * 0.3, size * 0.75)]);
-      const glass = new Mesh(new ExtrudeGeometry(shard, { depth: 0.01, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01 }), new MeshPhysicalMaterial({ color: "#ffb878", transparent: true, opacity: 0.2, metalness: 0.2, roughness: 0.05, iridescence: 1, clearcoat: 1, depthWrite: false }));
+      const glass = new Mesh(new ExtrudeGeometry(shard, { depth: 0.01, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01 }), new MeshPhysicalMaterial({ color: "#ffb878", transparent: true, opacity: 0.08, metalness: 0.2, roughness: 0.05, iridescence: 1, clearcoat: 1, depthWrite: false }));
       glass.position.set(x, y, -2);
       glass.rotation.set(0.5, 0.6, turn);
       this.scene.add(glass);
@@ -391,13 +391,13 @@ export class WatchScene {
     const [x, y, w] = LOOK[PLANET_STROKES[key].arcana], h = (w * art.image.width) / art.image.height;
     art.repeat.set(w, h);
     art.offset.set(x - w / 2, y - h / 2);
-    const face = new MeshStandardMaterial({ map: art, emissiveMap: art, emissive: "#ffffff", emissiveIntensity: 1.9, roughness: 0.5 });
+    const face = new MeshStandardMaterial({ map: art, emissiveMap: art, emissive: "#ffffff", emissiveIntensity: 1.15, roughness: 0.5 });
     this.add(group, new CircleGeometry(COIN, 64), face, 0.02);
     const glass = this.add(group, new CircleGeometry(COIN, 64), new MeshBasicMaterial({ map: prints.lens(key), transparent: true, depthWrite: false }), 0.03);
     glass.castShadow = false;
     this.add(group, new TorusGeometry(COIN + 0.02, 0.045, 14, 72), this.gold);
     this.add(group, new TorusGeometry(COIN + 0.1, 0.008, 6, 72), this.gold);
-    const halo = new Sprite(new SpriteMaterial({ map: this.halo, blending: AdditiveBlending, depthWrite: false, transparent: true, color: "#c98a3a", opacity: 0.55 }));
+    const halo = new Sprite(new SpriteMaterial({ map: this.halo, blending: AdditiveBlending, depthWrite: false, transparent: true, color: "#a87a35", opacity: 0.3 }));
     halo.position.z = -0.2;
     halo.scale.setScalar(COIN * 4.2);
     group.add(halo);
@@ -496,7 +496,7 @@ export class WatchScene {
     const up = ease(part(900, 1500));
     this.heart.position.copy(HEART_UP).multiplyScalar(up).add(new Vector3(0, 0, 0.1 + Math.sin(s * 0.9) * 0.03 * up));
     this.heart.rotation.set(-0.1 * up, 0.16 * up, 0);
-    for (const { sprite, seed } of this.twinkles) sprite.material.opacity = 0.25 + 0.6 * Math.max(0, Math.sin(s * 1.1 + seed * 2.1)) ** 3;
+    for (const { sprite, seed } of this.twinkles) sprite.material.opacity = 0.08 + 0.3 * Math.max(0, Math.sin(s * 1.1 + seed * 2.1)) ** 3;
     this.medals(s, dt);
     this.renderer.render(this.scene, this.camera);
     this.place();
@@ -506,15 +506,15 @@ export class WatchScene {
     this.coins.forEach((coin, i) => {
       const lit = coin.key === this.lit, k = this.still ? 1 : Math.min(1, dt * 5);
       if (lit) told = coin;
-      coin.size += ((lit ? 1.62 : this.lit ? 0.9 : 1) - coin.size) * k;
+      coin.size += ((lit ? 1.62 : this.lit ? 0.78 : 1) - coin.size) * k;
       const grow = spring(Math.min(1, Math.max(0, (performance.now() - coin.born) / 700)));
       coin.group.visible = performance.now() > coin.born && this.plan.seats.length > 0;
       coin.group.scale.setScalar(Math.max(0.001, grow * coin.size * this.plan.coin));
       const inwards = (coin.size - 1) * (lit ? 0.5 : 0);
       coin.group.position.set(coin.seat.x * (1 - inwards), coin.seat.y * (1 - inwards) + Math.sin(s * 0.8 + i) * 0.05, coin.seat.z + (lit ? 1 : 0));
       coin.group.rotation.set(-this.pointer.y * 0.2 + Math.sin(s * 0.6 + i * 2) * 0.1, this.pointer.x * 0.25 + Math.sin(s * 0.5 + i) * 0.16, 0);
-      coin.face.emissiveIntensity = lit ? 2.8 : this.lit ? 1 : 1.9;
-      coin.halo.material.opacity = lit ? 1 : 0.5;
+      coin.face.emissiveIntensity = lit ? 1.9 : this.lit ? 0.28 : 1.15;
+      coin.halo.material.opacity = lit ? 0.75 : this.lit ? 0.06 : 0.3;
     });
     this.orbit.visible = !!told?.group.visible;
     if (!told) return;
