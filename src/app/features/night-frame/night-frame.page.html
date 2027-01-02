@@ -1,13 +1,16 @@
 <div class="room">
   <div class="wall">
-    <button type="button" class="frame" [class.slim]="model() !== 'watch'" [class.ready]="painted()" [style.--x]="tilt()[0]" [style.--y]="tilt()[1]" (click)="approach()" aria-label="Ver o quadro de perto">
-      <canvas #canvas width="3" height="4" aria-hidden="true"></canvas>
+    <button type="button" class="frame" [class.slim]="model() !== 'watch'" [class.ready]="preview.picture()" [style.--x]="tilt()[0]" [style.--y]="tilt()[1]" (click)="approach()" aria-label="Ver o quadro de perto">
+      <arcana-sky-preview #preview="preview" [recipe]="hung()" />
     </button>
+    @if (error() && !hung()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="locate()">Tentar de novo</button></p> }
+    @if (preview.error()) { <p class="feedback error" role="alert">{{ preview.error() }} <button type="button" class="text-link" (click)="preview.retry()">Tentar de novo</button></p> }
+    @if (home.offer()) { <button type="button" class="button" (click)="print()">Quero imprimir o meu céu</button> }
   </div>
   <section class="letter">
     <h1>Quadro do céu</h1>
     <p class="lead">As estrelas que estavam lá em cima no dia que você não quer esquecer.</p>
-    <form (submit)="$event.preventDefault()">
+    <form #form (submit)="$event.preventDefault()">
       <fieldset class="picks">
         <legend>Modelo</legend>
         @for (m of models; track m.key) {
@@ -55,12 +58,11 @@
         }
       </fieldset>
     </form>
-    @if (error()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p> }
-    <arcana-take-home [recipe]="recipe()" />
-    <p class="small credit">Estrelas: catálogo Hipparcos, por d3-celestial.</p>
+    <arcana-take-home #home [recipe]="recipe()" />
+    <p class="small credit">Estrelas: catálogo Hipparcos, por d3-celestial. O desenho é feito no nosso servidor, que só guarda seus dados se você fizer um pedido.</p>
   </section>
 </div>
 <dialog #dialog aria-label="O quadro de perto" (click)="dialog.close()">
-  <div class="closer"><canvas #near aria-hidden="true"></canvas></div>
+  <div class="closer">@if (preview.picture(); as src) { <img [src]="src" alt="Prévia do quadro, com a marca d'água do Arcana" /> }</div>
   <button type="button" class="plate" autofocus>Fechar</button>
 </dialog>

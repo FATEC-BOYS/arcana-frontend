@@ -4,18 +4,21 @@
 /* The frame hangs in the salon and leans with the pointer. */
 .wall { position: sticky; top: 24px; display: grid; place-items: center; perspective: 1500px; }
 .wall::before { content: ""; position: absolute; inset: -12% -20%; background: radial-gradient(ellipse at 50% 40%, #ffb45a38, #0000 62%); pointer-events: none; }
-.frame { --x: 0; --y: 0; --edge: 3.4%; position: relative; display: block; width: min(100%, (100vh - 90px) * .77); padding: var(--edge); border: 0; border-radius: 3px; cursor: zoom-in;
+.frame { --x: 0; --y: 0; --edge: 3.4%; position: relative; display: block; width: min(100%, (100vh - 230px) * .77); padding: var(--edge); border: 0; border-radius: 3px; cursor: zoom-in;
   background: linear-gradient(135deg, #fff0c0, #a8702c 12%, #f0cf86 22%, #74480f 38%, #dcae5c 52%, #6b410e 66%, #ffe7ae 80%, #8a5818); box-shadow: inset 0 0 0 2px #3d2408, inset 0 0 0 5px #fff0c066, inset 0 0 14px 6px #3d240899, 0 34px 60px #000c, 0 8px 16px #000a;
   transform: rotateY(calc(var(--x) * 5deg)) rotateX(calc(var(--y) * -4deg)); transition: transform .35s ease-out; }
-.frame canvas { display: block; width: 100%; height: auto; background: #0b0f24; box-shadow: 0 0 0 3px #3d2408, 0 0 0 6px #f0cf86, 0 0 0 7px #3d2408; opacity: 0; transition: opacity 1.1s; }
-.frame.ready canvas { opacity: 1; }
+.frame arcana-sky-preview { box-shadow: 0 0 0 3px #3d2408, 0 0 0 6px #b9965a, 0 0 0 7px #3d2408; opacity: 0; transition: opacity 1.1s; }
+.frame :is(.ready, [aria-busy="true"]) { opacity: 1; }
+.wall .button { margin-top: 30px; }
+.wall .feedback { position: relative; margin: 20px 0 0; }
 /* The simple models hang in a thin moulding. */
 .frame.slim { --edge: 1.5%; }
-.frame.slim canvas { box-shadow: 0 0 0 1px #3d2408; }
+.frame.slim arcana-sky-preview { box-shadow: 0 0 0 1px #3d2408; }
 /* Inner shade of the moulding and a light that runs over the glass. */
 .frame::after { content: ""; position: absolute; inset: var(--edge); background: linear-gradient(115deg, #0000 38%, #ffffff17 46%, #ffffff05 52%, #0000 56%) calc(50% - var(--x) * 60%) 0 / 220% 100%; box-shadow: inset 0 10px 22px #000a, inset 6px 0 14px #0007; pointer-events: none; }
 
 .letter { z-index: 1; padding: 36px 42px 28px; }
+.letter.letter { box-shadow: 8px 9px 0 -1px #4a1020, 0 18px 30px #000b; }
 .letter h1 { font-size: clamp(32px, 3.2vw, 44px); }
 .letter .lead { font-weight: 600; }
 .letter input:is([type="text"], [type="date"], [type="time"]) { width: 100%; padding-inline: 4px; }
@@ -34,15 +37,15 @@
 .picks span { display: block; padding: 9px 16px 10px; background: #fbf4e4; box-shadow: inset 0 0 0 1px #a87a3580, 0 2px 4px #0003; color: #4a1620; font-size: 18px; line-height: 1.15; }
 .picks input:checked + span { background: linear-gradient(#a32038, #6d0f22); box-shadow: none; color: #fff0cf; }
 .picks input:focus-visible + span { outline: 2px solid #7c1226; outline-offset: 3px; }
-.picks span[data-paper]::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 9px; vertical-align: -1px; rotate: 45deg; background: #10173a; box-shadow: 0 0 0 1.5px #e3bd78; }
-.picks span[data-paper="wine"]::before { background: #5e1428; }
+.picks span[data-paper]::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 9px; vertical-align: -1px; rotate: 45deg; background: #4f1122; box-shadow: 0 0 0 1.5px #b9965a; }
+.picks span[data-paper="ruby"]::before { background: #8a1a33; }
 .picks span[data-paper="letter"]::before { background: #f3e2bd; }
 .picks span[data-paper="black"]::before { background: #0d0d0e; }
 
 dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #080409f2; }
 .closer { height: 100%; overflow: auto; }
-.closer canvas { display: block; width: max(100%, 1200px); margin: auto; }
-@media (min-width: 1300px) { .closer canvas { width: 1200px; } }
+.closer img { display: block; max-width: none; margin: auto; }
+@media (max-width: 900px) { .closer img { width: 100%; height: auto; } }
 dialog .plate { position: fixed; top: 16px; right: 20px; }
 
 @media (max-width: 900px) {
@@ -53,4 +56,4 @@ dialog .plate { position: fixed; top: 16px; right: 20px; }
   .when { gap: 14px; }
   .letter .when input { font-size: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .frame { transform: none; transition: none; } .frame canvas { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .frame { transform: none; transition: none; } .frame arcana-sky-preview { transition: none; } }

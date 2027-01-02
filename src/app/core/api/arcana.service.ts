@@ -13,7 +13,9 @@ export class ApiError extends Error {
         ? "Conclua a verificação de segurança e tente novamente."
         : detail === "captcha_unavailable"
           ? "A verificação de segurança está indisponível. Tente mais tarde."
-          : status === 0
+          : detail === "press_unavailable"
+            ? "Muita gente olhando para o céu agora. Tente de novo em instantes."
+            : status === 0
             ? "Não foi possível conectar ao Arcana. Tente novamente em instantes."
             : status === 401
               ? "Sua sessão expirou. Entre novamente."
@@ -77,6 +79,16 @@ export class ArcanaService {
     this.store(null);
     this.user.set(null);
   }
+  /** A picture made by a public route. */
+  async picture(
+    path: string,
+    body: unknown,
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    return (
+      await this.call(path, "POST", body, undefined, undefined, signal)
+    ).blob();
+  }
   private async wire<T>(
     path: string,
     method: string,
@@ -84,11 +96,23 @@ export class ArcanaService {
     key?: string,
     access?: string,
   ): Promise<T> {
+    const response = await this.call(path, method, body, key, access);
+    return response.status === 204 ? (undefined as T) : response.json();
+  }
+  private async call(
+    path: string,
+    method: string,
+    body?: unknown,
+    key?: string,
+    access?: string,
+    signal?: AbortSignal,
+  ): Promise<Response> {
     let response: Response;
     try {
       response = await fetch(this.base + path, {
         method,
         cache: "no-store",
+        ...(signal ? { signal } : {}),
         headers: {
           ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
           ...(access ? { Authorization: `Bearer ${access}` } : {}),
@@ -103,7 +127,7 @@ export class ArcanaService {
       const data = await response.json().catch(() => null);
       throw new ApiError(response.status, data?.detail);
     }
-    return response.status === 204 ? (undefined as T) : response.json();
+    return response;
   }
   private refresh(): Promise<void> {
     if (this.refreshing) return this.refreshing;

@@ -28,6 +28,8 @@ export class OrdersService {
   create = (email: string, recipe: Recipe, captcha?: string) =>
     this.api.request<Order & { key: string }>("/orders", "POST", { email, recipe, ...(captcha ? { captcha_token: captcha } : {}) }, undefined, false);
   open = (ticket: Ticket) => this.api.request<Order>("/orders/open", "POST", ticket, undefined, false);
+  /** The clean file, which the server draws only for a released order. */
+  file = (ticket: Ticket) => this.api.picture("/orders/file", ticket);
   review = (ticket: Ticket) => this.api.request<Review>("/orders/review", "POST", ticket, undefined, false);
   release = (ticket: Ticket) => this.api.request<Review>("/orders/release", "POST", ticket, undefined, false);
   paid = (ticket: Ticket) => this.api.request<Order>("/orders/paid", "POST", ticket, undefined, false);
