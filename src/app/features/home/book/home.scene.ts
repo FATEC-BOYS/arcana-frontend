@@ -119,10 +119,14 @@ export class HomeScene extends TableScene {
   /** The figure turns like a paper doll and comes back as the other host. */
   async changeHost(host: Host) {
     await this.picture(host.poses.smile);
-    await this.run(260, (t) => (this.host.rotation.y = (ease(t) * Math.PI) / 2));
+    const x = this.host.position.x;
+    // Slides out of the photograph and the other slides in, staying under the card and the label.
+    await this.run(220, (t) => (this.host.position.x = x - ease(t) * 0.55));
     await this.setHost(host);
     this.setHostName(host.name);
-    await this.run(320, (t) => (this.host.rotation.y = ((out(t) - 1) * Math.PI) / 2));
+    this.host.position.x = x + 0.55;
+    await this.run(260, (t) => (this.host.position.x = x + (1 - out(t)) * 0.55));
+    this.host.position.x = x;
   }
   setMood(mood: Mood) {
     this.wake();
@@ -137,7 +141,7 @@ export class HomeScene extends TableScene {
     const photo = this.put(this.sheet(papers.photo(paper, this.salon, l.photo), l.photo.w, l.photo.h, 0.05), l.photo);
     const under = this.put(this.sheet(papers.card(paper, l.photo.w, l.photo.h, "#2c3a63", "#d9b36c"), l.photo.w, l.photo.h, 0.03), { ...l.photo, x: l.photo.x + 0.1, y: l.photo.y - 0.07, z: 0.03, turn: l.photo.turn - 0.09 });
     const scale = l.photo.w / 3.35;
-    this.host.position.set(HOST_X * scale, -l.photo.h / 2 + 0.16, 0.34);
+    this.host.position.set(HOST_X * scale, -l.photo.h / 2 + 0.16, 0.14);
     this.host.scale.setScalar(scale);
     photo.add(this.host);
     const pins = [[-0.38, 0.49, 0.55, "#a5182f"]] as const;
@@ -184,7 +188,7 @@ export class HomeScene extends TableScene {
         : [[4.4, 3.2, "#25335c", "#c9a25e", -3.6, -4.9, -0.5, 0.2], [4.2, 3.2, "#efe3c8", "#a87a35", -1.4, -5.2, -0.46, -0.16], [3.6, 3, "#8c1d31", "#e9bd72", 4, -4.3, -0.5, 0.14]],
       wide ? [[6.15, -0.9, -0.5], [5.95, 0.5, -0.18]] : [[5.3, -4.4, -0.5], [1.5, -4.6, 0.2]],
       wide
-        ? [["rose", 1.75, 5.85, -3.05, 0.3, -0.35], ["letter-stamped", 2.5, 6.1, 3.15, 0.08, -0.12], ["key-tilted", 1.1, 5.75, 0.15, 0.16, 0.25], ["seal-rose", 0.85, 1.28, 3.12, 0.3, 0.2], ["butterfly", 0.95, -4.72, 3.42, 0.34, 0.3]]
+        ? [["rose", 1.75, 5.85, -3.05, 0.3, -0.35], ["letter-stamped", 2.5, 6.1, 3.15, 0.08, -0.12], ["key-tilted", 1.1, 5.75, 0.15, 0.16, 0.25], ["seal-rose", 0.85, 1.28, 3.12, 0.3, 0.2], ["butterfly", 1.2, -5.55, 3.15, 0.34, 0.3]]
         : [["rose", 1.25, 0.05, -5.75, 0.36, -0.3], ["seal-rose", 0.62, -0.2, -2.62, 0.36, 0.2], ["letter-stamped", 2.1, 3.9, -4.3, 0.1, 0.1], ["butterfly", 0.9, 4.75, 3.0, 0.34, -0.25], ["key-tilted", 1, 1.6, -4.3, 0.14, 0.3]],
     );
   }
