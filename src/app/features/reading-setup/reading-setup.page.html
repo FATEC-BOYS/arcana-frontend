@@ -36,7 +36,7 @@
       <label class="check"><input type="checkbox" [checked]="reversed()" (change)="turnable($any($event.target).checked)" /> Incluir cartas invertidas</label>
     </fieldset>
     @if (error()) { <p class="said" role="alert">{{ error() }}</p> }
-    <p class="fineprint">A leitura fica guardada no seu diário. <a class="link" routerLink="/ritual">Prefiro conversar no salão</a></p>
+    <p class="fineprint">A leitura fica guardada no seu diário.</p>
   </form>
 
   <div class="paper ticket" data-paper="ticket">

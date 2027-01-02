@@ -11,6 +11,8 @@ export interface Place {
   line: string;
   enter: string;
   path: string;
+  /** Where it leads who already has a diary, when it is another place. */
+  inside?: string;
   query?: Record<string, string>;
 }
 export const PLACES: Place[] = [
@@ -32,6 +34,7 @@ export const PLACES: Place[] = [
     line: "Traga uma pergunta. Eu cuido das cartas, das velas e do chá.",
     enter: "Sentar à mesa",
     path: "/ritual",
+    inside: "/app/leitura",
   },
   {
     name: "Diário",

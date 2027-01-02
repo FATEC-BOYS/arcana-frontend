@@ -124,13 +124,7 @@ export class RitualPage implements OnInit {
     });
   }
   ngOnInit() {
-    const saved = this.store.pending;
-    this.store.pending = null;
-    if (saved && this.signedIn()) {
-      this.question.set(saved.question);
-      this.enter();
-      void this.draw(saved.spread);
-    } else if (this.route.snapshot.queryParamMap.get("cena") === sky.SCENE) this.climb();
+    if (this.route.snapshot.queryParamMap.get("cena") === sky.SCENE) this.climb();
   }
 
   choose(host: Host) {
@@ -145,6 +139,8 @@ export class RitualPage implements OnInit {
     this.say(script.GREETING, this.themeChoices());
   }
   leave() {
+    // Who has a diary did not come through the reception.
+    if (this.signedIn()) return void this.router.navigate(["/app/diario"]);
     this.stop();
     this.clearCards();
     this.frame("title");
@@ -273,7 +269,7 @@ export class RitualPage implements OnInit {
     this.frame("talk");
     const go = (path: string) => () => {
       this.store.pending = { question: this.question(), spread };
-      void this.router.navigate([path], { queryParams: { returnUrl: "/ritual" } });
+      void this.router.navigate([path], { queryParams: { returnUrl: "/app/leitura" } });
     };
     this.say([script.ASK_NAME], [
       { label: "Já tenho um diário", run: go("/entrar") },

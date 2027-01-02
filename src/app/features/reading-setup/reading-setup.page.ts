@@ -1,11 +1,12 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
-import { Router, RouterLink } from "@angular/router";
+import { Router } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Reading } from "../../core/api/models";
 import { TablePage } from "../../shared/book/table.page";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 import { TITLE } from "../home/home.script";
 import { THEMES } from "../ritual/ritual.script";
+import { RitualStore } from "../ritual/ritual.store";
 import type { SetupScene } from "./table/setup.scene";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
 import { VeilComponent } from "../../shared/ui/veil.component";
@@ -23,7 +24,7 @@ const TO = "Às cartas";
 
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, TextCountComponent, RouterLink],
+  imports: [TopBarComponent, VeilComponent, TextCountComponent],
   templateUrl: "./reading-setup.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })
@@ -52,6 +53,12 @@ export class ReadingSetupPage extends TablePage<SetupScene> {
 
   constructor() {
     super();
+    // What was chosen in the salon before the account existed is already on the table.
+    const brought = inject(RitualStore).take();
+    if (brought) {
+      this.question.set(brought.question);
+      this.spread.set(SPREADS.find((s) => s.id === brought.spread) ?? this.spread());
+    }
     effect(() => {
       this.drawn();
       void this.scene?.choose(this.spread().cards);

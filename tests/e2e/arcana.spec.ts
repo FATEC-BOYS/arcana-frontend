@@ -139,6 +139,12 @@ async function mock(page: Page) {
   });
 }
 /** The places of the site are on the plaques that hang from the seal. */
+async function signUp(page: Page) {
+  await page.getByLabel("Como podemos chamar você?").fill(user.name);
+  await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
+  await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await page.locator("form button.button").click();
+}
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "Menu" });
@@ -678,40 +684,51 @@ test("ignores a stale unauthorized response after a newer login", async ({
   expect(refreshCalls).toBe(0);
 });
 
-test("plays the ritual scene with the drawn card and its interpretation", async ({
-  page,
-}) => {
+test("the reception is only for who arrives", async ({ page }) => {
   await session(page);
   await mock(page);
   await page.goto("/ritual");
-  await page.getByRole("button", { name: "A Anfitriã" }).click();
+  await expect(page).toHaveURL("/app/diario");
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("link", { name: "Nova leitura" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "O salão" })).toHaveCount(0);
+  // The table of the home is the one of the readings.
+  await page.goto("/");
+  await page.getByRole("button", { name: "A mesa" }).click();
+  await page.getByRole("link", { name: "Sentar à mesa" }).click();
+  await expect(page).toHaveURL("/app/leitura");
+  // The way out of the observatory is the diary, not the reception.
+  await page.goto("/ritual?cena=observatorio");
+  await page.getByRole("button", { name: "Voltar ao diário" }).click();
+  await expect(page).toHaveURL("/app/diario");
+});
+
+test("a new account finds on the table what was chosen in the salon", async ({ page }) => {
+  await mock(page);
+  await page.goto("/ritual");
+  await expect(page).toHaveURL("/ritual");
   await page.getByRole("button", { name: "Sentar à mesa" }).click();
-  await expect(page.getByRole("heading", { name: "A Anfitriã" })).toBeVisible();
   const skip = page.getByRole("button", { name: "Pular" });
   await skip.click();
-  await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
-  await page.getByLabel("Sua pergunta").fill(reading.question);
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await page.getByRole("button", { name: "O trabalho" }).click();
   await skip.click();
-  const request = page.waitForRequest(
-    (req) => req.url().endsWith("/readings") && req.method() === "POST",
-  );
+  const question = "Que passo eu estou adiando na minha carreira?";
+  await page.getByRole("button", { name: question }).click();
+  await skip.click();
   await page.getByRole("button", { name: "Só uma" }).click();
-  const sent = await request;
-  expect(sent.postDataJSON()).toMatchObject({ question: reading.question, spread: "daily" });
-  expect(sent.headers()["idempotency-key"]).toBeTruthy();
-  const spoken = page.locator(".box [aria-live]");
-  await expect(spoken).toContainText("Posso virar a primeira");
   await skip.click();
-  await page.getByRole("button", { name: "Virar: Reflexão do dia" }).click();
-  await expect(spoken).toContainText("O Louco");
-  await skip.click();
-  await expect(spoken).toContainText("Começos e abertura.");
-  await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(spoken).toContainText(result.summary);
-  await skip.click();
-  await page.getByRole("button", { name: "Abrir no meu diário" }).click();
-  await expect(page).toHaveURL(/app\/mesa\/reading-1/);
+  await page.getByRole("button", { name: "Criar meu diário" }).click();
+  await signUp(page);
+  await expect(page).toHaveURL("/app/leitura");
+  await expect(page.getByLabel("Sua pergunta")).toHaveValue(question);
+  await expect(page.getByRole("radio", { name: "Uma carta" })).toBeChecked();
+});
+
+test("an account made from the reception goes to the diary", async ({ page }) => {
+  await mock(page);
+  await page.goto("/cadastro?returnUrl=%2Fritual");
+  await signUp(page);
+  await expect(page).toHaveURL("/app/diario");
 });
 
 test("asks for the birth data in the observatory and reads the chart", async ({
@@ -768,15 +785,22 @@ test("answers a question in crisis with care instead of a reading", async ({
       : route.fallback(),
   );
   await page.route("**/readings/reading-1", (route) => route.fulfill({ json: blocked }));
-  await page.goto("/ritual");
-  await page.getByRole("button", { name: "Sentar à mesa" }).click();
-  const skip = page.getByRole("button", { name: "Pular" });
+  await page.route("**/astrology/charts?**", (route) => route.fulfill({ json: [{ id: "chart-1", created_at: 1, birth_input: { birth_date: "1990-07-15", birth_time: null } }] }));
+  await page.route("**/astrology/charts/chart-1", (route) => route.fulfill({ json: { id: "chart-1", created_at: 1, data: { birth_time_known: false, planets: { moon: { sign: "Can", position: 12.3 } }, limitations: [] } } }));
+  await page.goto("/ritual?cena=observatorio");
+  const skip = page.getByRole("button", { name: "Pular" }), on = page.getByRole("button", { name: "Continuar" });
   await skip.click();
+  await on.click();
+  await page.getByRole("button", { name: "Rever o céu de 15/07/1990" }).click();
+  const told = page.locator(".box [aria-live]");
+  for (const line of ["Achei.", "E a sua Lua", "Sem a hora"]) {
+    await expect(told).toContainText(line);
+    await skip.click();
+    await on.click();
+  }
   await page.getByRole("button", { name: "Quero dizer com as minhas palavras" }).click();
   await page.getByLabel("Sua pergunta").fill("Uma pergunta difícil");
   await page.getByRole("button", { name: "Perguntar" }).click();
-  await skip.click();
-  await page.getByRole("button", { name: "Só uma" }).click();
   const spoken = page.locator(".box [aria-live]");
   await expect(spoken).toContainText("você importa mais do que qualquer leitura");
   await skip.click();

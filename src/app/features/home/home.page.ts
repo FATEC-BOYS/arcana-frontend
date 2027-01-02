@@ -242,9 +242,10 @@ export class HomePage extends TablePage<HomeScene> {
     this.shown.set(this.line().length);
   }
 
+  way = (place: script.Place) => (this.signedIn() && place.inside) || place.path;
   /** The first touch makes the host talk about the place; the second one goes there. */
   visit(place: script.Place) {
-    if (this.place() === place) return void this.router.navigate([place.path], { queryParams: place.query });
+    if (this.place() === place) return void this.router.navigate([this.way(place)], { queryParams: place.query });
     this.say([place.line], place.mood);
     this.place.set(place);
   }
