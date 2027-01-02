@@ -104,7 +104,9 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
     if (path === "file") return route.fulfill({ contentType: "image/jpeg", body: clean });
     if (path === "paid") status = "checking";
     if (path === "release") status = "released";
-    return route.fulfill({ json: path === "review" || path === "release" ? { number: 7, price_cents: 1490, email: "a@example.com", title: recipe.title, status, pix_id: "ARCANA7", created_at: 1799020800 } : order() });
+    if (path === "approve") status = "waiting";
+    if (path === "refund") status = "refunded";
+    return route.fulfill({ json: ["review", "release", "approve", "refund"].includes(path) ? { number: 7, price_cents: 1490, email: "a@example.com", title: recipe.title, status, pix_id: "ARCANA7", created_at: 1799020800 } : order() });
   });
   await page.goto("/ceu");
   await expect(page.getByRole("button", { name: "Quero o arquivo" })).toBeDisabled();
@@ -119,7 +121,12 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   await page.getByRole("combobox", { name: "Cidade" }).fill("sao paulo");
   await page.getByRole("option", { name: "São Paulo, SP", exact: true }).click();
   await want.click();
-  await expect(page.getByLabel("E-mail que vai receber o arquivo")).toBeFocused();
+  // Before the payment, everything that goes to the paper is read once more, and can still change.
+  const check = page.getByRole("dialog", { name: "Está tudo certo?" });
+  for (const text of [recipe.title, "Sem nomes", "13 de julho de 2019", recipe.time, recipe.place.label, "Linha, Vinho"]) await expect(check.getByText(text, { exact: true })).toBeVisible();
+  await check.getByRole("button", { name: "Quero mudar algo" }).click();
+  await expect(check).toBeHidden();
+  await page.getByRole("button", { name: "Quero o arquivo" }).click();
   await page.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
   const [created] = await Promise.all([page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/orders")), page.getByRole("button", { name: "Ir para o Pix" }).click()]);
   const sent = created.postDataJSON();
@@ -145,4 +152,23 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar o arquivo" }).click()]);
   expect(await readFile(await file.path())).toEqual(clean);
   expect(calls.at(-1)).toEqual({ path: "file", body: { id: "order", key: "buyer" } });
+
+  // The seller sends the money back: the file is gone for the buyer.
+  await page.goto("/ceu/liberar#order.seller");
+  await page.getByRole("button", { name: "Registrar devolução" }).click();
+  await page.getByRole("button", { name: "Já devolvi o Pix" }).click();
+  await expect(page.getByRole("status")).toContainText("Valor devolvido");
+  expect(calls.at(-1)).toEqual({ path: "refund", body: { id: "order", key: "seller" } });
+  await page.goto("/ceu/pedido#order.buyer");
+  await expect(page.getByRole("heading", { name: "Valor devolvido" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Baixar o arquivo" })).toHaveCount(0);
+
+  // The next order of that person shows no Pix until the seller accepts it.
+  status = "held";
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Pedido em análise" })).toBeVisible();
+  await expect(page.getByLabel("Pix copia e cola")).toHaveCount(0);
+  await page.goto("/ceu/liberar#order.seller");
+  await page.getByRole("button", { name: "Aprovar o pedido" }).click();
+  await expect(page.getByRole("button", { name: "Liberar o arquivo" })).toBeVisible();
 });

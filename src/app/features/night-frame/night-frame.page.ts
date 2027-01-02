@@ -13,7 +13,7 @@ const OCCASIONS = [
   { name: "Nascimento", title: "O céu do seu primeiro dia" },
   { name: "Casamento", title: "O céu do nosso sim" },
   { name: "Encontro", title: "O céu do nosso encontro" },
-  { name: "Outro dia", title: "O céu daquele dia" },
+  { name: "Outra", title: "O céu daquele dia" },
 ];
 const TODAY = "O céu de agora";
 

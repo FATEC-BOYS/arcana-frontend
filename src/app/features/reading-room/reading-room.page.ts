@@ -64,6 +64,12 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
   readonly whole = signal(false);
   readonly looking = signal<"cards" | "letter">("cards");
   readonly opened = signal(false);
+  /** The card that is in front of the table, if one is. */
+  readonly shown = signal<number | null>(null);
+  readonly caption = computed(() => {
+    const at = this.shown(), card = at === null ? undefined : this.cards()[at];
+    return card ? { position: card.position, words: (card.name + (card.reversed ? ", invertida" : "")).split(" ") } : null;
+  });
   /** Drawing of the sky, in the readings of a birth chart. */
   readonly sky = signal("");
   /** Cards to turn; the portrait keeps its arcana in a drawing. */
@@ -118,6 +124,7 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
       this.reading.set(null);
       this.messages.set([]);
       this.revealed.set([]);
+      this.shown.set(null);
       this.faces.set([]);
       this.dealt.set("");
       this.opened.set(false);
@@ -164,6 +171,7 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     this.sky.set(svg ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : "");
   }
   openLetter() {
+    this.scene?.dismiss();
     this.opened.set(true);
     this.looking.set("letter");
   }
@@ -177,7 +185,7 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
     );
   }
   reveal(index: number) {
-    void this.scene?.reveal(index);
+    this.scene?.reveal(index, (on) => this.shown.set(on ? index : null));
     this.revealed.update((items) =>
       items.includes(index) ? items : [...items, index],
     );

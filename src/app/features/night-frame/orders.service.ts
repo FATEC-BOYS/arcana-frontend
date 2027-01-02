@@ -6,7 +6,8 @@ import { Recipe } from "./sky-press";
 export interface Offer { available: boolean; price_cents: number; hours: number }
 export interface Order {
   id: string; number: number; price_cents: number; hours: number; email: string; recipe: Recipe;
-  status: /** The Pix was not sent yet. */ "waiting" | /** The person says that it was. */ "checking" | "released";
+  status: /** The seller looks at it before any payment. */ "held" | /** The Pix was not sent yet. */ "waiting" | /** The person says that it was. */ "checking" |
+    "released" | /** The money went back, and there is no file any more. */ "refunded";
   pix: { code: string; receiver: string } | null;
 }
 export interface Ticket { id: string; key: string }
@@ -32,5 +33,7 @@ export class OrdersService {
   file = (ticket: Ticket) => this.api.picture("/orders/file", ticket);
   review = (ticket: Ticket) => this.api.request<Review>("/orders/review", "POST", ticket, undefined, false);
   release = (ticket: Ticket) => this.api.request<Review>("/orders/release", "POST", ticket, undefined, false);
+  approve = (ticket: Ticket) => this.api.request<Review>("/orders/approve", "POST", ticket, undefined, false);
+  refund = (ticket: Ticket) => this.api.request<Review>("/orders/refund", "POST", ticket, undefined, false);
   paid = (ticket: Ticket) => this.api.request<Order>("/orders/paid", "POST", ticket, undefined, false);
 }

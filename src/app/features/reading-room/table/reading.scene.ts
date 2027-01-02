@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Texture } from "three";
 import * as papers from "../../../shared/book/papers";
 import { ease, mix, out, TableScene } from "../../../shared/book/table.scene";
 import { cardPlaces, layoutFor } from "./layout";
@@ -8,11 +8,15 @@ export interface Dealt { cards: readonly { image: string; position: string }[]; 
 /** Where the deck is, out of the picture, and where papers leave to. */
 const DECK = { x: -9, y: 4.5, z: 2.4 };
 const AWAY = -9.5;
+/** Where a card is shown: over the middle of what the camera sees, near it, and how much of the height it takes. */
+const STAGE = { y: 0.3, z: 2.4, tall: 0.55 };
+/** How long a card stays in front when nobody sends it back. */
+const HOLD_MS = 2600;
 
 /** A reading: the cards are dealt on the cloth and the interpretation arrives in a sealed envelope. */
 export class ReadingScene extends TableScene {
   private dealt: Dealt = { cards: [], drawing: false };
-  private groups: { holder: Group; group: Group }[] = [];
+  private groups: { holder: Group; group: Group; front: Mesh<PlaneGeometry, MeshStandardMaterial> }[] = [];
   private up = new Set<number>();
   private letter = new Group();
   private envelope = new Group();
@@ -21,6 +25,14 @@ export class ReadingScene extends TableScene {
   private arrived = false;
   private to = "";
   private looking: "cards" | "letter" = "cards";
+  /** What darkens the table under the card that is being shown. */
+  private dark!: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private halo!: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  private ring!: Mesh<RingGeometry, MeshBasicMaterial>;
+  private gleam!: Mesh<PlaneGeometry, MeshBasicMaterial>;
+  /** One card is shown at a time. */
+  private turns = Promise.resolve();
+  private letGo?: () => void;
 
   private get layout() {
     return layoutFor(this.kind);
@@ -57,12 +69,13 @@ export class ReadingScene extends TableScene {
       group.scale.setScalar(at.w / 2.1);
       group.rotation.y = this.up.has(i) ? 0 : Math.PI;
       this.paintFront(front, image);
-      this.groups.push({ holder, group });
+      this.groups.push({ holder, group, front });
       pile.add(holder, this.put(this.sheet(papers.label(paper, position, label), label.w, label.h, 0.02), label));
       this.holder(`card-${i}`, { ...at, z: 0.1 }, pile);
       this.holder(`result-${i}`, result, pile);
     });
 
+    this.stage();
     this.letter = new Group();
     this.envelope = new Group();
     const page = this.put(this.sheet(papers.letter(paper, l.page), l.page.w, l.page.h, 0.06), l.page);
@@ -111,15 +124,83 @@ export class ReadingScene extends TableScene {
       ),
     );
   }
-  async reveal(index: number) {
+  /** The dark and the lights that go with a card to the front. */
+  private stage() {
+    const light = (map: Texture | null, w: number, h: number) =>
+      new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+    this.dark = new Mesh(new PlaneGeometry(60, 50), new MeshBasicMaterial({ color: "#0b0306", transparent: true, opacity: 0, depthWrite: false }));
+    this.halo = light(papers.halo(), 6.4, 8.8);
+    this.gleam = light(papers.gleam(), 1.86, 3.5);
+    this.ring = new Mesh(new RingGeometry(1, 1.014, 96), new MeshBasicMaterial({ color: "#d9a95c", transparent: true, opacity: 0, depthWrite: false }));
+    // Seen from the front, in this order, whatever the distance of their centres.
+    [this.dark, this.halo, this.ring, this.gleam].forEach((mesh, i) => {
+      mesh.renderOrder = 10 + i;
+      mesh.visible = false;
+      this.pile.add(mesh);
+    });
+  }
+  /** Turns a card. It comes to the front, alone in the light, and goes back to its place. */
+  reveal(index: number, shown: (on: boolean) => void) {
     const card = this.groups[index];
     if (!card || this.up.has(index)) return;
     this.up.add(index);
-    await this.run(950, (t) => {
-      card.group.rotation.y = Math.PI * (1 - ease(t));
-      card.group.position.z = Math.sin(Math.PI * t) * 1.7;
+    if (this.still) {
+      card.group.rotation.y = 0;
+      return this.wake();
+    }
+    this.dismiss();
+    this.turns = this.turns.then(() => this.present(index, shown));
+  }
+  /** Sends the card that is in front back to its place. */
+  dismiss() {
+    this.letGo?.();
+  }
+  private async present(index: number, shown: (on: boolean) => void) {
+    const card = this.groups[index];
+    if (!card || this.dead) return;
+    const { holder, group } = card, { dark, halo, ring, gleam } = this, view = this.viewOf();
+    const home = holder.position.clone(), turn = holder.rotation.z, size = group.scale.x;
+    const middle = { x: view.x, y: view.y + STAGE.y, z: STAGE.z }, large = (view.h * STAGE.tall) / 3.94;
+    dark.position.set(view.x, view.y, STAGE.z - 1);
+    const go = (k: number) => {
+      holder.position.set(mix(home.x, middle.x, k), mix(home.y, middle.y, k), mix(home.z, middle.z, k));
+      holder.rotation.z = mix(turn, 0, k);
+      group.scale.setScalar(mix(size, large, k));
+      halo.position.copy(holder.position).setZ(holder.position.z - 0.5);
+      halo.scale.setScalar(group.scale.x);
+      // Near the lamp the varnish would turn the blacks grey.
+      card.front.material.roughness = mix(0.78, 1, k);
+      dark.material.opacity = 0.9 * k;
+      halo.material.opacity = 0.55 * k;
+      dark.visible = halo.visible = k > 0.01;
+    };
+    shown(true);
+    await this.run(1250, (t) => {
+      go(ease(Math.min(1, t / 0.72)));
+      group.rotation.y = Math.PI * (1 - ease(Math.max(0, (t - 0.28) / 0.72)));
     });
-    this.burst(card.holder);
+    if (this.dead) return;
+    this.burst(holder);
+    gleam.position.copy(holder.position).setZ(holder.position.z + 0.06);
+    gleam.scale.setScalar(large);
+    ring.position.copy(holder.position).setZ(holder.position.z - 0.4);
+    const map = gleam.material.map!;
+    void this.run(1100, (t) => {
+      gleam.visible = ring.visible = t < 1;
+      map.offset.x = mix(1, -1, ease(t));
+      gleam.material.opacity = 1;
+      ring.scale.setScalar(mix(1.4, 5.2, out(t)));
+      ring.material.opacity = 0.8 * (1 - t);
+    });
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    await new Promise<void>((done) => {
+      this.letGo = done;
+      wait = setTimeout(done, HOLD_MS);
+    });
+    clearTimeout(wait);
+    this.letGo = undefined;
+    shown(false);
+    await this.run(750, (t) => go(1 - ease(t)));
   }
   /** Brings the sealed envelope, or takes it away from over the letter. */
   async seal(sealed: boolean) {

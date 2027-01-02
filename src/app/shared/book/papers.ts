@@ -505,6 +505,40 @@ export function nameless(paper: CanvasImageSource, frame: HTMLImageElement, path
     c.drawImage(frame, 0, 0, w, h);
   });
 }
+/** The light around a card that stands in front of the others. */
+export function halo() {
+  return texture(2, 3, (c) => {
+    c.setTransform(c.getTransform().scale(2, 3));
+    const g = c.createRadialGradient(0.5, 0.5, 0.1, 0.5, 0.5, 0.5);
+    g.addColorStop(0, "#ffcf86c0");
+    g.addColorStop(0.55, "#d98a3a40");
+    g.addColorStop(1, "#d98a3a00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 1, 1);
+  });
+}
+/** A band of light that leans, to cross a card from one side to the other. */
+export function gleam() {
+  return texture(2, 3.6, (c) => {
+    const g = c.createLinearGradient(0.35, 1.5, 1.65, 2.1);
+    g.addColorStop(0, "#fff1cc00");
+    g.addColorStop(0.42, "#fff1cc48");
+    g.addColorStop(0.5, "#fff4d890");
+    g.addColorStop(0.58, "#fff1cc48");
+    g.addColorStop(1, "#fff1cc00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 2, 3.6);
+    // It fades before both ends of the card, whose frame is not straight.
+    c.globalCompositeOperation = "destination-in";
+    const ends = c.createLinearGradient(0, 0, 0, 3.6);
+    ends.addColorStop(0, "#0000");
+    ends.addColorStop(0.16, "#000");
+    ends.addColorStop(0.84, "#000");
+    ends.addColorStop(1, "#0000");
+    c.fillStyle = ends;
+    c.fillRect(0, 0, 2, 3.6);
+  });
+}
 export function glint() {
   return texture(1, 1, (c) => {
     const g = c.createRadialGradient(0.5, 0.5, 0, 0.5, 0.5, 0.5);

@@ -131,3 +131,24 @@ test("gives the note back when the question could not be sent", async ({ page })
   await expect(question).toHaveValue("O que pede minha atenção?");
   expect(errors).toEqual([]);
 });
+test("brings a card to the front, and lays it back", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "a", refresh_token: "b", expires_in: 900 })));
+  const reading = {
+    id: "r", kind: "tarot", chart_id: null, question: "O que muda hoje?", status: "processing", result: null, error_code: null, created_at: 1799020800,
+    facts: { spread: "daily", cards: [{ card_id: "major-17", name: "A Estrela", position: "Reflexão do dia", reversed: false }] },
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/messages")) return route.fulfill({ json: [] });
+    if (path.includes("/journal/")) return route.fulfill({ status: 404, json: {} });
+    return route.fulfill({ json: path.includes("/readings/") ? reading : { id: "u", name: "Marina", email: "t@example.com" } });
+  });
+  await page.goto("/app/mesa/r");
+  await page.locator("main.open").waitFor(SLOW);
+  await page.getByRole("button", { name: "Revelar carta 1" }).click(SLOW);
+  const front = page.locator("main .spoken");
+  await expect(front).toContainText("Estrela", SLOW);
+  await front.click(SLOW);
+  await expect(front).toHaveCount(0, SLOW);
+  await expect(page.getByRole("button", { name: "Carta revelada: A Estrela" })).toBeVisible();
+});

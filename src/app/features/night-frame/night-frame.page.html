@@ -18,7 +18,7 @@
         }
       </fieldset>
       <fieldset class="picks">
-        <legend>Que dia foi esse?</legend>
+        <legend>Qual é a ocasião?</legend>
         @for (o of occasions; track o.name) {
           <label><input type="radio" name="occasion" [value]="o.name" [checked]="occasion() === o" (change)="choose(o.name)" /><span>{{ o.name }}</span></label>
         }
@@ -58,7 +58,7 @@
         }
       </fieldset>
     </form>
-    <arcana-take-home #home [recipe]="recipe()" />
+    <arcana-take-home #home [recipe]="recipe()" [picture]="preview.picture()" [late]="preview.busy()" />
     <p class="small credit">Estrelas: catálogo Hipparcos, por d3-celestial. O desenho é feito no nosso servidor, que só guarda seus dados se você fizer um pedido.</p>
   </section>
 </div>
