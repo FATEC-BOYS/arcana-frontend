@@ -17,13 +17,10 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
   imports: [FormsModule, CaptchaComponent, TicketComponent],
   template: `
     @if (offer(); as o) {
-      <h2>Leve este céu</h2>
-      @if (!recipe()) { <p class="hint">Escolha a data, a hora e a cidade para levar o seu.</p> }
       <div class="way">
         <svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 1 9 10M20 1 31 10" /><rect x="2" y="10" width="36" height="44" /><rect x="7" y="15" width="26" height="34" /><circle cx="20" cy="29" r="9" /><path d="M20 23 21.3 27.7 26 29 21.3 30.3 20 35 18.7 30.3 14 29 18.7 27.7ZM12 44H28" /></svg>
         <p><strong>Para a parede</strong><span>A4 e A3 em alta, em PDF e PNG, e uma versão para o story.</span></p>
         <b>{{ price(o.price_cents) }}</b>
-        <button type="button" class="plate" [disabled]="!recipe()" (click)="start()">Quero o arquivo</button>
       </div>
     }
     <dialog #dialog aria-labelledby="check-title" (close)="buying.set(false)">
@@ -63,18 +60,14 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
     </dialog>
   `,
   styles: `
-    :host:has(h2) { display: block; margin-top: 26px; padding-top: 20px; border-top: 1px solid #a87a35; }
-    h2 { margin: 0 0 4px; font: 700 27px/1.1 var(--title); }
-    .hint { margin: 0; font-size: 18px; font-weight: 600; }
     .way { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; margin-top: 14px; padding: 16px 18px; background: #fffaf0b0; box-shadow: inset 0 0 0 1px #a87a3580, 0 2px 5px #0003; }
     .way svg { width: 40px; fill: none; stroke: #7c1226; stroke-width: 1.5; }
     .way p { margin: 0; line-height: 1.25; }
     .way strong { display: block; font: 700 18px/1.3 Cinzel, serif; color: #7c1226; }
     .way span { font-size: 18px; font-weight: 600; }
     .way b { font: 700 23px/1 "Playfair Display", serif; color: #7c1226; white-space: nowrap; }
-    .way .plate { grid-column: 2 / -1; justify-self: start; margin: 9px 4px 4px; }
-    .plate:disabled { opacity: .55; cursor: default; }
-    dialog { box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; background: #0b0306f2; color: #3b1a16; }
+    /* The step that holds it may be out of sight. */
+    dialog { visibility: visible; box-sizing: border-box; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; background: #0b0306f2; color: #3b1a16; }
     dialog::backdrop { background: #0b0306; }
     .check { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 700px); justify-content: center; align-items: center; gap: clamp(26px, 4vw, 60px); min-height: 100%; padding: 28px 30px; }
     .wall { position: relative; }
@@ -100,6 +93,11 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
       .wall { justify-self: center; width: 190px; }
     }
     @media (max-width: 760px) {
+      .way { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; }
+      .way svg { display: none; }
+      .way p { display: contents; }
+      .way b { grid-area: 1 / 2; }
+      .way span { grid-column: 1 / -1; line-height: 1.2; }
       h1 { max-width: 205px; min-height: 84px; font-size: 33px; }
       .lead { max-width: none; }
       dl { gap: 0 16px; }

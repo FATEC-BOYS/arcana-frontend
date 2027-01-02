@@ -5,61 +5,90 @@
     </button>
     @if (error() && !hung()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="locate()">Tentar de novo</button></p> }
     @if (preview.error()) { <p class="feedback error" role="alert">{{ preview.error() }} <button type="button" class="text-link" (click)="preview.retry()">Tentar de novo</button></p> }
-    @if (home.offer()) { <button type="button" class="button" (click)="print()">Quero imprimir o meu céu</button> }
+    @if (inviting()) { <button type="button" class="button" (click)="print()">Quero imprimir o meu céu</button> }
   </div>
-  <section class="letter">
+  <section class="letter sheet">
+    <arcana-torn-paper [across]="50" [down]="64" [seed]="19" [under]="true" />
+    <i class="tape" aria-hidden="true"></i>
+    <img class="sticker" src="images/diary/butterfly-side.webp" alt="" />
     <h1>Quadro do céu</h1>
     <p class="lead">As estrelas que estavam lá em cima no dia que você não quer esquecer.</p>
-    <form #form (submit)="$event.preventDefault()">
-      <fieldset class="picks">
-        <legend>Modelo</legend>
-        @for (m of models; track m.key) {
-          <label><input type="radio" name="model" [value]="m.key" [checked]="model() === m.key" (change)="model.set(m.key)" /><span>{{ m.name }}</span></label>
-        }
-      </fieldset>
-      <fieldset class="picks">
-        <legend>Qual é a ocasião?</legend>
-        @for (o of occasions; track o.name) {
-          <label><input type="radio" name="occasion" [value]="o.name" [checked]="occasion() === o" (change)="choose(o.name)" /><span>{{ o.name }}</span></label>
-        }
-      </fieldset>
-      <div class="when">
-        <div>
-          <label for="night-date">Data</label>
-          <input id="night-date" name="date" type="date" min="1900-01-01" max="2099-12-31" [ngModel]="date()" (ngModelChange)="date.set($event); second.set(false)" />
-        </div>
-        @if (!unknown()) {
-          <div>
-            <label for="night-time">Hora</label>
-            <input id="night-time" name="time" type="time" [ngModel]="time()" (ngModelChange)="time.set($event); second.set(false)" />
-          </div>
-        }
-      </div>
-      <label class="check"><input type="checkbox" name="unknown" [ngModel]="unknown()" (ngModelChange)="unknown.set($event)" /> Não sei a hora</label>
-      @if (unknown()) { <p class="small">Mostramos o céu das nove da noite, e o quadro leva só a data.</p> }
-      @if (moments()?.length === 0) { <p class="clock" role="alert">Nesse dia o relógio foi adiantado e essa hora não existiu. Tente um pouco antes ou depois.</p> }
-      @if (moments()?.length === 2) {
-        <div class="clock" role="status">
-          Nesse dia o relógio foi atrasado e essa hora aconteceu duas vezes.
-          <button type="button" class="text-link" [attr.aria-pressed]="!second()" (click)="second.set(false)">A primeira</button>
-          <button type="button" class="text-link" [attr.aria-pressed]="second()" (click)="second.set(true)">A segunda</button>
-        </div>
+    <ol class="moons" aria-label="Etapas do quadro">
+      @for (s of steps; track s.name; let i = $index) {
+        <li [class.lit]="i <= step()">
+          <button type="button" [attr.aria-current]="i === step() ? 'step' : null" (click)="go(i)">
+            <svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9.5" /><path [attr.d]="s.moon" /></svg>{{ s.name }}
+          </button>
+        </li>
       }
-      <label for="night-place">Cidade</label>
-      <arcana-place-field fieldId="night-place" [(place)]="place" />
-      <label for="night-title">Título</label>
-      <input id="night-title" name="title" type="text" autocomplete="off" [maxlength]="lengths.title" [placeholder]="occasion().title" [ngModel]="title()" (ngModelChange)="title.set($event)" />
-      <label for="night-names">Nomes</label>
-      <input id="night-names" name="names" type="text" autocomplete="off" [maxlength]="lengths.names" placeholder="De quem é esse céu" [ngModel]="names()" (ngModelChange)="names.set($event)" />
-      <fieldset class="picks">
-        <legend>Cor</legend>
-        @for (p of palettes; track p.key) {
-          <label><input type="radio" name="palette" [value]="p.key" [checked]="palette() === p.key" (change)="palette.set(p.key)" /><span [attr.data-paper]="p.key">{{ p.name }}</span></label>
-        }
-      </fieldset>
-    </form>
-    <arcana-take-home #home [recipe]="recipe()" [preview]="preview" />
-    <p class="small credit">Estrelas: catálogo Hipparcos, por d3-celestial. O desenho é feito no nosso servidor, que só guarda seus dados se você fizer um pedido.</p>
+    </ol>
+    <!-- All the steps lie in the same place, so the paper keeps its size from one to the other. -->
+    <div class="steps" #sheets>
+      <form id="night-step-0" [class.on]="step() === 0" (submit)="next($event)">
+        <fieldset class="picks">
+          <legend>Qual é a ocasião?</legend>
+          @for (o of occasions; track o.name) {
+            <label><input type="radio" name="occasion" [value]="o.name" [checked]="occasion() === o" (change)="choose(o.name)" /><span>{{ o.name }}</span></label>
+          }
+        </fieldset>
+        <div class="when">
+          <div>
+            <label for="night-date">Data</label>
+            <input id="night-date" name="date" type="date" min="1900-01-01" max="2099-12-31" [ngModel]="date()" (ngModelChange)="date.set($event); second.set(false)" />
+          </div>
+          @if (!unknown()) {
+            <div>
+              <label for="night-time">Hora</label>
+              <input id="night-time" name="time" type="time" [ngModel]="time()" (ngModelChange)="time.set($event); second.set(false)" />
+            </div>
+          }
+        </div>
+        <label class="check"><input type="checkbox" name="unknown" [ngModel]="unknown()" (ngModelChange)="unknown.set($event)" /> Não sei a hora</label>
+        @if (unknown()) { <p class="small">Mostramos o céu das nove da noite, e o quadro leva só a data.</p> }
+      </form>
+      <form id="night-step-1" [class.on]="step() === 1" (submit)="next($event)">
+        <label for="night-place">Cidade</label>
+        <arcana-place-field fieldId="night-place" [(place)]="place" />
+        <p class="small">O céu muda de um lugar para outro. Escolha a cidade onde tudo aconteceu.</p>
+      </form>
+      <form id="night-step-2" [class.on]="step() === 2" (submit)="next($event)">
+        <label for="night-title">Título</label>
+        <input id="night-title" name="title" type="text" autocomplete="off" [maxlength]="lengths.title" [placeholder]="occasion().title" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+        <label for="night-names">Nomes</label>
+        <input id="night-names" name="names" type="text" autocomplete="off" [maxlength]="lengths.names" placeholder="De quem é esse céu" [ngModel]="names()" (ngModelChange)="names.set($event)" />
+        <p class="small">O desenho é feito no nosso servidor, que só guarda seus dados se você fizer um pedido.</p>
+      </form>
+      <div [class.on]="step() === 3">
+        <fieldset class="picks">
+          <legend>Modelo</legend>
+          @for (m of models; track m.key) {
+            <label><input type="radio" name="model" [value]="m.key" [checked]="model() === m.key" (change)="model.set(m.key)" /><span>{{ m.name }}</span></label>
+          }
+        </fieldset>
+        <fieldset class="picks">
+          <legend>Cor</legend>
+          @for (p of palettes; track p.key) {
+            <label><input type="radio" name="palette" [value]="p.key" [checked]="palette() === p.key" (change)="palette.set(p.key)" /><span [attr.data-paper]="p.key">{{ p.name }}</span></label>
+          }
+        </fieldset>
+        <arcana-take-home #home [recipe]="recipe()" [preview]="preview" />
+        <p class="small">Estrelas: catálogo Hipparcos, por d3-celestial.</p>
+      </div>
+    </div>
+    @if (moments()?.length === 0) { <p class="clock" role="alert">Nesse dia o relógio foi adiantado e essa hora não existiu. Tente um pouco antes ou depois.</p> }
+    @if (moments()?.length === 2) {
+      <div class="clock" role="status">
+        Nesse dia o relógio foi atrasado e essa hora aconteceu duas vezes.
+        <button type="button" class="text-link" [attr.aria-pressed]="!second()" (click)="second.set(false)">A primeira</button>
+        <button type="button" class="text-link" [attr.aria-pressed]="second()" (click)="second.set(true)">A segunda</button>
+      </div>
+    }
+    @if (asking()) { <p class="asking" role="alert">{{ asking() }}</p> }
+    <div class="turn">
+      @if (step()) { <button type="button" class="text-link" (click)="go(step() - 1)">Voltar</button> }
+      @if (step() < last) { <button type="submit" class="button" [attr.form]="'night-step-' + step()">Continuar</button> }
+      @else if (home.offer()) { <button type="button" class="button" (click)="print()">Quero imprimir</button> }
+    </div>
   </section>
 </div>
 <dialog #dialog aria-label="O quadro de perto" (click)="dialog.close()">

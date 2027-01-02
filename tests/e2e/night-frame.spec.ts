@@ -11,6 +11,7 @@ async function press(page: Page) {
   });
   return asked;
 }
+const step = (page: Page, name: string) => page.getByRole("list", { name: "Etapas do quadro" }).getByRole("button", { name }).click();
 const SAO_PAULO = { latitude: -23.55, longitude: -46.63, zone: "America/Sao_Paulo" };
 
 test("finds the moment of a local hour, also when the clock changed", () => {
@@ -30,15 +31,27 @@ test("the sky of a visitor is only ever the preview of the server", async ({ pag
   expect(asked).toHaveLength(1);
   expect(asked[0]).toMatchObject({ model: "watch", palette: "wine", names: "", title: "O céu de agora" });
   const first = await picture.getAttribute("src");
-  await page.getByLabel("Data").fill("2018-11-04");
+  // The next step opens when this one is filled in.
+  const on = page.getByRole("button", { name: "Continuar" }), date = page.getByLabel("Data"), now = page.locator("[aria-current='step']");
+  await on.click();
+  await expect(date).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText("Escolha a data.");
+  await expect(now).toHaveText("O dia");
+  await date.fill("2018-11-04");
   await page.getByLabel("Hora", { exact: true }).fill("00:30");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await on.click();
+  await expect(now).toHaveText("O lugar");
+  await expect(date).toBeHidden();
   await page.getByRole("combobox", { name: "Cidade" }).fill("sao paulo");
   await page.getByRole("option", { name: "São Paulo, SP", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("essa hora não existiu");
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
   await page.getByLabel("Não sei a hora").check();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect.poll(() => asked.at(-1)).toMatchObject({ date: "2018-11-04", time: null, title: "O céu do seu primeiro dia" });
   await expect(picture).not.toHaveAttribute("src", first!);
+  await step(page, "O quadro");
   await page.getByRole("radio", { name: "Rubi" }).check();
   await expect.poll(() => asked.at(-1)!["palette"]).toBe("ruby");
   for (const [name, model] of [["Linha", "line"], ["Atlas", "atlas"]]) {
@@ -47,6 +60,8 @@ test("the sky of a visitor is only ever the preview of the server", async ({ pag
   }
   // Typing asks for one drawing at the end, not for one at each letter.
   const before = asked.length;
+  await step(page, "Dedicatória");
+  await page.getByLabel("Nomes").click();
   await page.getByLabel("Nomes").pressSequentially("Marina", { delay: 30 });
   await expect.poll(() => asked.at(-1)!["names"]).toBe("Marina");
   expect(asked.length).toBe(before + 1);
@@ -61,8 +76,7 @@ test("the sky of a visitor is only ever the preview of the server", async ({ pag
   await expect(page.locator("main canvas")).toHaveCount(0);
   expect(files.filter((url) => /sky\.json|milky-way/.test(url))).toEqual([]);
   // Without an open sale nobody is invited to buy.
-  await expect(page.getByRole("button", { name: "Quero imprimir o meu céu" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Quero o arquivo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Quero imprimir/ })).toHaveCount(0);
 });
 test("says when the server cannot draw and tries again", async ({ page }) => {
   let open = false;
@@ -109,17 +123,20 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
     return route.fulfill({ json: ["review", "release", "approve", "refund"].includes(path) ? { number: 7, price_cents: 1490, email: "a@example.com", title: recipe.title, status, pix_id: "ARCANA7", created_at: 1799020800 } : order() });
   });
   await page.goto("/ceu");
-  await expect(page.getByRole("button", { name: "Quero o arquivo" })).toBeDisabled();
+  await step(page, "O quadro");
+  await expect(page.getByText(/R\$\s14,90/)).toBeVisible();
   // While something is missing, the invitation leads to it.
-  const want = page.getByRole("button", { name: "Quero imprimir o meu céu" });
+  const want = page.getByRole("button", { name: /^Quero imprimir/ });
   await want.click();
   await expect(page.getByLabel("Data")).toBeFocused();
-  await page.getByRole("radio", { name: "Linha" }).check();
   await page.getByRole("radio", { name: "Casamento" }).check();
   await page.getByLabel("Data").fill(recipe.date);
   await page.getByLabel("Hora", { exact: true }).fill(recipe.time);
+  await step(page, "O lugar");
   await page.getByRole("combobox", { name: "Cidade" }).fill("sao paulo");
   await page.getByRole("option", { name: "São Paulo, SP", exact: true }).click();
+  await step(page, "O quadro");
+  await page.getByRole("radio", { name: "Linha" }).check();
   await want.click();
   // Before the payment, everything that goes to the paper is read once more, and can still change.
   const check = page.getByRole("dialog", { name: "Está tudo certo?" });
@@ -128,8 +145,10 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   await expect(check).toBeHidden();
   // While the new art does not arrive, the old one cannot be confirmed.
   await page.route("**/api/v1/sky/preview", (route) => route.fulfill({ status: 503, json: { detail: "press_unavailable" } }));
+  await step(page, "Dedicatória");
   await page.getByLabel("Nomes").fill("Marina");
-  await page.getByRole("button", { name: "Quero o arquivo" }).click();
+  await step(page, "O quadro");
+  await want.click();
   await check.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
   await expect(check.getByRole("button", { name: "Desenhando…" })).toBeDisabled();
   await expect(check.getByRole("alert")).toBeVisible();
@@ -138,9 +157,11 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   await check.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(check.getByRole("button", { name: "Ir para o Pix" })).toBeEnabled();
   await check.getByRole("button", { name: "Quero mudar algo" }).click();
-  await page.getByLabel("Nomes").fill("");
   await expect(check).toBeHidden();
-  await page.getByRole("button", { name: "Quero o arquivo" }).click();
+  await step(page, "Dedicatória");
+  await page.getByLabel("Nomes").fill("");
+  await step(page, "O quadro");
+  await want.click();
   await page.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
   const [created] = await Promise.all([page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/orders")), page.getByRole("button", { name: "Ir para o Pix" }).click()]);
   const sent = created.postDataJSON();
