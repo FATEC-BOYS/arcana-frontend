@@ -1,8 +1,9 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
-import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
+import { Card, Chart, ChartItem, Draw, Reading, VisitorCard } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
+import { numeralOf } from "../../shared/cards/card-ranks";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
 import { careFor } from "../../shared/care/guard";
 import { pages } from "../../shared/dialogue/pages";
@@ -10,6 +11,7 @@ import { clockTrouble } from "../../shared/sky/birth";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { signName } from "../../shared/sky/zodiac";
+import { VisitorCardStore } from "../home/visitor-card.store";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
 import * as script from "./ritual.script";
@@ -60,9 +62,13 @@ export class RitualPage implements OnInit {
   private round = 0;
   private typing?: ReturnType<typeof setInterval>;
   private poll?: ReturnType<typeof setTimeout>;
-  private queue: Line[] = [];
+  private readonly visitorCard = inject(VisitorCardStore);
+  /** What the host still has to say after this line. */
+  readonly queue = signal<Line[]>([]);
   private after: () => void = () => {};
   private key = "";
+  private theme: script.Theme | null = null;
+  private turn: () => void = () => {};
   private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   private readonly hostService = inject(HostService);
@@ -75,6 +81,12 @@ export class RitualPage implements OnInit {
   readonly choices = signal<Choice[]>([]);
   readonly pending = signal<Choice[]>([]);
   readonly asking = signal<Asking | null>(null);
+  /** The way to the previous choice, without starting over. */
+  readonly back = signal<Choice | null>(null);
+  /** What the skip button does now: it never goes beyond what the host is saying. */
+  readonly skipLabel = computed(() =>
+    !this.queue().length ? "" : this.pending().length ? "Pular para a escolha" : "Pular para o fim da fala",
+  );
   readonly answer = signal("");
   readonly question = signal("");
   readonly scene = signal<Scene>("salon");
@@ -124,7 +136,9 @@ export class RitualPage implements OnInit {
     });
   }
   ngOnInit() {
-    if (this.route.snapshot.queryParamMap.get("cena") === sky.SCENE) this.climb();
+    if (this.route.snapshot.queryParamMap.get("cena") === sky.SCENE) return this.climb();
+    const pending = this.signedIn() && this.store.take();
+    if (pending) void this.resume(pending.question, pending.card);
   }
 
   choose(host: Host) {
@@ -133,10 +147,7 @@ export class RitualPage implements OnInit {
   begin() {
     this.enter();
     this.scene.set("salon");
-    this.clearCards();
-    this.mood.set("smile");
-    this.frame("talk");
-    this.say(script.GREETING, this.themeChoices());
+    this.askTheme(script.GREETING);
   }
   leave() {
     // Who has a diary did not come through the reception.
@@ -173,7 +184,8 @@ export class RitualPage implements OnInit {
 
   /** Queues spoken lines; choices appear with the last one, otherwise `after` runs on the next tap. */
   private say(texts: string[], choices: Choice[] = [], after: () => void = () => {}, who = this.host().name) {
-    this.queue = texts.flatMap(pages).map((text) => ({ who, text }));
+    this.queue.set(texts.flatMap(pages).map((text) => ({ who, text })));
+    this.back.set(null);
     this.pending.set(choices);
     this.after = after;
     this.choices.set([]);
@@ -182,8 +194,9 @@ export class RitualPage implements OnInit {
     this.next();
   }
   private next() {
-    const line = this.queue.shift();
+    const [line, ...rest] = this.queue();
     if (!line) return this.after();
+    this.queue.set(rest);
     clearInterval(this.typing);
     this.line.set(line);
     this.log.update((items) => [...items, line]);
@@ -197,42 +210,48 @@ export class RitualPage implements OnInit {
   private finish() {
     clearInterval(this.typing);
     this.shown.set(this.line()?.text.length ?? 0);
-    if (!this.queue.length) this.choices.set(this.pending());
+    if (!this.queue().length) this.choices.set(this.pending());
   }
+  /** One touch is always enough: in the middle of a line it completes the line and goes on. */
   advance() {
-    if (!this.canAdvance()) return;
     if (!this.done()) this.finish();
-    else this.next();
+    if (this.canAdvance()) this.next();
   }
   skip() {
-    if (!this.canAdvance()) return;
-    if (this.queue.length) {
-      this.log.update((items) => [...items, ...this.queue]);
-      this.line.set(this.queue[this.queue.length - 1]);
-      this.queue = [];
-    }
+    const left = this.queue();
+    if (!this.canAdvance() || !left.length) return;
+    this.log.update((items) => [...items, ...left]);
+    this.line.set(left[left.length - 1]);
+    this.queue.set([]);
     this.finish();
   }
 
-  private themeChoices(): Choice[] {
-    return [
-      ...script.THEMES.map((theme) => ({
-        label: theme.label,
-        run: () => {
-          this.mood.set(theme.mood);
-          this.say([theme.reply], [
-            ...theme.questions.map((q) => ({ label: q, run: () => this.askSpread(q) })),
-            { label: script.OWN_QUESTION, run: () => this.askOwn() },
-          ]);
-        },
-      })),
-      { label: script.OWN_QUESTION, run: () => this.askOwn() },
-    ];
+  private askTheme(lines = script.GREETING.slice(-1)) {
+    this.clearCards();
+    this.mood.set("smile");
+    this.frame("talk");
+    this.say(lines, [
+      ...script.THEMES.map((theme) => ({ label: theme.label, run: () => this.askQuestion(theme) })),
+      { label: script.OWN_QUESTION, run: () => this.askOwn(script.TO_THEMES, () => this.askTheme()) },
+    ]);
+    this.theme = null;
   }
-  private askOwn() {
+  private askQuestion(theme: script.Theme) {
+    this.theme = theme;
+    this.clearCards();
+    this.mood.set(theme.mood);
+    this.frame("talk");
+    this.say([theme.reply], [
+      ...theme.questions.map((q) => ({ label: q, run: () => void this.oneCard(q) })),
+      { label: script.OWN_QUESTION, run: () => this.askOwn(script.TO_QUESTIONS, () => this.askQuestion(theme)) },
+    ]);
+    this.back.set({ label: script.TO_THEMES, run: () => this.askTheme() });
+  }
+  private askOwn(label: string, run: () => void) {
     this.mood.set("thoughtful");
     this.say([script.ASK_OWN]);
     this.ask("question");
+    this.back.set({ label, run });
   }
   /** Opens a field in the dialogue box; call it right after the line that asks for it. */
   private ask(kind: Asking) {
@@ -246,7 +265,7 @@ export class RitualPage implements OnInit {
     const kind = this.asking();
     if (kind === "question" && text.length >= 5) {
       if (this.scene() === "observatory") void this.readSky(text);
-      else this.askSpread(text);
+      else void this.oneCard(text);
     } else if (kind === "date" && text) this.setDate(text);
     else if (kind === "time" && text) this.setTime(text);
     else if (kind === "place") void this.findPlace(text);
@@ -254,33 +273,105 @@ export class RitualPage implements OnInit {
   private spoken(text: string) {
     this.log.update((items) => [...items, { who: "Você", text }]);
   }
-  private askSpread(question: string) {
+  /** Who has no account turns a real card before anything is asked of them. */
+  private async oneCard(question: string) {
+    const current = this.watch();
     this.question.set(question);
-    this.key = "";
     this.spoken(question);
-    this.mood.set("smile");
-    this.say([script.ASK_SPREAD], [
-      { label: "Três cartas", run: () => this.commit("three_cards") },
-      { label: "Só uma", run: () => this.commit("daily") },
-    ]);
-  }
-  private commit(spread: string) {
-    if (this.signedIn()) return void this.draw(spread);
+    this.clearCards();
+    this.mood.set("thoughtful");
     this.frame("talk");
+    const seen = this.visitorCard.tonight();
+    this.say([script.SHUFFLING]);
+    this.waiting.set(true);
+    try {
+      const [card, cards] = await Promise.all([
+        seen ?? this.visitorCard.draw(),
+        this.api.request<Card[]>("/cards", "GET", undefined, undefined, false),
+        new Promise((done) => setTimeout(done, this.still || seen ? 0 : SHUFFLE_MS)),
+      ]);
+      const front = await cardFront(card.card_id, card.name, false);
+      if (!current()) return;
+      this.frame("table");
+      this.cards.set([front]);
+      const about = cards.find((c) => c.id === card.card_id);
+      if (seen) return this.tellCard(card, about, script.SEEN);
+      this.turn = () => this.tellCard(card, about, script.TURNED);
+      this.say([script.ONE_CARD], [{ label: script.TURN, run: () => this.reveal() }]);
+      this.calling.set(0);
+    } catch (e) {
+      if (!current()) return;
+      this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.oneCard(question) }]);
+    }
+    this.offerOther();
+  }
+  /** Name, number and a short reading, and only then the invitation. */
+  private tellCard(card: VisitorCard, about: Card | undefined, opening: (name: string, number: string) => string) {
+    this.revealed.set(1);
+    this.calling.set(-1);
+    this.mood.set("surprised");
+    this.frame("card");
+    this.say(
+      [opening(card.name, numeralOf(card.card_id)), ...(about ? [about[this.theme?.reads ?? "meaning"], script.ASKS(about.question)] : [])],
+      [],
+      () => this.invite(card),
+    );
+    this.offerOther();
+  }
+  private invite(card: VisitorCard) {
+    this.mood.set("smile");
+    this.frame("table");
     const go = (path: string) => () => {
-      this.store.pending = { question: this.question(), spread };
-      void this.router.navigate([path], { queryParams: { returnUrl: "/app/leitura" } });
+      this.store.pending = { question: this.question(), card };
+      void this.router.navigate([path], { queryParams: { returnUrl: "/ritual" } });
     };
-    this.say([script.ASK_NAME], [
-      { label: "Já tenho um diário", run: go("/entrar") },
+    this.say(script.KEEP, [
       { label: "Criar meu diário", run: go("/cadastro") },
+      { label: "Já tenho um diário", run: go("/entrar") },
+      { label: "Agora não", run: () => this.leave() },
     ]);
+    this.offerOther();
+  }
+  /** Another question for the same card of the night. */
+  private offerOther() {
+    const theme = this.theme;
+    this.back.set({ label: script.TO_OTHER, run: () => (theme ? this.askQuestion(theme) : this.askTheme()) });
+  }
+  /** Back from signing in: the same card and the same question, and now the whole spread. */
+  private async resume(question: string, card: VisitorCard) {
+    this.enter();
+    this.scene.set("salon");
+    const current = this.watch();
+    this.question.set(question);
+    this.mood.set("smile");
+    this.frame("table");
+    this.say([script.SHUFFLING]);
+    this.waiting.set(true);
+    try {
+      const [state, front] = await Promise.all([this.visitorCard.deliver(card), cardFront(card.card_id, card.name, false)]);
+      if (!current()) return;
+      this.cards.set([front]);
+      this.revealed.set(1);
+      const kept = state?.found.some((x) => x.card_id === card.card_id);
+      this.say([(kept ? script.KEPT : script.STILL_HERE)(card.name), script.MORE_CARDS], [
+        { label: "Três cartas", run: () => void this.draw("three_cards") },
+        { label: "Só uma", run: () => void this.draw("daily") },
+      ]);
+    } catch (e) {
+      if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.resume(question, card) }]);
+    }
+  }
+  /** Who has a diary asks the next question on its own table. */
+  private another() {
+    if (this.signedIn()) void this.router.navigate(["/app/leitura"]);
+    else this.begin();
   }
 
   private async draw(spread: string) {
     const round = this.round;
     const current = () => this.alive && round === this.round && this.mode() === "scene";
     this.clearCards();
+    this.revealed.set(0);
     this.mood.set("thoughtful");
     this.frame("talk");
     this.say([script.SHUFFLING]);
@@ -315,7 +406,7 @@ export class RitualPage implements OnInit {
       if (!current()) return;
       this.say([errorText(e)], [
         { label: "Tentar de novo", run: () => void this.draw(spread) },
-        { label: "Mudar a pergunta", run: () => this.begin() },
+        { label: "Mudar a pergunta", run: () => this.another() },
       ]);
     }
   }
@@ -332,14 +423,17 @@ export class RitualPage implements OnInit {
     if (!this.signedIn()) {
       const go = (path: string) => () =>
         void this.router.navigate([path], { queryParams: { returnUrl: `/ritual?cena=${sky.SCENE}` } });
-      return this.say([...sky.GREETING, sky.SIGN_IN], [
-        { label: "Já tenho um diário", run: go("/entrar") },
-        { label: "Criar meu diário", run: go("/cadastro") },
-      ]);
+      // The invitation is a line of its own, so skipping the greeting never lands on it.
+      return this.say(sky.GREETING, [], () =>
+        this.say([sky.SIGN_IN], [
+          { label: "Já tenho um diário", run: go("/entrar") },
+          { label: "Criar meu diário", run: go("/cadastro") },
+        ]),
+      );
     }
-    this.say(sky.GREETING, [], () => void this.invite());
+    this.say(sky.GREETING, [], () => void this.welcome());
   }
-  private async invite() {
+  private async welcome() {
     const current = this.watch();
     this.waiting.set(true);
     try {
@@ -350,7 +444,7 @@ export class RitualPage implements OnInit {
         { label: last ? sky.NEW_SKY : sky.START, run: () => this.askDate() },
       ]);
     } catch (e) {
-      if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.invite() }]);
+      if (current()) this.say([errorText(e)], [{ label: "Tentar de novo", run: () => void this.welcome() }]);
     }
   }
   private watch() {
@@ -502,7 +596,7 @@ export class RitualPage implements OnInit {
     this.frame("sky");
     this.say([sky.ASK_QUESTION], [
       ...sky.QUESTIONS.map((q) => ({ label: q, run: () => void this.readSky(q) })),
-      { label: script.OWN_QUESTION, run: () => this.askOwn() },
+      { label: script.OWN_QUESTION, run: () => this.askOwn(script.TO_QUESTIONS, () => this.askSky()) },
     ]);
   }
   private async readSky(question: string) {
@@ -539,13 +633,17 @@ export class RitualPage implements OnInit {
     return this.reading()?.facts.cards ?? [];
   }
   private revealChoice(index: number): Choice {
+    this.turn = () => this.revealNext();
     return { label: "Virar: " + this.draws()[index].position, run: () => this.reveal() };
   }
+  /** A tap on the card itself only counts while the host is offering it. */
   reveal() {
+    if (this.calling() >= 0 && this.choices().length) this.turn();
+  }
+  private revealNext() {
     const index = this.revealed();
     const card = this.draws()[index];
-    // A tap on the card itself only counts while the host is offering it.
-    if (!card || !this.choices().length) return;
+    if (!card) return;
     this.revealed.set(index + 1);
     this.calling.set(-1);
     this.frame("card", index);
@@ -595,7 +693,7 @@ export class RitualPage implements OnInit {
       this.mood.set(care.mood);
       this.say(care.lines, [
         ...care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })),
-        { label: "Fazer outra pergunta", run: () => (this.chart() ? this.askSky() : this.begin()) },
+        { label: "Fazer outra pergunta", run: () => (this.chart() ? this.askSky() : this.another()) },
         { label: this.chart() ? sky.LEAVE : "Deixar a mesa", run: () => this.leave() },
       ]);
     } else if (reading.status === "pending" || reading.status === "processing") {
@@ -620,7 +718,7 @@ export class RitualPage implements OnInit {
             { label: sky.LEAVE, run: () => this.leave() },
           ]
         : [
-            { label: "Fazer outra pergunta", run: () => this.begin() },
+            { label: "Fazer outra pergunta", run: () => this.another() },
             { label: "Deixar a mesa", run: () => this.leave() },
           ]),
     ];
