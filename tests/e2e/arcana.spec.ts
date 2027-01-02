@@ -441,6 +441,16 @@ test("public navigation hides private destinations and private layout has its ow
   await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
 });
 
+test("the salon keeps the menu in sight and a way back from the conversation", async ({ page }) => {
+  await mock(page);
+  await page.goto("/ritual");
+  await page.getByRole("button", { name: "Sentar à mesa" }).click();
+  await page.getByRole("button", { name: "Voltar ao salão" }).click();
+  await expect(page.getByRole("button", { name: "Sentar à mesa" })).toBeVisible();
+  await (await openMenu(page)).getByRole("link", { name: "Início" }).click();
+  await expect(page).toHaveURL("/");
+});
+
 test("signs out of this device only, from the bar or from the menu", async ({ page }) => {
   await session(page);
   await mock(page);

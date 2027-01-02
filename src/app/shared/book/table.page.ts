@@ -6,7 +6,6 @@ import type { TableScene } from "./table.scene";
 @Directive({
   host: {
     "(window:resize)": "measure()",
-    "(document:pointermove)": "lean($event)",
   },
 })
 export abstract class TablePage<S extends TableScene> {
@@ -77,8 +76,5 @@ export abstract class TablePage<S extends TableScene> {
     if (room.width === this.size().width && document.activeElement instanceof HTMLTextAreaElement) return;
     this.size.set(room);
     this.scene?.resize(room.width, room.height, this.kind());
-  }
-  lean(e: PointerEvent) {
-    if (!this.still && e.pointerType !== "touch") this.scene?.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   }
 }

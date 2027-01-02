@@ -14,6 +14,7 @@ import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
 import { RitualStore } from "./ritual.store";
 import * as script from "./ritual.script";
 import * as sky from "./observatory.script";
+import { TopBarComponent } from "../../shared/ui/top-bar.component";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 
 interface Choice {
@@ -44,7 +45,7 @@ const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 
 
 @Component({
   standalone: true,
-  imports: [TextCountComponent, RouterLink, RitualStageComponent, SkyWatchComponent],
+  imports: [TopBarComponent, TextCountComponent, RouterLink, RitualStageComponent, SkyWatchComponent],
   templateUrl: "./ritual.page.html",
   styleUrl: "./ritual.page.css",
 })

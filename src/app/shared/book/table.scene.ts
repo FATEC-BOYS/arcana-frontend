@@ -49,7 +49,6 @@ export abstract class TableScene {
   private readonly holders: Record<string, Object3D> = {};
   private readonly candles: { light: PointLight; base: number; seed: number }[] = [];
   private readonly glints: { mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; seed: number }[] = [];
-  private readonly pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   private readonly view: View = { x: 0, y: 0, w: 14, h: 8 };
 
   protected paper!: HTMLImageElement;
@@ -510,11 +509,6 @@ export abstract class TableScene {
     }
   }
 
-  point(x: number, y: number) {
-    this.pointer.tx = x;
-    this.pointer.ty = y;
-  }
-
   /** Fits the camera and, when the screen turns, lays the papers out again. */
   resize(w: number, h: number, kind: Kind) {
     this.wake();
@@ -550,8 +544,8 @@ export abstract class TableScene {
     const { x, y, w, h } = this.view;
     const half = Math.tan((FOV * Math.PI) / 360);
     const d = Math.max(h / (2 * half), w / (2 * half * this.camera.aspect)) * 1.02;
-    const tx = mix(x, PAGE.w / 2 - 0.4, this.closed), lean = this.pointer;
-    this.camera.position.set(tx + lean.x * 0.5, y - Math.sin(TILT) * d + lean.y * 0.35, Math.cos(TILT) * d);
+    const tx = mix(x, PAGE.w / 2 - 0.4, this.closed);
+    this.camera.position.set(tx, y - Math.sin(TILT) * d, Math.cos(TILT) * d);
     this.camera.lookAt(tx, y, 0);
     this.camera.updateMatrixWorld();
   }
@@ -590,9 +584,8 @@ export abstract class TableScene {
 
   private readonly tick = (now: number) => {
     this.frameId = requestAnimationFrame(this.tick);
-    const leaning = Math.abs(this.pointer.tx - this.pointer.x) + Math.abs(this.pointer.ty - this.pointer.y) > 0.004;
     const moving = this.tweens.size > 0 || now < this.awake;
-    const busy = moving || leaning || !!this.sparks;
+    const busy = moving || !!this.sparks;
     // Candles alone do not need every frame; with reduced motion nothing changes by itself.
     if (this.paused || document.hidden || (!busy && (this.still || now - this.last < CANDLE))) return;
     // The lamp and the papers are still most of the time, and so are their shadows.
@@ -609,8 +602,6 @@ export abstract class TableScene {
         tween.done();
       }
     }
-    this.pointer.x += (this.pointer.tx - this.pointer.x) * Math.min(1, dt * 5);
-    this.pointer.y += (this.pointer.ty - this.pointer.y) * Math.min(1, dt * 5);
     this.frameView();
     this.idle(now / 1000, dt);
     this.renderer.render(this.scene, this.camera);
