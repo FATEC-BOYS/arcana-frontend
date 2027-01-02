@@ -15,8 +15,13 @@ export interface Recipe {
 }
 /** Without the hour the server shows the sky of the early evening, when stars are out almost everywhere. */
 export const EVENING = "21:00";
-/** The file for the wall, as the server makes it. */
-export const PRINT = { dpi: 300, label: "30 × 40 cm" };
+/** The files that come with an order, as the server makes them. */
+export const FILES = [
+  { name: "A4", size: "21 × 29,7 cm", kinds: [{ key: "a4-pdf", label: "PDF", end: "a4.pdf" }, { key: "a4-png", label: "PNG", end: "a4.png" }] },
+  { name: "A3", size: "29,7 × 42 cm", kinds: [{ key: "a3-pdf", label: "PDF", end: "a3.pdf" }, { key: "a3-png", label: "PNG", end: "a3.png" }] },
+  { name: "Story", size: "Para postar", kinds: [{ key: "story", label: "Imagem", end: "story.jpg" }] },
+] as const;
+export type FileKind = (typeof FILES)[number]["kinds"][number];
 
 /** Asks the server for the small picture with the watermark. The clean one never comes here before the payment. */
 @Injectable({ providedIn: "root" })

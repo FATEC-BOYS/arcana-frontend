@@ -1,11 +1,12 @@
-import { Component, ElementRef, inject, input, signal, viewChild } from "@angular/core";
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 import { Offer, OrdersService, price } from "./orders.service";
-import { MODELS, PALETTES, PRINT, Recipe } from "./sky-press";
+import { SkyPreviewComponent } from "./sky-preview.component";
+import { MODELS, PALETTES, Recipe } from "./sky-press";
 
 const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" });
 
@@ -20,7 +21,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
       @if (!recipe()) { <p class="hint">Escolha a data, a hora e a cidade para levar o seu.</p> }
       <div class="way">
         <svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 1 9 10M20 1 31 10" /><rect x="2" y="10" width="36" height="44" /><rect x="7" y="15" width="26" height="34" /><circle cx="20" cy="29" r="9" /><path d="M20 23 21.3 27.7 26 29 21.3 30.3 20 35 18.7 30.3 14 29 18.7 27.7ZM12 44H28" /></svg>
-        <p><strong>Para a parede</strong><span>Arquivo de {{ print.label }}, em alta, para imprimir onde quiser.</span></p>
+        <p><strong>Para a parede</strong><span>A4 e A3 em alta, em PDF e PNG, e uma versão para o story.</span></p>
         <b>{{ price(o.price_cents) }}</b>
         <button type="button" class="plate" [disabled]="!recipe()" (click)="start()">Quero o arquivo</button>
       </div>
@@ -29,7 +30,9 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
       @if (buying() && offer(); as o) {
         @if (recipe(); as r) {
           <div class="check">
-            <div class="wall"><div class="frame" [attr.aria-busy]="late()">@if (picture(); as src) { <img [src]="src" alt="Prévia do quadro, com a marca d'água do Arcana" /> }</div></div>
+            <div class="wall"><div class="frame" [attr.aria-busy]="!seen()">@if (preview().picture(); as src) { <img [src]="src" alt="Prévia do quadro, com a marca d'água do Arcana" /> }</div>
+              @if (preview().error()) { <p class="feedback error" role="alert">{{ preview().error() }} <button type="button" class="text-link" (click)="preview().retry()">Tentar de novo</button></p> }
+            </div>
             <arcana-ticket kind="Conferir" tone="wine" stamp="images/diary/butterfly.webp">
               <h1 id="check-title">Está tudo <em>certo</em>?</h1>
               <p class="lead">É assim que vai sair no papel. Leia com calma: o arquivo é feito só para você.</p>
@@ -49,7 +52,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
                 @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
                 <div class="pay">
                   <b>{{ price(o.price_cents) }}</b>
-                  <button class="button" [disabled]="busy() || form.invalid || (siteKey && !captcha())">{{ busy() ? "Aguarde…" : "Ir para o Pix" }}</button>
+                  <button class="button" [disabled]="!seen() || busy() || form.invalid || (siteKey && !captcha())">{{ busy() ? "Aguarde…" : seen() ? "Ir para o Pix" : "Desenhando…" }}</button>
                 </div>
                 <p class="small">Guardamos seu e-mail e os dados deste quadro para entregar o pedido. O arquivo é liberado em até {{ o.hours }} horas depois do Pix.</p>
               </form>
@@ -76,8 +79,9 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
     .check { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 700px); justify-content: center; align-items: center; gap: clamp(26px, 4vw, 60px); min-height: 100%; padding: 28px 30px; }
     .wall { position: relative; }
     .wall::before { content: ""; position: absolute; inset: -30%; background: radial-gradient(#ffb45a38, #0000 62%); pointer-events: none; }
-    .frame { position: relative; aspect-ratio: 3 / 4; padding: 10px; background: linear-gradient(135deg, #fff0c0, #a8702c 12%, #f0cf86 22%, #74480f 38%, #dcae5c 52%, #6b410e 66%, #ffe7ae 80%, #8a5818); box-shadow: inset 0 0 0 1px #3d2408, 0 30px 46px #000c, 0 6px 12px #000a; }
+    .frame { position: relative; aspect-ratio: 848 / 1200; padding: 10px; background: linear-gradient(135deg, #fff0c0, #a8702c 12%, #f0cf86 22%, #74480f 38%, #dcae5c 52%, #6b410e 66%, #ffe7ae 80%, #8a5818); box-shadow: inset 0 0 0 1px #3d2408, 0 30px 46px #000c, 0 6px 12px #000a; }
     .frame img { display: block; width: 100%; height: 100%; box-shadow: 0 0 0 1px #3d2408; transition: opacity .35s; }
+    .wall .feedback { position: relative; margin: 16px 0 0; }
     .frame[aria-busy="true"] img { opacity: .4; }
     h1 { max-width: 330px; margin: 0 0 12px; font-size: 41px; }
     .lead { max-width: 330px; margin: 0 0 16px; font-size: 20px; line-height: 1.25; font-weight: 600; }
@@ -106,14 +110,14 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
 })
 export class TakeHomeComponent {
   readonly recipe = input.required<Recipe | null>();
-  /** The preview that hangs on the wall, and whether another one is on its way. */
-  readonly picture = input("");
-  readonly late = input(false);
+  /** The preview that hangs on the wall. */
+  readonly preview = input.required<SkyPreviewComponent>();
+  /** Nobody confirms an art that is not the one on the screen. */
+  readonly seen = computed(() => !!this.recipe() && this.preview().drawn() === this.recipe());
   readonly price = price;
   readonly models = MODELS;
   readonly palettes = PALETTES;
   readonly day = (date: string) => long.format(new Date(date));
-  readonly print = PRINT;
   readonly offer = signal<Offer | null>(null);
   readonly buying = signal(false);
   readonly busy = signal(false);
@@ -138,7 +142,7 @@ this.error.set("");
   }
   async order() {
     const recipe = this.recipe();
-    if (this.busy() || !recipe) return;
+    if (this.busy() || !recipe || !this.seen()) return;
     this.busy.set(true);
     this.error.set("");
     try {

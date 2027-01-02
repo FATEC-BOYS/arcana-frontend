@@ -1,6 +1,6 @@
 import { inject, Injectable } from "@angular/core";
 import { ArcanaService } from "../../core/api/arcana.service";
-import { Recipe } from "./sky-press";
+import { FileKind, Recipe } from "./sky-press";
 
 /** What is for sale today. Price and deadline come from the settings of the server. */
 export interface Offer { available: boolean; price_cents: number; hours: number }
@@ -29,8 +29,8 @@ export class OrdersService {
   create = (email: string, recipe: Recipe, captcha?: string) =>
     this.api.request<Order & { key: string }>("/orders", "POST", { email, recipe, ...(captcha ? { captcha_token: captcha } : {}) }, undefined, false);
   open = (ticket: Ticket) => this.api.request<Order>("/orders/open", "POST", ticket, undefined, false);
-  /** The clean file, which the server draws only for a released order. */
-  file = (ticket: Ticket) => this.api.picture("/orders/file", ticket);
+  /** A clean file, which the server draws only for a released order. */
+  file = (ticket: Ticket, file: FileKind["key"]) => this.api.picture("/orders/file", { ...ticket, file });
   review = (ticket: Ticket) => this.api.request<Review>("/orders/review", "POST", ticket, undefined, false);
   release = (ticket: Ticket) => this.api.request<Review>("/orders/release", "POST", ticket, undefined, false);
   approve = (ticket: Ticket) => this.api.request<Review>("/orders/approve", "POST", ticket, undefined, false);

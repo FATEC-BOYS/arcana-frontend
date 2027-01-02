@@ -101,7 +101,7 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
     const path = new URL(route.request().url()).pathname.split("/").at(-1)!;
     calls.push({ path, body: route.request().postDataJSON() });
     if (path === "offer") return route.fulfill({ json: { available: true, price_cents: 1490, hours: 24 } });
-    if (path === "file") return route.fulfill({ contentType: "image/jpeg", body: clean });
+    if (path === "file") return route.fulfill({ contentType: "application/pdf", body: clean });
     if (path === "paid") status = "checking";
     if (path === "release") status = "released";
     if (path === "approve") status = "waiting";
@@ -126,6 +126,20 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   for (const text of [recipe.title, "Sem nomes", "13 de julho de 2019", recipe.time, recipe.place.label, "Linha, Vinho"]) await expect(check.getByText(text, { exact: true })).toBeVisible();
   await check.getByRole("button", { name: "Quero mudar algo" }).click();
   await expect(check).toBeHidden();
+  // While the new art does not arrive, the old one cannot be confirmed.
+  await page.route("**/api/v1/sky/preview", (route) => route.fulfill({ status: 503, json: { detail: "press_unavailable" } }));
+  await page.getByLabel("Nomes").fill("Marina");
+  await page.getByRole("button", { name: "Quero o arquivo" }).click();
+  await check.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
+  await expect(check.getByRole("button", { name: "Desenhando…" })).toBeDisabled();
+  await expect(check.getByRole("alert")).toBeVisible();
+  await page.unroute("**/api/v1/sky/preview");
+  await press(page);
+  await check.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(check.getByRole("button", { name: "Ir para o Pix" })).toBeEnabled();
+  await check.getByRole("button", { name: "Quero mudar algo" }).click();
+  await page.getByLabel("Nomes").fill("");
+  await expect(check).toBeHidden();
   await page.getByRole("button", { name: "Quero o arquivo" }).click();
   await page.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
   const [created] = await Promise.all([page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/orders")), page.getByRole("button", { name: "Ir para o Pix" }).click()]);
@@ -141,7 +155,7 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   await expect(page.getByText(/R\$\s14,90/)).toBeVisible();
   await page.getByRole("button", { name: "Já paguei" }).click();
   await expect(page.getByRole("heading", { name: "Pix em análise" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Baixar o arquivo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Baixar/ })).toHaveCount(0);
 
   await page.goto("/ceu/liberar#order.seller");
   await page.getByRole("button", { name: "Liberar o arquivo" }).click();
@@ -149,9 +163,10 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   expect(calls.at(-1)).toEqual({ path: "release", body: { id: "order", key: "seller" } });
 
   await page.goto("/ceu/pedido#order.buyer");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar o arquivo" }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar A3 em PDF" }).click()]);
   expect(await readFile(await file.path())).toEqual(clean);
-  expect(calls.at(-1)).toEqual({ path: "file", body: { id: "order", key: "buyer" } });
+  expect(file.suggestedFilename()).toBe("arcana-quadro-2019-07-13-a3.pdf");
+  expect(calls.at(-1)).toEqual({ path: "file", body: { id: "order", key: "buyer", file: "a3-pdf" } });
 
   // The seller sends the money back: the file is gone for the buyer.
   await page.goto("/ceu/liberar#order.seller");
@@ -161,7 +176,7 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   expect(calls.at(-1)).toEqual({ path: "refund", body: { id: "order", key: "seller" } });
   await page.goto("/ceu/pedido#order.buyer");
   await expect(page.getByRole("heading", { name: "Valor devolvido" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Baixar o arquivo" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Baixar/ })).toHaveCount(0);
 
   // The next order of that person shows no Pix until the seller accepts it.
   status = "held";
