@@ -377,6 +377,34 @@ test("calculates an unknown-time chart without invented houses or ascendant", as
   await expect(page.locator(".planet-grid").getByText("Lua", { exact: true })).toBeVisible();
   await expect(page.locator(".natal-chart")).toHaveCount(0);
 });
+test("follows the threads between the planets of a chart", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  const place = (sign: string, position: number) => ({ sign, position });
+  const tie = (p1_name: string, aspect: string, p2_name: string, orbit: number) => ({ p1_name, aspect, p2_name, orbit });
+  const data = {
+    birth_time_known: true, svg: null, limitations: [], ascendant: place("Lib", 3),
+    planets: { sun: place("Gem", 21.5), moon: place("Leo", 0.5), venus: place("Can", 27), jupiter: place("Sco", 5.3) },
+    // The node has no medal here, and the last angle has no name.
+    aspects: [tie("Moon", "square", "Jupiter", 4.8), tie("Moon", "conjunction", "Venus", -3.6), tie("Moon", "trine", "Mean_Node", 1), tie("Sun", "quintile", "Jupiter", 0.2)],
+  };
+  await page.route("**/astrology/charts?*", (route) => route.fulfill({ json: [{ id: "c", created_at: 1, birth_input: { birth_date: "1994-06-12", birth_time: "14:30:00" } }] }));
+  await page.route("**/astrology/charts/c", (route) => route.fulfill({ json: { id: "c", created_at: 1, data } }));
+  await page.goto("/app/mapa");
+  await page.getByRole("button", { name: /12\/06\/1994/ }).click();
+  const ties = page.locator(".ties li");
+  await expect(page.getByRole("heading", { name: "Os fios do seu céu" })).toBeVisible();
+  // The closest to the exact angle comes first.
+  await expect(ties).toHaveText([/Lua e Vênus.*Conjunção/, /Lua e Júpiter.*Quadratura/]);
+  const planet = (name: string) => page.locator(".planet-grid").getByRole("button", { name });
+  await planet("Vênus").click();
+  await expect(page.getByRole("heading", { name: "Os fios de Vênus" })).toBeVisible();
+  await expect(ties).toHaveText([/Vênus e Lua.*Conjunção/]);
+  await expect(planet("Vênus")).toHaveAttribute("aria-pressed", "true");
+  await planet("Sol").click();
+  await expect(page.getByRole("heading", { name: "Os fios do Sol" })).toBeVisible();
+  await expect(ties).toHaveText([/Nenhum fio/]);
+});
 test("asks which hour it was when the clock went back on the day of birth", async ({
   page,
 }) => {

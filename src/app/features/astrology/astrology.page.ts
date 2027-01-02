@@ -8,7 +8,7 @@ import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { ClockTrouble, clockTrouble } from "../../shared/sky/birth";
 import { PlaceFieldComponent } from "../../shared/sky/place-field.component";
 import { Place } from "../../shared/sky/places.service";
-import { planetName, signName } from "../../shared/sky/zodiac";
+import { linksFrom, linksOf, ofPlanet, planetName, signName } from "../../shared/sky/zodiac";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 function localDateISO(date = new Date()) {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -47,6 +47,12 @@ export class AstrologyPage {
   readonly planets = computed(() =>
     Object.entries(this.chart()?.data.planets ?? {}).map(([key, { sign, position }]) => ({ key, sign, at: degree.format(position) })),
   );
+  /** The ties between the planets, or only those of the one that came closer. */
+  readonly ties = computed(() => {
+    const links = linksOf(this.chart()?.data), lit = this.lit();
+    return lit ? linksFrom(lit, links).map((link) => ({ ...link, from: lit, to: link.other })) : links;
+  });
+  readonly tied = computed(() => !!linksOf(this.chart()?.data).length);
   readonly pageSize = PAGE_SIZE;
   /** Width, in pixels, that the papers take from the watch. */
   readonly side = signal(0);
@@ -163,5 +169,6 @@ export class AstrologyPage {
     });
   }
   readonly planetName = planetName;
+  readonly ofPlanet = ofPlanet;
   readonly signName = signName;
 }

@@ -37,3 +37,13 @@ li.lit { z-index: 1; }
 li.lit strong { top: calc(100% + 20px); font-size: clamp(28px, 4.6cqmin, 40px); }
 li.lit span { top: calc(100% + 26px + clamp(28px, 4.6cqmin, 40px)); font-size: clamp(19px, 2.8cqmin, 24px); }
 @media (prefers-reduced-motion: reduce) { li { transition: none; } }
+
+/* The planets that a thread reaches come out of the dark with the name of the tie. */
+em { position: absolute; left: 50%; top: calc(100% + 41px); translate: -50%; padding: 1px 9px 3px; background: #3a0912d9; box-shadow: 0 0 0 1px #c9963f; color: #ffdf9e; font: 400 16px/1.25 var(--hand); white-space: nowrap; animation: tied .5s calc(.95s + var(--turn, 0) * .15s) both; }
+em.tense { box-shadow: 0 0 0 1px #d8505f; color: #ffc4b4; }
+@keyframes tied { from { opacity: 0; } }
+:host(.focusing) li.called { opacity: 1; transition-delay: calc(.9s + var(--turn, 0) * .15s); }
+li[data-side="left"] em { left: auto; right: calc(100% + 12px); top: calc(50% + 24px); translate: 0; }
+li[data-side="right"] em { left: calc(100% + 12px); top: calc(50% + 24px); translate: 0; }
+li[data-side="under"] em { top: calc(100% + 33px); translate: calc(-50% + var(--shift, 0px)); padding-inline: 6px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { em { animation: none; } :host(.focusing) li.called { transition-delay: 0s; } }

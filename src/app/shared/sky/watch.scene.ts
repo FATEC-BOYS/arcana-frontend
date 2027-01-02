@@ -6,7 +6,9 @@ import {
 } from "three";
 import { artOf } from "../cards/card-art";
 import { PLANET_STROKES } from "./glyphs";
+import { Thread } from "./threads";
 import * as prints from "./watch.prints";
+import { Link, linksFrom } from "./zodiac";
 
 /** Radii of the watch, from the rim to the heart. */
 const RIM = 3.05, BEZEL = 2.95, WELL = 2.16, HEART = 1.36;
@@ -18,6 +20,14 @@ const SETTLED = 60_000;
 /** Where the medal that is being told stands, before everything else, and how much it grows. */
 const STAGE = { y: 0.55, z: 4.2, size: 1.9 };
 const DUST = 170;
+/** Before the dark and behind the medal that is told: there stand the medals that it touches. */
+const CALLED = STAGE.z - 0.8;
+/** Before the heart of the watch: there the threads of the whole sky cross. */
+const WOVEN = 1.9;
+/** When, in milliseconds after a medal is chosen, its threads leave, how far apart and how long they take. */
+const RUN = { wait: 420, apart: 150, ms: 750 };
+/** The same for the figure of the whole sky, after the watch opened. */
+const WEAVE = { wait: 2900, apart: 130, ms: 1100 };
 /** The part of each illustration seen in its medal: centre from the left, height from the bottom, and width. */
 const LOOK: Record<string, [x: number, y: number, w: number]> = {
   "major-19": [0.5, 0.66, 0.84], "major-02": [0.52, 0.72, 0.7], "major-01": [0.5, 0.67, 0.66], "major-03": [0.55, 0.76, 0.66], "major-16": [0.56, 0.66, 0.8],
@@ -29,7 +39,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 
 export interface Body { key: string; real: number; angle: number }
 interface Seat { x: number; y: number }
-interface Coin { key: string; group: Group; seat: Vector3; halo: Sprite; face: MeshStandardMaterial; front: number; born: number }
+interface Coin { key: string; group: Group; seat: Vector3; halo: Sprite; face: MeshStandardMaterial; front: number; /** How much it came out of the dark, called by a thread. */ near: number; born: number }
 interface Plan { w: number; h: number; watch: number; y: number; coin: number; seats: Seat[] }
 /** Seats around the watch, against the clock from the right, so the order of the sky is kept. */
 const mirrored = (right: Seat[]) => [...right, ...[...right].reverse().map(({ x, y }) => ({ x: -x, y }))];
@@ -61,6 +71,8 @@ export class WatchScene {
   private readonly shards: Mesh[] = [];
   private dust?: Points;
   private coins: Coin[] = [];
+  /** The marks of the planets on the rim. */
+  private pins?: Group;
   private bodies: readonly Body[] = [];
   private gold!: MeshStandardMaterial;
   private face!: MeshPhysicalMaterial;
@@ -74,6 +86,14 @@ export class WatchScene {
   /** When the sky was found; null while it is still being looked for. */
   private opened: number | null = null;
   private lit = "";
+  private links: readonly Link[] = [];
+  /** The threads of the whole sky, and those of the medal that is told. */
+  private figure: Thread[] = [];
+  private calls: { key: string; thread: Thread; light: number }[] = [];
+  private called = 0;
+  /** The piece of the rim with the sign of the planet that is told. */
+  private sign?: Mesh<RingGeometry, MeshBasicMaterial>;
+  private gleam = 0;
   /** What darkens everything behind the medal that is being told. */
   private readonly dark = new Mesh(new PlaneGeometry(80, 60), new MeshBasicMaterial({ color: "#0b0306", transparent: true, depthWrite: false }));
   private frame = 0;
@@ -209,6 +229,10 @@ export class WatchScene {
     });
     this.add(this.rim, new RingGeometry(WELL, BEZEL, 128, 1), face, 0.172);
     this.watch.add(this.rim);
+    // Over everything, so that the sign is seen shining through the dark.
+    this.sign = new Mesh(new RingGeometry(WELL, BEZEL, 24, 1, 0, Math.PI / 6), new MeshBasicMaterial({ map: engraved, color: new Color("#ffcf80").multiplyScalar(1.5), transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false, opacity: 0 }));
+    this.sign.position.z = 0.18;
+    this.rim.add(this.sign);
     // The serrated edge that the fingers hold.
     const teeth = 200, edge = new InstancedMesh(new CylinderGeometry(0.03, 0.03, 0.2, 6).rotateX(Math.PI / 2), steel, teeth), notch = new Object3D();
     for (let i = 0; i < teeth; i++) {
@@ -369,11 +393,12 @@ export class WatchScene {
   }
 
   /** Receives the sky of the person and lets the watch open. */
-  async show(bodies: readonly Body[], start: number) {
+  async show(bodies: readonly Body[], start: number, links: readonly Link[]) {
     for (const coin of this.coins) this.clear(coin.group), this.scene.remove(coin.group);
     this.coins = [];
     this.bodies = bodies.filter((b) => PLANET_STROKES[b.key]);
     this.start = start;
+    this.links = links;
     this.paint();
     const pins = new Group();
     for (const b of this.bodies) {
@@ -383,7 +408,8 @@ export class WatchScene {
       pin.rotation.z = a + Math.PI / 2;
       pin.userData["key"] = b.key;
     }
-    this.rim.children.slice(1).forEach((old) => { this.rim.remove(old); });
+    this.pins?.removeFromParent();
+    this.pins = pins;
     this.rim.add(pins);
     const arts = await Promise.all(this.bodies.map((b) => this.load(artOf(PLANET_STROKES[b.key].arcana))));
     if (this.dead) return;
@@ -408,7 +434,7 @@ export class WatchScene {
     halo.scale.setScalar(COIN * 4.2);
     group.add(halo);
     this.scene.add(group);
-    return { key, group, seat: new Vector3(), halo, face, front: 0, born: 0 };
+    return { key, group, seat: new Vector3(), halo, face, front: 0, near: 0, born: 0 };
   }
   /** Gives every medal a seat, keeping their order and the whole circle as close as possible to the real sky. */
   private seat() {
@@ -426,10 +452,61 @@ export class WatchScene {
       const s = seats[(k + best) % n];
       this.coins[o.i].seat.set(s.x * this.spread, s.y, 0.4);
     });
+    this.weave();
+    this.call();
   }
   /** Brings one medal to the front, in the middle, while everything else goes into the dark. */
   tell(key: string) {
+    if (key === this.lit) return;
     this.lit = key;
+    this.called = performance.now() - (this.still ? SETTLED : 0);
+    this.call();
+  }
+  /** A place closer to the eye that looks the same, from here, as the one behind it. */
+  private forward(seat: Vector3, z: number, to = new Vector3()) {
+    const eye = this.camera.position, k = (eye.z - z) / (eye.z - seat.z);
+    return { at: to.copy(seat).sub(eye).multiplyScalar(k).add(eye), k };
+  }
+  /** A thread between two medals, from edge to edge, so that it never crosses a face. */
+  private tie(a: Vector3, b: Vector3, ra: number, rb: number, sag: number, width: number, tense: boolean) {
+    const along = b.clone().sub(a).normalize(), from = a.clone().addScaledVector(along, ra), to = b.clone().addScaledVector(along, -rb);
+    const bend = from.clone().lerp(to, 0.5);
+    // A loose thread: it hangs a little.
+    bend.y -= from.distanceTo(to) * sag;
+    const thread = new Thread(from, bend, to, width, tense, this.star);
+    this.scene.add(thread.group);
+    return thread;
+  }
+  private cut(threads: readonly Thread[]) {
+    for (const thread of threads) thread.group.removeFromParent(), thread.dispose();
+  }
+  private coinOf(key: string) {
+    return this.coins.find((coin) => coin.key === key);
+  }
+  /** Ties the medal that is told to each one that it touches. */
+  private call() {
+    this.cut(this.calls.map(({ thread }) => thread));
+    this.calls = [];
+    if (!this.lit || !this.plan.seats.length) return;
+    const from = new Vector3(0, this.plan.y + STAGE.y, STAGE.z - 0.3);
+    for (const { other, tense } of linksFrom(this.lit, this.links)) {
+      const coin = this.coinOf(other);
+      if (!coin) continue;
+      const { at, k } = this.forward(coin.seat, CALLED);
+      this.calls.push({ key: other, light: 0, thread: this.tie(from, at, COIN * STAGE.size, COIN * this.plan.coin * k, 0.05, 0.016, tense) });
+    }
+  }
+  /** The figure that the threads of the whole sky make between the medals, before the watch. */
+  private weave() {
+    this.cut(this.figure);
+    this.figure = [];
+    if (!this.plan.seats.length) return;
+    for (const { from, to, tense } of this.links) {
+      const [a, b] = [from, to].map((key) => this.coinOf(key));
+      if (!a || !b) continue;
+      const start = this.forward(a.seat, WOVEN), end = this.forward(b.seat, WOVEN), r = COIN * this.plan.coin * 1.1;
+      this.figure.push(this.tie(start.at, end.at, r * start.k, r * end.k, 0.015, 0.008, tense));
+    }
   }
   /** Names that follow the medals on the screen. */
   label(tags: { key: string; element: HTMLElement }[]) {
@@ -504,10 +581,33 @@ export class WatchScene {
     this.heart.position.copy(HEART_UP).multiplyScalar(up).add(new Vector3(0, 0, 0.1 + Math.sin(s * 0.9) * 0.03 * up));
     this.heart.rotation.set(-0.1 * up, 0.16 * up, 0);
     for (const { sprite, seed } of this.twinkles) sprite.material.opacity = 0.08 + 0.3 * Math.max(0, Math.sin(s * 1.1 + seed * 2.1)) ** 3;
+    this.threads(since, dt);
     this.medals(s, dt);
     this.renderer.render(this.scene, this.camera);
     this.place();
   };
+  private threads(since: number, dt: number) {
+    const k = this.still ? 1 : Math.min(1, dt * 5), run = (from: number, ms: number) => ease(Math.min(1, Math.max(0, from / ms)));
+    const told = this.bodies.find(({ key }) => key === this.lit), passed = performance.now() - this.called;
+    this.figure.forEach((thread, i) => thread.draw(this.opened === null ? 0 : run(since - WEAVE.wait - i * WEAVE.apart, WEAVE.ms), 0.55 * (1 - this.gleam)));
+    this.calls.forEach((call, i) => {
+      const gone = run(passed - RUN.wait - i * RUN.apart, RUN.ms);
+      call.light = gone;
+      call.thread.draw(gone, 1);
+    });
+    this.gleam += (+!!told - this.gleam) * k;
+    if (!this.sign) return;
+    this.sign.visible = this.gleam > 0.01;
+    this.sign.material.opacity = this.gleam;
+    if (told) this.turnSign(Math.floor((((told.real % 360) + 360) % 360) / 30));
+  }
+  /** The piece keeps the drawing of the rim under it, so it is cut again instead of turned. */
+  private turnSign(sign: number) {
+    if (!this.sign || this.sign.userData["sign"] === sign) return;
+    this.sign.userData["sign"] = sign;
+    this.sign.geometry.dispose();
+    this.sign.geometry = new RingGeometry(WELL, BEZEL, 24, 1, (sign * Math.PI) / 6, Math.PI / 6);
+  }
   private medals(s: number, dt: number) {
     let told: Coin | undefined;
     let front = 0;
@@ -516,10 +616,12 @@ export class WatchScene {
       if (lit) told = coin;
       coin.front += (+lit - coin.front) * k;
       front = Math.max(front, coin.front);
+      coin.near += ((this.calls.find((c) => c.key === coin.key)?.light ?? 0) - coin.near) * k;
+      const seat = this.forward(coin.seat, CALLED, this.seatNow), size = this.plan.coin * (1 + (seat.k - 1) * coin.near);
       const grow = spring(Math.min(1, Math.max(0, (performance.now() - coin.born) / 700)));
       coin.group.visible = performance.now() > coin.born && this.plan.seats.length > 0;
-      coin.group.scale.setScalar(Math.max(0.001, grow * (this.plan.coin + (STAGE.size - this.plan.coin) * coin.front)));
-      coin.group.position.copy(coin.seat).lerp(this.stage.set(0, this.plan.y + STAGE.y, STAGE.z), coin.front);
+      coin.group.scale.setScalar(Math.max(0.001, grow * (size + (STAGE.size - size) * coin.front)));
+      coin.group.position.copy(coin.seat).lerp(seat.at, coin.near).lerp(this.stage.set(0, this.plan.y + STAGE.y, STAGE.z), coin.front);
       coin.group.position.y += Math.sin(s * 0.8 + i) * 0.05;
       coin.group.rotation.set(-this.pointer.y * 0.2 + Math.sin(s * 0.6 + i * 2) * 0.1, this.pointer.x * 0.25 + Math.sin(s * 0.5 + i) * 0.16, 0);
       coin.face.emissiveIntensity = 1.15 + 0.6 * coin.front;
@@ -536,6 +638,7 @@ export class WatchScene {
   }
   private readonly spot = new Vector3();
   private readonly stage = new Vector3();
+  private readonly seatNow = new Vector3();
   private place() {
     const { w, h } = this.size;
     for (const { key, element, half } of this.tags) {

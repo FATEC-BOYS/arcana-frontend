@@ -70,7 +70,7 @@ input:is([type="checkbox"], .check [type="radio"]):checked::before { scale: 1; }
 .notice { max-width: 700px; margin: 22px auto; padding: 18px 26px; text-align: left; }
 
 /* a sheet of letter paper over dark blue card */
-.letter.letter { background: url("/images/book/paper.webp") center / 460px; border: 0; border-radius: 2px; outline: 1px solid #a87a3599; outline-offset: -12px; box-shadow: 8px 9px 0 -1px #25335c, 0 18px 30px #000b; color: #3b1a16; font-variant-numeric: lining-nums; }
+.letter.letter { background: url("/images/book/paper.webp") center / 460px; border: 0; border-radius: 2px; outline: 1px solid #a87a3599; outline-offset: -12px; box-shadow: 8px 9px 0 -1px #5a0d1c, 0 18px 30px #000b; color: #3b1a16; font-variant-numeric: lining-nums; }
 .letter.letter :is(h1, h2, h1 em, label, summary, .text-link) { color: #7c1226; text-shadow: none; }
 .letter.letter :is(.lead, .muted, p) { color: #3b1a16; }
 .letter.letter input:not([type="checkbox"]) { border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; color-scheme: light; font-size: 23px; font-weight: 600; }

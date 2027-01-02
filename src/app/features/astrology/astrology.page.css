@@ -30,7 +30,8 @@
 
 .found { position: relative; max-width: 780px; margin: 10px auto 60px; }
 .planet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 18px 0 22px; }
-.planet-grid > div { display: grid; grid-template-columns: 1fr auto 62px; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed #a87a35; font-weight: 600; }
+.planet-grid button { display: grid; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; grid-template-columns: 1fr auto 62px; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed #a87a35; font-weight: 600; }
+.planet-grid button:is(:hover, [aria-pressed="true"]) { background: #7c122614; }
 .planet-grid strong { color: #7c1226; }
 .planet-grid small { text-align: right; font-size: 18px; }
 .found textarea { border: 0; border-radius: 0; padding: 0 4px; background: repeating-linear-gradient(#0000 0 33px, #7c122655 33px 34px) local; color: #3d1420; font: 600 21px/34px var(--body); }
@@ -49,3 +50,17 @@
   .planet-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .pass { transition: none; } }
+
+.found h2 { margin: 6px 0 4px; font-size: 25px; }
+.ties { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 12px 0 22px; padding: 0; list-style: none; }
+.ties li { position: relative; margin: 0; padding: 9px 2px 9px 24px; border-bottom: 1px dashed #a87a35; line-height: 1.25; }
+/* A short piece of the thread, with its knot. */
+.ties li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 14px; border-top: 2px solid #b07a1f; }
+.ties li::after { content: ""; position: absolute; left: 12px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: #b07a1f; }
+.ties .tense::before { border-color: #a3182f; }
+.ties .tense::after { background: #a3182f; }
+.ties li:not(:has(strong))::before, .ties li:not(:has(strong))::after { content: none; }
+.ties strong, .ties span { display: block; }
+.ties strong { color: #7c1226; }
+.ties span { font-size: 18px; font-weight: 600; }
+@media (max-width: 560px) { .ties { grid-template-columns: 1fr; } }
