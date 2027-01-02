@@ -71,6 +71,17 @@ input[type="checkbox"]:checked::before { scale: 1; }
 .feedback.error { border-color: #ff9b9b; color: #ffe0dc; }
 .notice { max-width: 700px; margin: 22px auto; padding: 18px 26px; text-align: left; }
 
+/* a sheet of letter paper over dark blue card */
+.letter.letter { background: url("/images/book/paper.webp") center / 460px; border: 0; border-radius: 2px; outline: 1px solid #a87a3599; outline-offset: -12px; box-shadow: 8px 9px 0 -1px #25335c, 0 18px 30px #000b; color: #3b1a16; font-variant-numeric: lining-nums; }
+.letter.letter :is(h1, h2, h1 em, label, summary, .text-link) { color: #7c1226; text-shadow: none; }
+.letter.letter :is(.lead, .muted, p) { color: #3b1a16; }
+.letter.letter input:not([type="checkbox"]) { border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; color-scheme: light; font-size: 23px; font-weight: 600; }
+.letter.letter ::placeholder { color: #7d574a; }
+.letter.letter :focus-visible { outline-color: #7c1226; }
+.letter.letter .feedback { background: #7c12261a; border: 0; box-shadow: none; }
+.letter.letter input[type="checkbox"] { border-color: #7c1226; }
+.letter.letter input[type="checkbox"]::before { background: #7c1226; }
+
 /* forms */
 fieldset { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 form { display: flex; flex-direction: column; gap: 8px; }
@@ -81,25 +92,9 @@ textarea { display: block; width: 100%; resize: vertical; line-height: 1.45; }
 form .button { align-self: center; }
 .check { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .check input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--ruby-bright); }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.field-row input { width: 100%; }
 details { margin-top: 18px; border-top: 1px solid var(--line); }
 summary { padding: 12px 0; color: var(--gold-bright); font-weight: 600; cursor: pointer; }
-.ritual-tabs { display: flex; flex-wrap: wrap; gap: 28px; margin: 18px 0; border-bottom: 1px solid var(--line); }
-.ritual-tabs > * { padding: 8px 0; color: var(--muted); font-size: 21px; font-weight: 600; text-decoration: none; }
-.ritual-tabs > .active { color: var(--gold-bright); box-shadow: 0 2px var(--gold); }
 .pagination { display: flex; justify-content: space-between; gap: 20px; }
-.history-list { display: grid; gap: 10px; margin: 18px 0; }
-.history-list button { display: grid; gap: 2px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 8px; background: #16040a99; color: var(--ink); text-align: left; cursor: pointer; }
-.history-list button:hover { border-color: var(--gold); }
-.history-list strong { font-size: 21px; }
-.history-list span, .history-list small { font-size: 17px; color: var(--muted); }
-
-/* natal chart */
-.planet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0; }
-.planet-grid > div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; background: #16040a80; }
-.planet-grid strong { color: var(--gold); }
-.planet-grid small { font-size: 17px; color: var(--muted); }
 
 /* a reading on the table */
 .reading-room { text-align: center; }
@@ -132,8 +127,6 @@ blockquote { margin: 16px 0; padding: 12px 20px; border-block: 1px solid #7c1226
   footer span { display: block; }
   .page { padding: 32px 16px 44px; }
   .page.narrow { margin: 20px 12px 36px; padding: 26px 24px 24px; }
-  .field-row, .planet-grid { grid-template-columns: 1fr; }
-  .field-row { gap: 0; }
   .reading-cards { gap: 10px; }
   .reading-cards .eyebrow { font-size: 11px; line-height: 1.25; letter-spacing: 0; }
   .reading-question { font-size: 23px; }

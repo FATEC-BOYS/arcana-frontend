@@ -1,6 +1,6 @@
 /* The observatory stays behind the watch, with its moon as a halo. */
 :host { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #0a0812; color: #f4ead9; animation: appear .9s; }
-.dome { position: absolute; left: 50%; top: calc((100% + var(--head, 0px) - var(--foot, 0px)) / 2); width: max(132cqw, 196cqh); max-width: none; translate: -61% -40%; filter: brightness(.84) saturate(1.1); }
+.dome { position: absolute; left: calc((100% - var(--side, 0px)) / 2); top: calc((100% + var(--head, 0px) - var(--foot, 0px)) / 2); width: max(132cqw + var(--side, 0px) * 1.2, 228cqh); max-width: none; translate: -61% -40%; filter: brightness(.84) saturate(1.1); }
 @keyframes appear { from { opacity: 0; } }
 /* Thin circles and a slanted ray of coloured light behind the watch. */
 .orbits { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #0000 20%, #07050c8c 75%), radial-gradient(ellipse 50% 22% at 50% 70%, #c46a1a4d, #0000), linear-gradient(118deg, #0000 30%, #b46cff1c 33%, #7fd8ff1a 35%, #ffd98a26 37%, #0000 40% 58%, #ffcf8a12 62%, #0000 66%), repeating-radial-gradient(circle at 50% 38%, #0000 0 158px, #e9bd7226 159px 160px); }

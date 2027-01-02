@@ -33,7 +33,7 @@ interface Plan { w: number; h: number; watch: number; y: number; coin: number; s
 const mirrored = (right: Seat[]) => [...right, ...[...right].reverse().map(({ x, y }) => ({ x: -x, y }))];
 const WIDE: Plan = { w: 15, h: 8.7, watch: 1.12, y: 0.1, coin: 1, seats: mirrored([{ x: 4.2, y: -3.1 }, { x: 5.9, y: -1.75 }, { x: 6.7, y: 0.05 }, { x: 5.9, y: 1.85 }, { x: 4.2, y: 3.2 }]) };
 const TALL: Plan = { w: 6.9, h: 10.4, watch: 0.74, y: 0.35, coin: 0.72, seats: mirrored([{ x: 1.02, y: -3.35 }, { x: 2.6, y: -2.4 }, { x: 2.86, y: 1.3 }, { x: 2.3, y: 3.1 }, { x: 0.8, y: 4.5 }]) };
-/** On a phone with many answers open there is only room for the watch itself. */
+/** With little room there is only the watch itself. */
 const CLOSE: Plan = { w: 8.4, h: 7.4, watch: 1, y: -0.2, coin: 1, seats: [] };
 const NARROW = 600;
 /** Pixels kept between a medal, its words and the side of the screen. */
@@ -434,20 +434,20 @@ export class WatchScene {
     this.pointer.tx = x;
     this.pointer.ty = y;
   }
-  /** `head` and `foot` are the heights, in pixels, that something else covers. */
-  resize(w: number, h: number, head: number, foot: number) {
+  /** `head`, `foot` and `side` are the pixels that something else covers at the top, the bottom and the right. */
+  resize(w: number, h: number, head: number, foot: number, side = 0) {
     this.size = { w, h };
     const free = h - head - foot;
-    this.plan = w / free < 0.85 ? TALL : w < NARROW ? CLOSE : WIDE;
+    this.plan = side ? CLOSE : w / free < 0.85 ? TALL : w < NARROW ? CLOSE : WIDE;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
     const { plan } = this, tan = Math.tan(rad(this.camera.fov / 2));
     // The plan must fit above the foot; the camera looks a little lower so its centre stays in the free part.
-    const unit = Math.min(w / plan.w, free / plan.h);
+    const unit = Math.min((w - side) / plan.w, free / plan.h);
     this.unit = unit;
     this.camera.aspect = w / h;
     this.camera.position.set(0, 0, h / unit / 2 / tan);
-    this.camera.setViewOffset(w, h, 0, (foot - head) / 2, w, h);
+    this.camera.setViewOffset(w, h, side / 2, (foot - head) / 2, w, h);
     this.camera.updateProjectionMatrix();
     this.watch.scale.setScalar(plan.watch);
     this.watch.position.y = plan.y;

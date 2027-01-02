@@ -286,17 +286,50 @@ test("calculates an unknown-time chart without invented houses or ascendant", as
   await mock(page);
   await page.goto("/mapa");
   await page.getByLabel("Data de nascimento").fill("1990-07-15");
-  await page.getByLabel("Não sei meu horário de nascimento").check();
-  await page.getByLabel("Latitude", { exact: true }).fill("-23.55");
-  await page.getByLabel("Longitude", { exact: true }).fill("-46.63");
+  await page.getByLabel("Não sei a hora").check();
+  const city = page.getByRole("combobox", { name: "Cidade de nascimento" });
+  await city.fill("sao paulo");
+  await expect(page.getByRole("button", { name: "Abrir meu céu" })).toBeDisabled();
+  await page.getByRole("option", { name: "São Paulo, SP", exact: true }).click();
+  await expect(city).toHaveValue("São Paulo, SP");
   const request = page.waitForRequest(
     (req) => req.url().endsWith("/astrology/charts") && req.method() === "POST",
   );
-  await page.getByRole("button", { name: "Calcular meu mapa" }).click();
-  expect((await request).postDataJSON().birth_time).toBeNull();
+  await page.getByRole("button", { name: "Abrir meu céu" }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    birth_time: null,
+    timezone: "America/Sao_Paulo",
+    fold: null,
+  });
   await expect(page.getByText("Um retrato aproximado do céu.")).toBeVisible();
   await expect(page.locator(".planet-grid").getByText("Lua", { exact: true })).toBeVisible();
   await expect(page.locator(".natal-chart")).toHaveCount(0);
+});
+test("asks which hour it was when the clock went back on the day of birth", async ({
+  page,
+}) => {
+  await session(page);
+  await mock(page);
+  await page.route("**/astrology/charts", (route) =>
+    route.request().method() === "POST" && route.request().postDataJSON().fold === null
+      ? route.fulfill({ status: 422, json: { detail: [{ msg: "Value error, Ambiguous local time; specify fold=0 (first) or 1 (second)" }] } })
+      : route.fallback(),
+  );
+  await page.goto("/app/mapa");
+  await page.getByLabel("Data de nascimento").fill("1999-02-28");
+  await page.getByLabel("Hora", { exact: true }).fill("23:30");
+  const city = page.getByRole("combobox", { name: "Cidade de nascimento" });
+  await city.fill("sao paulo");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await city.press("ArrowDown");
+  await city.press("Enter");
+  await page.getByRole("button", { name: "Abrir meu céu" }).click();
+  const request = page.waitForRequest(
+    (req) => req.url().endsWith("/astrology/charts") && req.method() === "POST",
+  );
+  await page.getByRole("button", { name: "A segunda" }).click();
+  expect((await request).postDataJSON()).toMatchObject({ birth_time: "23:30", fold: 1 });
+  await expect(page.locator(".planet-grid")).toBeVisible();
 });
 test("catalogue search uses server cards and pages fit the viewport", async ({
   page,

@@ -1,11 +1,12 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, OnInit, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
+import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
 import { careFor } from "../../shared/care/guard";
 import { pages } from "../../shared/dialogue/pages";
+import { clockTrouble } from "../../shared/sky/birth";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
 import { signName } from "../../shared/sky/zodiac";
@@ -425,17 +426,17 @@ export class RitualPage implements OnInit {
         }),
       (e) => {
         // Daylight saving: the API explains when a local time happened twice or never.
-        const detail = e instanceof ApiError && e.status === 422 ? JSON.stringify(e.detail) : "";
+        const trouble = clockTrouble(e);
         const choose = (value: 0 | 1) => () => {
           this.birth.fold = value;
           void this.calculate();
         };
-        if (detail.includes("Ambiguous local time"))
+        if (trouble === "twice")
           this.say([sky.TWICE], [
             { label: sky.FIRST_TIME, run: choose(0) },
             { label: sky.SECOND_TIME, run: choose(1) },
           ]);
-        else if (detail.includes("did not exist")) this.askTime(sky.SKIPPED);
+        else if (trouble === "skipped") this.askTime(sky.SKIPPED);
         else
           this.say([errorText(e)], [
             { label: "Tentar de novo", run: () => void this.calculate() },

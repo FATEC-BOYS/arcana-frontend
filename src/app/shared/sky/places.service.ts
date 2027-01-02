@@ -10,6 +10,8 @@ export interface Place {
 }
 /** Rows are sorted by population; the last item lists other names of big cities abroad. */
 type Row = [name: string, country: string, region: string, lat: number, lon: number, zone: number, others?: string[]];
+/** Country whose cities need no country name and come first while the name is still incomplete. */
+const HOME = "BR";
 const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 /** Finds birthplaces in a list served with the app, so what is typed never leaves the device. */
@@ -30,17 +32,17 @@ export class PlacesService {
     const { zones, places } = await this.load();
     const [name, ...rest] = text.split(",").map(plain);
     if (name.length < 2) return [];
-    const exact = new Map<string, Place>(), partial = new Map<string, Place>();
+    const exact = new Map<string, Place>(), near = new Map<string, Place>(), far = new Map<string, Place>();
     for (const [city, country, region, latitude, longitude, zone, others = []] of places) {
       const known = [city, ...others].filter((n) => plain(n).startsWith(name));
       if (!known.length) continue;
       const best = known.find((n) => plain(n) === name) ?? known[0];
-      const label = [best, region, country === "BR" ? "" : this.countries.of(country)].filter(Boolean).join(", ");
+      const label = [best, region, country === HOME ? "" : this.countries.of(country)].filter(Boolean).join(", ");
       if (!rest.every((part) => plain(label).includes(part))) continue;
-      const group = plain(best) === name ? exact : partial;
+      const group = plain(best) === name ? exact : country === HOME ? near : far;
       if (!group.has(label)) group.set(label, { label, latitude, longitude, timezone: zones[zone] });
       if (exact.size >= limit) break;
     }
-    return [...exact.values(), ...partial.values()].slice(0, limit);
+    return [...exact.values(), ...near.values(), ...far.values()].slice(0, limit);
   }
 }

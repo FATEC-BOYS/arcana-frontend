@@ -285,11 +285,6 @@ import { HostService } from "../../shared/host/host.service";
     progress::-webkit-progress-value { background: linear-gradient(90deg, #a8700f, #ffe9a8); }
     progress::-moz-progress-bar { background: #c9903a; }
 
-    .letter { background: url("/images/book/paper.webp") center / 460px; border: 0; border-radius: 2px; outline: 1px solid #a87a3599; outline-offset: -12px; box-shadow: 8px 9px 0 -1px #25335c, 0 18px 30px #000b; color: #3b1a16; font-variant-numeric: lining-nums; }
-    .letter :is(h1, h1 em, label, summary, .text-link) { color: #7c1226; text-shadow: none; }
-    .letter :is(.lead, .muted, p) { color: #3b1a16; }
-    .letter input { border: 0; border-bottom: 2px solid #7c122666; border-radius: 0; background: none; color: #3d1420; font-size: 23px; font-weight: 600; }
-    .letter .feedback { background: #7c12261a; border: 0; box-shadow: none; }
     @media (prefers-reduced-motion: reduce) { .tag { animation: none; } }
     @media (max-width: 760px) {
       .tag { width: 272px; margin: 74px 44px 66px 0; padding-inline: 14px; }

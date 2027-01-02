@@ -1,0 +1,89 @@
+<div class="room" [class.open]="chart()">
+  <div class="sky"><arcana-sky-watch [data]="chart()?.data" [lit]="lit()" [side]="side()" (pick)="lit.set(lit() === $event ? '' : $event)" /></div>
+  @if (!chart()) {
+    <div class="papers" #papers>
+      <section class="letter">
+        <h1>Seu mapa natal</h1>
+        <p class="lead">Conte quando e onde você nasceu, e o relógio volta até lá.</p>
+        <form #form="ngForm" (ngSubmit)="calculate()">
+          <fieldset [disabled]="busy()">
+            <div class="when">
+              <div>
+                <label for="birth-date">Data de nascimento</label>
+                <input id="birth-date" name="date" type="date" [(ngModel)]="date" min="1900-01-01" [max]="today" required />
+              </div>
+              @if (!unknown) {
+                <div>
+                  <label for="birth-time">Hora</label>
+                  <input id="birth-time" name="time" type="time" [(ngModel)]="time" (ngModelChange)="trouble.set(null)" required [attr.aria-describedby]="trouble() === 'skipped' ? 'skipped' : null" />
+                </div>
+              }
+            </div>
+            @if (trouble() === "skipped") {
+              <p id="skipped" class="clock" role="alert">Nesse dia o relógio foi adiantado e essa hora não existiu. Tente um pouco antes ou depois.</p>
+            }
+            <label class="check"><input type="checkbox" name="unknown" [(ngModel)]="unknown" (ngModelChange)="trouble.set(null)" /> Não sei a hora</label>
+            @if (unknown) {
+              <p class="small">Usaremos o meio-dia. As posições ficam aproximadas, e o ascendente não aparece.</p>
+            }
+            <label for="birth-place">Cidade de nascimento</label>
+            <arcana-place-field fieldId="birth-place" [(place)]="place" />
+            @if (trouble() === "twice") {
+              <div class="clock" role="alert">
+                <p>Nesse dia o relógio foi atrasado e essa hora aconteceu duas vezes. Qual delas foi a sua?</p>
+                <button type="button" class="text-link" (click)="calculate(0)">A primeira</button>
+                <button type="button" class="text-link" (click)="calculate(1)">A segunda</button>
+              </div>
+            }
+            <button class="button" [disabled]="form.invalid || !place() || !date || date > today">{{ busy() ? "Voltando até a sua noite…" : "Abrir meu céu" }}</button>
+          </fieldset>
+        </form>
+        @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+        <p class="talk">Prefere conversar? <a class="text-link" routerLink="/ritual" [queryParams]="{ cena: 'observatorio' }">Suba ao observatório</a></p>
+      </section>
+      @if (history().length) {
+        <section class="saved" aria-labelledby="saved-title">
+          <h2 id="saved-title">Céus guardados</h2>
+          @for (item of history(); track item.id) {
+            <button type="button" class="pass" (click)="open(item.id)" [disabled]="busy()">
+              <strong>{{ item.birth_input.birth_date | date: "dd/MM/yyyy" }}</strong>
+              <span>{{ item.birth_input.birth_time ? "às " + item.birth_input.birth_time.slice(0, 5) : "sem a hora" }}</span>
+              <small>Abrir</small>
+            </button>
+          }
+          @if (offset() || history().length === pageSize) {
+            <div class="pagination">
+              <button class="text-link" (click)="page(-pageSize)" [disabled]="offset() === 0 || busy()">Mais recentes</button>
+              <button class="text-link" (click)="page(pageSize)" [disabled]="history().length < pageSize || busy()">Mais antigos</button>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+@if (chart(); as open) {
+  <section class="letter found">
+    <h1>Seu mapa natal</h1>
+    <p class="lead">{{ open.data.birth_time_known ? "As posições do seu nascimento." : "Um retrato aproximado do céu." }}</p>
+    <div class="planet-grid">
+      @for (planet of planets(); track planet.key) {
+        <div><span>{{ planetName(planet.key) }}</span><strong>{{ signName(planet.sign) }}</strong><small>{{ planet.at }}°</small></div>
+      }
+    </div>
+    @for (limit of open.data.limitations; track $index) { <p class="small">{{ limit }}</p> }
+    <form #readingForm="ngForm" (ngSubmit)="interpret()">
+      <label for="chart-question">O que você gostaria de explorar?</label>
+      <textarea id="chart-question" name="question" [(ngModel)]="question" (ngModelChange)="key = ''" required minlength="5" [maxlength]="questionMax" rows="3" [disabled]="busy()"></textarea>
+      <arcana-text-count [used]="question.length" />
+      <button class="button" [disabled]="busy() || readingForm.invalid || question.trim().length < 5">Interpretar meu mapa</button>
+    </form>
+    @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
+    <button class="text-link" (click)="back()" [disabled]="busy()">Ver outro céu</button>
+    <details>
+      <summary>Excluir este mapa</summary>
+      <p>Mapas com leituras vinculadas só podem ser removidos após excluir essas leituras.</p>
+      <button class="button secondary" (click)="remove()" [disabled]="busy()">Confirmar exclusão do mapa</button>
+    </details>
+  </section>
+}

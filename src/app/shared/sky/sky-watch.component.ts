@@ -11,7 +11,7 @@ const degree = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
   selector: "arcana-sky-watch",
   standalone: true,
   imports: [SkyWheelComponent],
-  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()" },
+  host: { "(window:resize)": "measure()", "(document:pointermove)": "lean($event)", "[class.flat]": "flat()", "[style.--foot.px]": "foot()", "[style.--head.px]": "head()", "[style.--side.px]": "side()" },
   template: `
     <img class="dome" src="images/ritual/observatory.webp" alt="" />
     <div class="orbits" aria-hidden="true"></div>
@@ -36,6 +36,8 @@ export class SkyWatchComponent {
   readonly foot = input(0);
   /** The same at the top. */
   readonly head = input(0);
+  /** The same at the right. */
+  readonly side = input(0);
   readonly pick = output<string>();
   readonly flat = signal(false);
   readonly planets = computed(() =>
@@ -61,7 +63,7 @@ export class SkyWatchComponent {
         const { WatchScene } = await import("./watch.scene");
         if (!alive) return;
         made = new WatchScene(this.canvas().nativeElement, this.still);
-        made.resize(this.root.clientWidth, this.root.clientHeight, this.head(), this.foot());
+        made.resize(this.root.clientWidth, this.root.clientHeight, this.head(), this.foot(), this.side());
         await made.build(signNames);
         if (!alive) return made.dispose();
         this.scene.set(made);
@@ -83,11 +85,12 @@ export class SkyWatchComponent {
       this.scene();
       this.foot();
       this.head();
+      this.side();
       this.measure();
     });
   }
   measure() {
-    this.scene()?.resize(this.root.clientWidth, this.root.clientHeight, this.head(), this.foot());
+    this.scene()?.resize(this.root.clientWidth, this.root.clientHeight, this.head(), this.foot(), this.side());
   }
   lean(e: PointerEvent) {
     if (!this.still && e.pointerType !== "touch") this.scene()?.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
