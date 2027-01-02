@@ -34,17 +34,40 @@ export interface Draw {
   name: string;
   position: string;
   reversed: boolean;
+  /** What the person wrote about the card; only in the portrait. */
+  words?: string;
 }
 export interface Reading {
   id: string;
   kind: "tarot" | "astrology";
   chart_id: string | null;
   question: string;
-  facts: { cards?: Draw[]; chart?: ChartData };
+  facts: { spread?: string; cards?: Draw[]; chart?: ChartData };
   status: Status;
   result: Result | null;
   error_code: string | null;
   created_at: number;
+}
+/** A major arcana found on one night. */
+export interface Encounter {
+  card_id: string;
+  name: string;
+  night: string;
+  words: string;
+}
+export interface Encounters {
+  total: number;
+  found: Encounter[];
+  tonight: Encounter | null;
+  next_night_at: number;
+  portrait_id: string | null;
+}
+/** The card of someone without an account, signed by the API. */
+export interface VisitorCard {
+  card_id: string;
+  name: string;
+  claim: string;
+  next_night_at: number;
 }
 export interface Message {
   id: string;

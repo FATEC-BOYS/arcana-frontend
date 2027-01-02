@@ -9,6 +9,7 @@ import {
 } from "../../core/api/arcana.service";
 import { Journal, Reading } from "../../core/api/models";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
+import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
 import { HostService } from "../../shared/host/host.service";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 interface Clipping {
@@ -21,7 +22,7 @@ const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key
 
 @Component({
   standalone: true,
-  imports: [RouterLink, FormsModule, DatePipe],
+  imports: [RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrl: "./diary.page.css",
 })
@@ -181,7 +182,8 @@ export class DiaryPage implements DraftAware {
   private async paste(reading: Reading, ticket: number) {
     this.clippings.set([]);
     this.turned.set(new Set());
-    const draws = reading.facts.cards ?? [];
+    // The portrait holds every major arcana: its figure is drawn instead of a pile of cards.
+    const draws = reading.facts.spread === "portrait" ? [] : reading.facts.cards ?? [];
     try {
       const clippings = await Promise.all(
         draws.map(async (d) => ({

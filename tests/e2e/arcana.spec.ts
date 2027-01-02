@@ -299,7 +299,7 @@ test("public navigation hides private destinations and private layout has its ow
   isMobile,
 }) => {
   await mock(page);
-  await page.goto("/");
+  await page.goto("/biblioteca");
   if (isMobile)
     await page.getByRole("button", { name: "Abrir navegação" }).click();
   const nav = page.getByRole("navigation");
@@ -364,7 +364,6 @@ test("preserves reading-room drafts until saved or explicitly discarded", async 
 
 test("ignores a stale unauthorized response after a newer login", async ({
   page,
-  isMobile,
 }) => {
   await session(page);
   await mock(page);
@@ -387,14 +386,13 @@ test("ignores a stale unauthorized response after a newer login", async ({
   await expect(page.getByRole("heading", { name: "Seu espaço" })).toBeVisible();
   await page.getByRole("button", { name: "Sair de todos os dispositivos" }).click();
   await expect(page).toHaveURL("/");
-  if (isMobile) await page.getByRole("button", { name: "Abrir navegação" }).click();
   await page.getByRole("link", { name: "Entrar", exact: true }).click();
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
   await page.getByRole("button", { name: /Entrar no meu livro/ }).click();
-  await expect(page).toHaveURL(/app\/diario/);
+  await expect(page).toHaveURL("/");
   releaseOldRequest?.();
-  await expect(page.getByRole("heading", { name: "Meu diário" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();
   expect(refreshCalls).toBe(0);
 });
 
@@ -505,4 +503,137 @@ test("answers a question in crisis with care instead of a reading", async ({
   await page.goto("/app/mesa/reading-1");
   await expect(page.getByRole("link", { name: "Ligar para o CVV, 188" })).toHaveAttribute("href", "tel:188");
   await expect(page.getByRole("button", { name: "Tentar a interpretação novamente" })).toHaveCount(0);
+});
+
+const majors = ["O Louco", "O Mago", "A Sacerdotisa"].map((name, i) => ({
+  id: `major-0${i}`,
+  name,
+  arcana: "major",
+  suit: null,
+  meaning: `sentido de ${name}`,
+}));
+const claim = { card_id: "major-01", name: "O Mago", claim: "major-01.1.signed" };
+const soon = () => Math.floor(Date.now() / 1000) + 3600;
+const night = (i: number, words = "") => ({ card_id: majors[i].id, name: majors[i].name, night: `2026-10-1${i}`, words });
+/** The API of the nameless card, with a catalogue of three arcana. */
+async function nameless(page: Page, start: ReturnType<typeof night>[] = [], portrait: object = reading) {
+  // Without the typewriter, each touch moves exactly one line.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  let found = start;
+  let tonight: ReturnType<typeof night> | null = null;
+  const state = () => ({ total: majors.length, found, tonight, next_night_at: soon(), portrait_id: null });
+  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: majors }));
+  await page.route(/\/api\/v1\/encounters/, async (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname.replace("/api/v1", "");
+    const body = req.postDataJSON();
+    calls.push({ method: req.method(), path, body });
+    if (path === "/encounters/visitor") return route.fulfill({ json: { ...claim, next_night_at: soon() } });
+    if (path === "/encounters/portrait") return route.fulfill({ status: 202, json: portrait });
+    if (req.method() === "POST") {
+      tonight = body.claim ? night(1) : night(found.length);
+      found = [...found, tonight];
+    }
+    if (req.method() === "PUT") {
+      const saved = { ...found.find((x) => path.endsWith(x.card_id))!, words: body.words };
+      found = found.map((x) => (x.card_id === saved.card_id ? saved : x));
+      return route.fulfill({ json: saved });
+    }
+    return route.fulfill({ json: state() });
+  });
+  return calls;
+}
+/** Reads every line of the host to the end and returns what was said. */
+async function listen(page: Page) {
+  const line = page.locator(".box .sr").first();
+  const more = page.getByRole("button", { name: "Continuar" });
+  const heard: string[] = [];
+  await more.waitFor();
+  while (await more.count()) {
+    const current = (await line.textContent()) ?? "";
+    heard.push(current);
+    await more.click();
+    await expect(line).not.toHaveText(current);
+  }
+  return heard.join(" ");
+}
+
+test("a visitor turns a card and the diary receives that same card", async ({ page }) => {
+  await mock(page);
+  const calls = await nameless(page);
+  await page.goto("/");
+  await expect(page.getByText("0 de 3")).toBeVisible();
+  await page.getByRole("button", { name: "Virar a carta da noite" }).click();
+  await expect(page.getByRole("heading", { name: "O Mago" })).toBeVisible();
+  await listen(page);
+  await page.getByRole("button", { name: "Criar meu diário" }).click();
+  await page.getByLabel("Como podemos chamar você?").fill("Ale");
+  await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
+  await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
+  await page.getByRole("button", { name: "Começar meu diário" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByText("1 de 3")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rever a carta de hoje" })).toBeEnabled();
+  const turns = calls.filter((x) => x.method === "POST" && x.path === "/encounters");
+  expect(turns).toHaveLength(1);
+  expect(turns[0].body).toMatchObject({ claim: claim.claim });
+  expect(await page.evaluate(() => localStorage.getItem("arcana.visitor-card"))).toBeNull();
+});
+
+test("keeps the words of the night and shows the card again without another draw", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  const calls = await nameless(page, [night(0, "Recomecei.")]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Virar a carta da noite" }).click();
+  await listen(page);
+  await page.getByLabel("Suas palavras sobre a carta").fill("Nas minhas mãos.");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await page.getByRole("button", { name: "Rever a carta de hoje" }).click();
+  await listen(page);
+  await expect(page.getByLabel("Suas palavras sobre a carta")).toHaveValue("Nas minhas mãos.");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByRole("button", { name: "Rever a carta de hoje" })).toBeEnabled();
+  await page.getByRole("button", { name: "Rever O Louco" }).press("Enter");
+  await listen(page);
+  await expect(page.getByLabel("Suas palavras sobre a carta")).toHaveValue("Recomecei.");
+  expect(calls.filter((x) => x.method === "POST")).toHaveLength(1);
+});
+
+test("after the last arcana the nameless card shows the person", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  await nameless(page, [night(0), night(1), night(2)]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Olhar de novo para a carta" }).click();
+  await expect(page.getByRole("heading", { name: user.name })).toBeVisible();
+  expect(await listen(page)).toContain(result.summary);
+  await page.getByRole("button", { name: "Abrir no meu diário" }).click();
+  await expect(page).toHaveURL("/app/mesa/reading-1");
+});
+
+test("a portrait stopped for care opens help and lets the person rewrite", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  await nameless(page, [night(0), night(1), night(2)], { ...reading, status: "failed", result: null, error_code: "guard_crisis" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Olhar de novo para a carta" }).click();
+  await listen(page);
+  await expect(page.getByRole("button", { name: "Ligar para o CVV, 188" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rever O Mago" })).toBeVisible();
+});
+
+test("the wheel leads to every place and survives an unavailable API", async ({ page }) => {
+  await mock(page);
+  await page.route("**/api/v1/cards", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Virar a carta da noite" })).toBeDisabled();
+  await page.getByRole("button", { name: "Baralho" }).click();
+  await page.getByRole("link", { name: "Ver o baralho" }).click();
+  await expect(page).toHaveURL("/biblioteca");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Observatório" }).click();
+  await page.getByRole("button", { name: "Observatório" }).click();
+  await expect(page).toHaveURL("/ritual?cena=observatorio");
 });

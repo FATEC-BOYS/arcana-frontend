@@ -1,6 +1,7 @@
 # Estado
 
 - [x] Direção visual, home, navegação responsiva e redução de movimento
+- [x] A carta sem nome na home: um arcano maior por noite, desenho do caminho e retrato da pessoa
 - [x] Autenticação, recuperação, perfil, sessão renovável e isolamento de respostas antigas
 - [x] Catálogo real, tiragem, resultado, evidências e conversa
 - [x] Diário, favoritos e histórico paginado

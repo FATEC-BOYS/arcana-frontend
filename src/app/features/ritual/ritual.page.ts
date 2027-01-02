@@ -5,6 +5,7 @@ import { Card, Chart, ChartItem, Draw, Reading } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { Host, HOSTS, HostService, Mood } from "../../shared/host/host.service";
 import { careFor } from "../../shared/care/guard";
+import { pages } from "../../shared/dialogue/pages";
 import { Place, PlacesService } from "../../shared/sky/places.service";
 import { signName } from "../../shared/sky/zodiac";
 import { Scene, RitualStageComponent, Shot } from "./ritual-stage.component";
@@ -28,7 +29,6 @@ interface Line {
   who: string;
   text: string;
 }
-const MAX_LINE = 160;
 const TYPE_MS = 22;
 const POLL_MS = 2500;
 /** Long enough to watch the shuffle even when the API answers at once. */
@@ -36,16 +36,6 @@ const SHUFFLE_MS = 2200;
 const degree = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const brDate = (iso: string) => iso.split("-").reverse().join("/");
 const localToday = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-/** Splits long API texts into dialogue-sized lines without cutting sentences. */
-function pages(text: string) {
-  const out: string[] = [];
-  for (const part of text.match(/[^.!?…]+(?:[.!?…]+["”»)]*\s*|$)/g) ?? [text]) {
-    const last = out.length - 1;
-    if (last >= 0 && (out[last] + part).length <= MAX_LINE) out[last] += part;
-    else out.push(part);
-  }
-  return out.map((p) => p.trim()).filter(Boolean);
-}
 
 @Component({
   standalone: true,

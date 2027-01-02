@@ -1,0 +1,58 @@
+<svg viewBox="-400 -400 800 800">
+  <defs>
+    <linearGradient id="wheel-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff0c4" /><stop offset=".5" stop-color="#d9a552" /><stop offset="1" stop-color="#8a5526" />
+    </linearGradient>
+    <radialGradient id="wheel-velvet">
+      <stop stop-color="#7c1226" stop-opacity=".75" /><stop offset=".72" stop-color="#2a0812" stop-opacity=".88" /><stop offset="1" stop-color="#14040a" stop-opacity=".95" />
+    </radialGradient>
+    <radialGradient id="wheel-light" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="470">
+      <stop offset=".2" stop-color="#ffe6b0" /><stop offset="1" stop-color="#ffe6b0" stop-opacity="0" />
+    </radialGradient>
+    <path id="wheel-words" d="M-224 0A224 224 0 1 1 224 0A224 224 0 1 1 -224 0" />
+  </defs>
+  <g aria-hidden="true">
+    <path class="rays slow" [attr.d]="rays" fill="url(#wheel-light)" />
+    <circle r="304" fill="url(#wheel-velvet)" />
+    <g fill="none" stroke="url(#wheel-gold)">
+      <path class="slow" [attr.d]="sun" fill="url(#wheel-gold)" fill-opacity=".28" stroke-width="1.4" />
+      <circle r="308" stroke-width="5" />
+      <circle r="299" stroke-width="1" />
+      <path [attr.d]="ticks" stroke-width="1.2" opacity=".7" />
+      <circle r="240" stroke-width="2.5" />
+      <circle r="208" stroke-width="1" />
+      <path class="back" [attr.d]="star()" stroke-width=".7" opacity=".42" />
+    </g>
+    <text class="back words">
+      <textPath href="#wheel-words" textLength="1380">CADA NOITE UM ARCANO ✦ CADA ARCANO UMA PERGUNTA ✦ A ÚLTIMA CARTA NÃO TEM NOME ✦</textPath>
+    </text>
+    @if (needle() !== null) {
+      <g class="needle" [style.transform]="'rotate(' + needle() + 'deg)'">
+        <path d="M312 0L322 -5L366 0L322 5Z" fill="url(#wheel-gold)" />
+        <path d="M336 0L343 -13L350 0L343 13Z" fill="#ffe6b0" />
+      </g>
+    }
+  </g>
+  @for (n of numerals(); track n.id) {
+    @if (found().has(n.id)) {
+      <g
+        class="numeral lit"
+        role="button"
+        [attr.tabindex]="revealing() ? -1 : 0"
+        [attr.aria-label]="'Rever ' + n.name"
+        (click)="pick.emit(n.id)"
+        (keydown.enter)="pick.emit(n.id)"
+        (keydown.space)="pick.emit(n.id); $event.preventDefault()"
+      >
+        <circle class="reach" [attr.cx]="n.x" [attr.cy]="n.y" r="34" />
+        <circle [attr.cx]="n.x" [attr.cy]="n.y" r="21" />
+        <text [attr.x]="n.x" [attr.y]="n.y" [style.font-size.px]="n.size">{{ n.text }}</text>
+      </g>
+    } @else {
+      <g class="numeral" aria-hidden="true">
+        <circle [attr.cx]="n.x" [attr.cy]="n.y" r="21" />
+        <text [attr.x]="n.x" [attr.y]="n.y" [style.font-size.px]="n.size">{{ n.text }}</text>
+      </g>
+    }
+  }
+</svg>

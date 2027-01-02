@@ -120,3 +120,4 @@ form .kit-button { display: block; width: min(330px, 100%); margin: 0 auto 6px; 
   .cuttings strong { font-size: 17px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.portrait { width: min(260px, 70%); margin: 8px auto; color: var(--wine); }

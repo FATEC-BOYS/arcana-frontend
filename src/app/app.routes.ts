@@ -51,6 +51,13 @@ export const routes: Routes = [
     ],
   },
   {
+    path: "",
+    pathMatch: "full",
+    title: "Arcana | A carta sem nome",
+    loadComponent: () =>
+      import("./features/home/home.page").then((m) => m.HomePage),
+  },
+  {
     path: "ritual",
     title: "O ritual | Arcana",
     loadComponent: () =>
@@ -74,13 +81,6 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./layouts/public.layout").then((m) => m.PublicLayout),
     children: [
-      {
-        path: "",
-        pathMatch: "full",
-        title: "Arcana | Reflexão e simbolismo",
-        loadComponent: () =>
-          import("./features/home/home.page").then((m) => m.HomePage),
-      },
       {
         path: "biblioteca",
         title: "Biblioteca de cartas | Arcana",

@@ -55,6 +55,9 @@
         </header>
         <p class="dateline">{{ r.created_at * 1000 | date: "dd/MM/yyyy" }} <i></i> {{ statusLabel(r.status) }}</p>
         <h2 class="headline">{{ r.question }}</h2>
+        @if (r.facts.spread === "portrait") {
+          <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
+        }
         @if (clippings().length) {
           <div class="collage" [class.single]="clippings().length === 1">
             @for (c of clippings(); track $index) {

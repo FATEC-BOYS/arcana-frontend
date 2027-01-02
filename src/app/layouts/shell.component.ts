@@ -20,6 +20,7 @@ import { RouterLink, RouterLinkActive } from "@angular/router";
         (click)="menuOpen.set(false)"
       >
         @if (privateArea()) {
+          <a routerLink="/">A carta da noite</a>
           <a routerLink="/ritual">O ritual</a>
           <a routerLink="/app/leitura" routerLinkActive="active">Consultar</a>
           <a routerLink="/app/mapa" routerLinkActive="active">Mapa natal</a>

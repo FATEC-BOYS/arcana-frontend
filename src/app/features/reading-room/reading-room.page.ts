@@ -12,10 +12,11 @@ import { Journal, Message, Reading } from "../../core/api/models";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
 import { CareNoteComponent } from "../../shared/care/care-note.component";
 import { careFor } from "../../shared/care/guard";
+import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
 import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
 @Component({
   standalone: true,
-  imports: [CareNoteComponent, TarotCardComponent, FormsModule, RouterLink, DatePipe],
+  imports: [CareNoteComponent, NamelessFigureComponent, TarotCardComponent, FormsModule, RouterLink, DatePipe],
   template: ` <section class="page reading-room">
     @if (loading()) {
       <p class="feedback" role="status">Abrindo sua leitura…</p>
@@ -33,9 +34,24 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
         {{ r.kind === "tarot" ? "As cartas na mesa" : "Um olhar para o céu" }},
         {{ r.created_at * 1000 | date: "dd/MM/yyyy" }}
       </p>
-      <h1>Um instante.<br /><em>Novas perspectivas.</em></h1>
+      @if (r.facts.spread === "portrait") {
+        <h1>A carta sem nome <em>é você.</em></h1>
+      } @else {
+        <h1>Um instante.<br /><em>Novas perspectivas.</em></h1>
+      }
       <p class="reading-question">{{ r.question }}</p>
-      @if (r.kind === "tarot") {
+      @if (r.facts.spread === "portrait") {
+        <arcana-nameless-figure class="portrait" [path]="r.facts.cards ?? []" [total]="r.facts.cards?.length ?? 0" />
+        <ol class="nights">
+          @for (card of r.facts.cards; track card.card_id) {
+            <li>
+              <span class="eyebrow">{{ card.position }}</span>
+              <strong>{{ card.name }}</strong>
+              @if (card.words) { <q>{{ card.words }}</q> }
+            </li>
+          }
+        </ol>
+      } @else if (r.kind === "tarot") {
         <div class="reading-cards">
           @for (card of r.facts.cards; track card.card_id; let i = $index) {
             <div>
@@ -255,6 +271,10 @@ import { TarotCardComponent } from "../../shared/ui/tarot-card.component";
   host: { "[class.sky]": "reading()?.kind === 'astrology'" },
   styles: `
     :host::before { content: ""; position: fixed; z-index: -1; inset: 0; background: linear-gradient(#14040ab3, #14040a80 45%, #14040ab3), url("/images/ritual/table.webp") center / cover; }
+    .portrait { width: min(340px, 80vw); margin: 10px auto 24px; color: var(--gold-bright); }
+    .nights { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 26px; margin: 0 0 30px; padding: 0; list-style: none; text-align: left; }
+    .nights li { display: flex; flex-direction: column; margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .nights q { color: var(--muted); font: 500 24px/1.2 var(--hand); overflow-wrap: anywhere; }
     :host(.sky)::before { background-image: linear-gradient(#0a0614b3, #0a061480 45%, #0a0614b3), url("/images/ritual/observatory.webp"); }
   `,
 })
