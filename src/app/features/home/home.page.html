@@ -1,135 +1,122 @@
-<main
-  id="main"
-  class="home"
-  [class]="stage().kind"
-  [class.revealing]="face().kind !== 'blank'"
-  [style.--x.px]="light().x"
-  [style.--y.px]="light().y"
->
-  <div class="scenery" aria-hidden="true"></div>
-  <div class="velvet" aria-hidden="true"></div>
-  <arcana-sparks />
-
-  <div class="stage" [style.width.px]="stage().width" [style.height.px]="stage().height" [style.--scale]="stage().scale">
-    <header>
-      <h1>Arcana</h1>
-      <p>A carta sem nome</p>
-    </header>
-    <nav class="account" aria-label="Sua conta">
-      @if (signedIn()) {
-        <a routerLink="/app/conta">Minha conta</a>
-      } @else {
-        <a routerLink="/entrar" [queryParams]="{ returnUrl: '/' }">Entrar</a>
-        <a routerLink="/cadastro" [queryParams]="{ returnUrl: '/' }">Criar conta</a>
-      }
-    </nav>
-    @if (majors().length) {
-      <p class="count"><b>{{ path().length }} <small>de {{ majors().length }}</small></b> <span>arcanos encontrados</span></p>
-    }
-
-    <div class="host" aria-hidden="true">
-      @for (m of moods; track m) {
-        <img [class.on]="m === mood()" [src]="host().poses[m]" alt="" />
-      }
-    </div>
-
-    <section
-      class="wheel"
-      aria-label="A carta da noite"
-      [style.left.px]="stage().wheel.x"
-      [style.top.px]="stage().wheel.y"
-      [style.scale]="stage().wheel.scale"
-    >
-      <arcana-wheel
-        [cards]="majors()"
-        [found]="found()"
-        [needle]="stage().kind === 'wide' ? (place()?.angle ?? null) : null"
-        [revealing]="face().kind !== 'blank'"
-        (pick)="review($event)"
-      />
-      <div class="card" aria-hidden="true">
-        <div class="body" [style.transform]="'rotateY(' + tilt().y + 'deg) rotateX(' + tilt().x + 'deg)'">
-          <div class="paper">
-            <span class="unknown" [style.opacity]="face().kind === 'person' ? 0 : 1 - path().length / (majors().length || 1)">?</span>
-            @if (state() && path().length > 1 && face().kind !== "arcana") {
-              <arcana-nameless-figure class="figure" [class.whole]="face().kind === 'person'" [path]="path()" [total]="majors().length || path().length" />
-            }
-            @if (face().kind === "person") {
-              <b class="signature">{{ firstName() }}</b>
-            }
-          </div>
-          <img class="frame" src="images/ui/card-front.webp" alt="" />
-          @if (face(); as f) {
-            @if (f.kind === "arcana") {
-              <img class="art" [src]="f.image" alt="" />
-            }
-          }
-        </div>
-      </div>
-      @if (face().kind === "blank") {
-        <button type="button" class="turn" [disabled]="busy() || !ready()" (click)="look()">{{ action() }}</button>
-      } @else {
-        <div class="name">
-          <h2 [class.long]="title().length > 11">{{ title() }}</h2>
-          <p>{{ subtitle() }}</p>
-        </div>
-      }
-    </section>
-
-    @if (face().kind === "blank") {
-      <nav class="places" aria-label="Lugares do Arcana">
-        @for (p of places; track p.name; let i = $index) {
-          @let at = stage().place(i, p.angle);
-          <button type="button" [class.on]="place() === p" [attr.aria-pressed]="place() === p" [style.left.px]="at.x" [style.top.px]="at.y" (click)="visit(p)">
-            <span class="window"><img [src]="p.image" [style.object-position]="p.focus" alt="" /></span>
-            <b>{{ p.name }}</b>
-          </button>
-        }
-      </nav>
-    }
-
-    <section class="box" [attr.aria-label]="host().name">
-      <h2>{{ host().name }}</h2>
-      <img class="portrait" [src]="host().portrait" alt="" />
-      <p class="sr" aria-live="polite">{{ line() }}</p>
-      <p class="text" aria-hidden="true">{{ typed() }}</p>
-      @if (more()) {
-        <div class="options"><button type="button" class="link" (click)="next()">Continuar</button></div>
-      } @else if (asking()) {
-        <form (submit)="keep($event)">
-          <label class="sr" for="words">Suas palavras sobre a carta</label>
-          <textarea
-            id="words"
-            rows="2"
-            aria-describedby="words-use"
-            [maxLength]="wordsMax"
-            [value]="words()"
-            (input)="words.set($any($event.target).value)"
-          ></textarea>
-          <button type="submit" [disabled]="busy()">Guardar</button>
-          <small id="words-use">{{ wordsUse }}</small>
-        </form>
-      } @else {
-        @if (waiting()) {
-          <span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>
-        }
-        <div class="options">
-          @if (place(); as p) {
-            <a class="link" [routerLink]="p.path" [queryParams]="p.query">{{ p.enter }}</a>
-          }
-          @for (c of choices(); track c.label) {
-            <button type="button" class="link" (click)="c.run()">{{ c.label }}</button>
-          }
-          @if (face().kind === "arcana" || waiting()) {
-            <button type="button" class="link" (click)="close()">Voltar à roda</button>
-          }
-        </div>
-      }
-    </section>
-    <small class="fine">Entretenimento e reflexão.</small>
-  </div>
-
-  @for (n of [flash()]; track n) {
-    @if (n) { <div class="flash" aria-hidden="true"></div> }
+<main id="main" class="home" [class]="kind() + ' ' + book()">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  @if (!drawn() && book() !== "flat") {
+    <p class="loading" aria-hidden="true">{{ titles.title }}</p>
   }
+
+  <h1 class="sr">{{ titles.title }}</h1>
+  <p class="sr">{{ titles.subtitle }}</p>
+
+  <nav class="account" aria-label="Sua conta">
+    @if (kind() === "tall" && book() === "open") {
+      <button type="button" class="leaf" (click)="looking.set(looking() === 'card' ? 'stamps' : 'card')">
+        {{ looking() === "card" ? "Ver meus selos" : "Voltar à carta" }}
+      </button>
+    }
+    @if (signedIn()) {
+      <a routerLink="/app/conta">Minha conta</a>
+    } @else {
+      <a routerLink="/entrar" [queryParams]="{ returnUrl: '/' }">Entrar</a>
+      <a routerLink="/cadastro" [queryParams]="{ returnUrl: '/' }">Criar conta</a>
+    }
+  </nav>
+
+  <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">
+    @for (p of places; track p.name; let i = $index) {
+      @let at = frames()[i];
+      <button
+        type="button"
+        [attr.aria-pressed]="place() === p"
+        [style.left.%]="at.x * 100"
+        [style.top.%]="at.y * 100"
+        [style.width.%]="at.w * 100"
+        [style.height.%]="at.h * 100"
+        (click)="visit(p)"
+        (pointerenter)="hovered.set(i)"
+        (pointerleave)="hovered.set(-1)"
+        (focus)="hovered.set(i)"
+        (blur)="hovered.set(-1)"
+      >{{ p.name }}</button>
+    }
+  </nav>
+
+  <section class="paper ticket" data-paper="ticket" aria-label="A carta da noite">
+    @if (face().kind === "blank") {
+      <button type="button" [disabled]="busy() || !ready()" (click)="look()" (focus)="looking.set('card')" (pointerenter)="raise(true)" (pointerleave)="raise(false)">{{ action() }}</button>
+    }
+  </section>
+  <section class="paper caption" data-paper="caption">
+    @if (face(); as f) {
+      @if (f.kind === "arcana" && book() === "flat") {
+        <img [src]="f.image" alt="" />
+      }
+      @if (f.kind !== "blank") {
+        <h2>{{ title() }}</h2>
+        <p>{{ subtitle() }}</p>
+      }
+    }
+  </section>
+
+  <section class="paper note" data-paper="note" [attr.aria-label]="host().name">
+    <p class="sr" aria-live="polite">{{ line() }}</p>
+    <p class="text" aria-hidden="true">{{ typed() }}</p>
+    @if (more()) {
+      <div class="options"><button type="button" class="link" (click)="next()">Continuar</button></div>
+    } @else if (asking()) {
+      <form (submit)="keep($event)">
+        <label class="sr" for="words">Suas palavras sobre a carta</label>
+        <textarea
+          id="words"
+          rows="2"
+          aria-describedby="words-use"
+          [maxLength]="wordsMax"
+          [value]="words()"
+          (input)="words.set($any($event.target).value)"
+        ></textarea>
+        <div>
+          <small id="words-use">{{ wordsUse }}</small>
+          <button type="submit" class="slip" [disabled]="busy()">Guardar</button>
+        </div>
+      </form>
+    } @else {
+      @if (waiting()) {
+        <span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>
+      }
+      <div class="options">
+        @if (place(); as p) {
+          <a class="slip" [routerLink]="p.path" [queryParams]="p.query">{{ p.enter }}</a>
+        }
+        @for (c of choices(); track c.label) {
+          <button type="button" [class]="$first ? 'slip' : 'link'" (click)="c.run()">{{ c.label }}</button>
+        }
+        @if (face().kind === "arcana" || waiting()) {
+          <button type="button" class="link" (click)="close()">Voltar ao diário</button>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="paper sheet" data-paper="sheet" aria-label="Arcanos encontrados">
+    @if (majors().length) {
+      <p class="count"><b>{{ path().length }} de {{ majors().length }}</b> arcanos encontrados</p>
+    }
+    @for (card of majors(); track card.id; let i = $index) {
+      @if (found().has(card.id)) {
+        @let at = grid()[i];
+        <button
+          type="button"
+          [attr.aria-label]="'Rever ' + card.name"
+          [title]="card.name"
+          [style.left.%]="at.x * 100"
+          [style.top.%]="at.y * 100"
+          [style.width.%]="at.w * 100"
+          [style.height.%]="at.h * 100"
+          (click)="review(card.id)"
+          (focus)="looking.set('stamps')"
+        >{{ book() === "flat" ? card.name : "" }}</button>
+      }
+    }
+  </section>
+  <small class="fine">Entretenimento e reflexão.</small>
 </main>

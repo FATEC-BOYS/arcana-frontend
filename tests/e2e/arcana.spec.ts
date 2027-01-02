@@ -545,7 +545,7 @@ async function nameless(page: Page, start: ReturnType<typeof night>[] = [], port
 }
 /** Reads every line of the host to the end and returns what was said. */
 async function listen(page: Page) {
-  const line = page.locator(".box .sr").first();
+  const line = page.locator(".note .sr").first();
   const more = page.getByRole("button", { name: "Continuar" });
   const heard: string[] = [];
   await more.waitFor();
@@ -623,7 +623,7 @@ test("a portrait stopped for care opens help and lets the person rewrite", async
   await expect(page.getByRole("button", { name: "Rever O Mago" })).toBeVisible();
 });
 
-test("the wheel leads to every place and survives an unavailable API", async ({ page }) => {
+test("the diary leads to every place and survives an unavailable API", async ({ page }) => {
   await mock(page);
   await page.route("**/api/v1/cards", (route) => route.abort());
   await page.goto("/");

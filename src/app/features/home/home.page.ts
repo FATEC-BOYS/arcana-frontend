@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal, viewChild } from "@angular/core";
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked, viewChild } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { ApiError, ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters, Reading, VisitorCard } from "../../core/api/models";
@@ -7,12 +7,10 @@ import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
 import { pages } from "../../shared/dialogue/pages";
 import { HostService, Mood } from "../../shared/host/host.service";
-import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
+import type { BookScene, Side } from "./book/book.scene";
+import { frameAt, kindFor, layoutFor, stampGrid } from "./book/layout";
 import * as script from "./home.script";
-import { SparksComponent } from "./sparks.component";
-import { stageFor } from "./stage";
 import { VisitorCardStore } from "./visitor-card.store";
-import { WheelComponent } from "./wheel.component";
 
 interface Choice {
   label: string;
@@ -20,7 +18,8 @@ interface Choice {
 }
 /** The card on the table: blank, showing an arcana, or showing the person. */
 type Face = { kind: "blank" } | { kind: "arcana"; card: Encounter; image: string } | { kind: "person" };
-const BLANK: Face = { kind: "blank" };
+const BLANK = { kind: "blank" } as const;
+const asEncounter = ({ card_id, name }: VisitorCard): Encounter => ({ card_id, name, night: "", words: "" });
 const TYPE_MS = 22;
 const POLL_MS = 2500;
 const WORDS_MAX = 280;
@@ -28,7 +27,7 @@ const hour = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 
 @Component({
   standalone: true,
-  imports: [NamelessFigureComponent, RouterLink, SparksComponent, WheelComponent],
+  imports: [RouterLink],
   templateUrl: "./home.page.html",
   styleUrl: "./home.page.css",
   host: {
@@ -41,7 +40,9 @@ export class HomePage {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly store = inject(VisitorCardStore);
-  private readonly sparks = viewChild.required(SparksComponent);
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
+  private scene?: BookScene;
   private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   private alive = true;
@@ -58,17 +59,23 @@ export class HomePage {
   readonly wordsMax = WORDS_MAX;
   readonly moods: Mood[] = ["smile", "surprised", "thoughtful", "serious"];
 
+  readonly titles = { title: script.TITLE, subtitle: script.SUBTITLE };
   readonly size = signal({ width: innerWidth, height: innerHeight });
-  readonly stage = computed(() => stageFor(this.size().width, this.size().height));
-  /** Centre of the wheel on the screen, where the light and the sparks come from. */
-  readonly light = computed(() => {
-    const { scale, width, height, wheel } = this.stage();
-    return {
-      x: this.size().width / 2 + (wheel.x - width / 2) * scale,
-      y: this.size().height / 2 + (wheel.y - height / 2) * scale,
-    };
+  readonly kind = computed(() => kindFor(this.size().width, this.size().height));
+  /** The book is drawn in 3D; without WebGL the same papers are laid out flat. */
+  readonly book = signal<"closed" | "open" | "flat">("closed");
+  readonly drawn = signal(false);
+  /** On narrow screens the stamps are on the other page. */
+  readonly looking = signal<"card" | "stamps">("card");
+  readonly hovered = signal(-1);
+  readonly grid = computed(() => stampGrid(this.majors().length, this.kind()).stamps);
+  readonly frames = computed(() => {
+    const { film } = layoutFor(this.kind());
+    return this.places.map((_, i) => {
+      const at = frameAt(i, this.places.length, film);
+      return { x: at.x / film.w, y: at.y / film.h, w: at.w / film.w, h: at.h / film.h };
+    });
   });
-  readonly tilt = signal({ x: 0, y: 0 });
 
   readonly majors = signal<Card[]>([]);
   readonly state = signal<Encounters | null>(null);
@@ -76,9 +83,9 @@ export class HomePage {
   readonly clock = signal(this.seconds());
   readonly ready = signal(false);
   readonly busy = signal(false);
+  readonly turning = signal(false);
   readonly face = signal<Face>(BLANK);
   readonly place = signal<script.Place | null>(null);
-  readonly flash = signal(0);
 
   readonly line = signal("");
   readonly shown = signal(0);
@@ -93,7 +100,7 @@ export class HomePage {
   /** Cards in the order of the nights; a visitor has at most the one of tonight. */
   readonly path = computed<Encounter[]>(() => {
     const state = this.state(), visitor = this.visitor();
-    return state ? state.found : visitor ? [{ card_id: visitor.card_id, name: visitor.name, night: "", words: "" }] : [];
+    return state ? state.found : visitor ? [asEncounter(visitor)] : [];
   });
   readonly found = computed<ReadonlySet<string>>(() => new Set(this.path().map((x) => x.card_id)));
   readonly complete = computed(() => !!this.state() && this.path().length >= this.state()!.total);
@@ -121,16 +128,71 @@ export class HomePage {
       this.alive = false;
       clearInterval(this.typing);
       clearTimeout(this.poll);
+      this.scene?.dispose();
+    });
+    afterNextRender(() => void this.lay());
+    effect(() => {
+      this.drawn();
+      this.scene?.setCards(this.majors());
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setPath(this.path(), this.book() === "open" && untracked(this.ready));
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setTicket(this.action(), this.ready() && !this.busy(), this.face().kind === "blank" && !this.turning());
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setMood(this.mood());
+    });
+    effect(() => {
+      const place = this.place(), hovered = this.hovered();
+      this.scene?.shine(hovered >= 0 ? hovered : place ? this.places.indexOf(place) : -1);
+    });
+    effect(() => {
+      const at = this.looking();
+      this.scene?.look(at);
     });
     void this.open();
   }
+  /** Lays the diary on the table and opens it. */
+  private async lay() {
+    let scene: BookScene | undefined;
+    try {
+      const { BookScene } = await import("./book/book.scene");
+      if (!this.alive) return;
+      scene = new BookScene(this.canvas().nativeElement, this.titles, this.still);
+      scene.resize(innerWidth, innerHeight, this.kind());
+      await scene.build(this.places, this.host());
+      if (!this.alive) return scene.dispose();
+      const book = (this.scene = scene);
+      book.resize(innerWidth, innerHeight, this.kind());
+      this.root.nativeElement.querySelectorAll<HTMLElement>("[data-paper]").forEach((el) => book.anchor(el.dataset["paper"]!, el));
+      scene.setHostName(this.host().name);
+      this.drawn.set(true);
+      await scene.open();
+      if (this.alive) this.book.set("open");
+    } catch (e) {
+      if (!this.alive) return;
+      console.warn("The diary could not be drawn in 3D", e);
+      scene?.dispose();
+      this.scene = undefined;
+      this.book.set("flat");
+    }
+  }
   measure() {
+    // The on-screen keyboard only takes height away; the diary must not shrink under it.
+    if (innerWidth === this.size().width && document.activeElement instanceof HTMLTextAreaElement) return;
     this.size.set({ width: innerWidth, height: innerHeight });
+    this.scene?.resize(innerWidth, innerHeight, this.kind());
   }
   lean(e: PointerEvent) {
-    if (this.still || e.pointerType === "touch") return;
-    const { x, y } = this.light();
-    this.tilt.set({ x: (-(e.clientY - y) / innerHeight) * 22, y: ((e.clientX - x) / innerWidth) * 34 });
+    if (!this.still && e.pointerType !== "touch") this.scene?.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  }
+  raise(on: boolean) {
+    this.scene?.raise(on);
   }
 
   /** Loads the catalogue and the path of the person, and keeps the card turned before signing up. */
@@ -231,15 +293,14 @@ export class HomePage {
       const known = this.tonight();
       if (known) return await this.reveal(known);
       this.say([script.TURNING], "thoughtful");
-      if (this.signedIn()) this.state.set(await this.turn());
-      else {
+      if (this.signedIn()) {
+        const state = await this.turn();
+        if (this.alive && state.tonight) await this.reveal(state.tonight, () => this.state.set(state));
+      } else {
         const card = await this.api.request<VisitorCard>("/encounters/visitor", "POST", { timezone: this.timezone }, undefined, false);
         this.store.write(card);
-        this.visitor.set(card);
+        if (this.alive) await this.reveal(asEncounter(card), () => this.visitor.set(card));
       }
-      if (!this.alive) return;
-      const card = this.tonight();
-      if (card) await this.reveal(card, true);
     } catch (e) {
       if (this.alive) this.say([errorText(e)], "serious");
     } finally {
@@ -258,11 +319,15 @@ export class HomePage {
       this.busy.set(false);
     }
   }
-  private async reveal(card: Encounter, first = false) {
+  /** `arrive` files a card seen for the first time; its stamp must not give it away before it turns. */
+  private async reveal(card: Encounter, arrive?: () => void) {
+    const first = !!arrive;
     const image = await cardFront(card.card_id, card.name, false);
     if (!this.alive) return;
+    await this.lift({ kind: "arcana", image }, first);
+    if (!this.alive) return;
     this.face.set({ kind: "arcana", card, image });
-    if (first) this.shine();
+    arrive?.();
     const meaning = this.majors().find((x) => x.id === card.card_id)?.meaning;
     const opening = first ? script.REVEALED(card.name) : script.REVIEW(card.name);
     const spoken = [opening, ...(meaning ? [`${meaning[0].toUpperCase()}${meaning.slice(1)}.`] : [])];
@@ -279,15 +344,22 @@ export class HomePage {
   private enter(path: string) {
     void this.router.navigate([path], { queryParams: { returnUrl: "/" } });
   }
-  private shine() {
-    this.flash.update((n) => n + 1);
-    this.sparks().burst(this.light().x, this.light().y);
+  /** Turns the card on the page; the words come after it lands. */
+  private async lift(side: Side, celebrate = false) {
+    this.looking.set("card");
+    this.turning.set(true);
+    await this.scene?.show(side, celebrate);
+    this.turning.set(false);
   }
   /** Turns the card face down again. */
   close() {
     clearTimeout(this.poll);
-    this.face.set(BLANK);
+    this.blank();
     this.greet();
+  }
+  private blank() {
+    this.face.set(BLANK);
+    void this.lift(BLANK);
   }
 
   async keep(event: Event) {
@@ -300,7 +372,7 @@ export class HomePage {
       if (!this.alive) return;
       const same = (x: Encounter) => (x.card_id === saved.card_id ? saved : x);
       this.state.set({ ...state, found: state.found.map(same), tonight: state.tonight && same(state.tonight) });
-      this.face.set(BLANK);
+      this.blank();
       if (this.complete()) this.say([script.COMPLETE]);
       else this.say([script.KEPT(state.total - state.found.length)]);
     } catch (e) {
@@ -322,18 +394,19 @@ export class HomePage {
       : this.api.request<Reading>("/encounters/portrait", "POST"));
     if (!this.alive) return;
     this.state.update((state) => state && { ...state, portrait_id: reading.id });
+    await this.lift({ kind: "person", name: this.firstName() }, true);
+    if (!this.alive) return;
     this.face.set({ kind: "person" });
-    this.shine();
     this.tell(reading, [script.PORTRAIT(this.firstName())]);
   }
   private tell(reading: Reading, before: string[] = []) {
-    const back: Choice = { label: "Voltar à roda", run: () => this.close() };
+    const back: Choice = { label: "Voltar ao diário", run: () => this.close() };
     const diary: Choice = { label: "Abrir no meu diário", run: () => void this.router.navigate(["/app/mesa", reading.id]) };
     const care = careFor(reading.error_code);
     if (care) {
       // The server lets the person rewrite their words and ask for the portrait again.
       this.state.update((state) => state && { ...state, portrait_id: null });
-      this.face.set(BLANK);
+      this.blank();
       this.say([...care.lines, script.REWRITE], care.mood, care.contacts.map(({ label, href }) => ({ label, run: () => void window.open(href, "_blank", "noopener") })));
     } else if (reading.status === "pending" || reading.status === "processing") {
       if (before.length) this.say([...before, script.WRITING], "surprised");
@@ -359,7 +432,7 @@ export class HomePage {
       if (!this.alive || this.face().kind !== "person") return;
       this.say([errorText(e)], "serious", [
         { label: "Tentar de novo", run: () => void this.refresh(id) },
-        { label: "Voltar à roda", run: () => this.close() },
+        { label: "Voltar ao diário", run: () => this.close() },
       ]);
     }
   }

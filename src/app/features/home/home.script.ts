@@ -1,14 +1,12 @@
 import type { Mood } from "../../shared/host/host.service";
 import { SCENE } from "../ritual/observatory.script";
 
-/** What the host says at the wheel. Cards, names, meanings and counts always come from the API. */
+/** What the host writes in the diary. Cards, names, meanings and counts always come from the API. */
 export interface Place {
   name: string;
   image: string;
-  /** Part of the painting seen through the window. */
+  /** Part of the painting seen in the frame of the film. */
   focus: string;
-  /** Where the needle of the wheel points, in degrees. */
-  angle: number;
   mood: Mood;
   line: string;
   enter: string;
@@ -20,7 +18,6 @@ export const PLACES: Place[] = [
     name: "Observatório",
     image: "images/ritual/observatory.webp",
     focus: "62% 50%",
-    angle: -54,
     mood: "thoughtful",
     line: "O céu da noite em que você nasceu ainda está lá em cima. Quer que eu procure?",
     enter: "Subir ao observatório",
@@ -31,7 +28,6 @@ export const PLACES: Place[] = [
     name: "A mesa",
     image: "images/ritual/table.webp",
     focus: "2% 50%",
-    angle: -18,
     mood: "smile",
     line: "Traga uma pergunta. Eu cuido das cartas, das velas e do chá.",
     enter: "Sentar à mesa",
@@ -41,7 +37,6 @@ export const PLACES: Place[] = [
     name: "Diário",
     image: "images/diary/window.webp",
     focus: "50% 50%",
-    angle: 18,
     mood: "surprised",
     line: "Guardei todas as nossas noites. As anotações que você deixou lá são só suas.",
     enter: "Abrir o diário",
@@ -51,13 +46,15 @@ export const PLACES: Place[] = [
     name: "Baralho",
     image: "images/ui/card-back.webp",
     focus: "50% 50%",
-    angle: 54,
     mood: "thoughtful",
     line: "Todas as cartas moram aqui. Só uma ainda não tem nome.",
     enter: "Ver o baralho",
     path: "/biblioteca",
   },
 ];
+
+export const TITLE = "Arcana";
+export const SUBTITLE = "A carta sem nome";
 
 export const FIRST = "Esta carta nunca teve desenho. Toda noite ela vira outra. Quero saber o que ela vira para você.";
 export const AGAIN = "Você voltou. E a carta ficou em branco outra vez, acho que é de propósito.";
@@ -76,5 +73,5 @@ export const PORTRAIT = (name: string) => `${name}. Era você o tempo todo.`;
 export const WRITING = "Espere. Estou lendo tudo o que você deixou aqui, na ordem em que deixou.";
 export const PORTRAIT_NO_READER = "O seu desenho está pronto e é só seu. As palavras ainda não: hoje a minha voz não alcança o retrato.";
 export const PORTRAIT_FAILED = "O seu desenho está pronto, mas algo turvou as palavras. Ele fica guardado no seu diário, e lá você pode pedir de novo.";
-export const REWRITE = "Se quiser mudar o que escreveu, toque em um arcano aceso da roda.";
+export const REWRITE = "Se quiser mudar o que escreveu, toque em um dos seus selos.";
 export const FAREWELL = "É o que a carta tinha a dizer. Ela não fica mais em branco.";

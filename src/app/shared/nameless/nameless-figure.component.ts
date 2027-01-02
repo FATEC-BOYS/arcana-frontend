@@ -1,14 +1,7 @@
 import { Component, computed, input } from "@angular/core";
-import { majorIndex } from "../cards/card-ranks";
+import { figureOf, RADIUS } from "./figure";
 
-const RADIUS = 88;
-const round = (n: number) => Math.round(n * 10) / 10;
-
-/**
- * The drawing of the nameless card. Each major arcana has a fixed place in the circle and a line
- * joins them in the order of the nights, so two people only get the same figure by walking the
- * same path.
- */
+/** Shows the drawing of the nameless card, line by line. */
 @Component({
   selector: "arcana-nameless-figure",
   standalone: true,
@@ -36,18 +29,7 @@ export class NamelessFigureComponent {
   readonly path = input.required<{ card_id: string }[]>();
   readonly total = input.required<number>();
   readonly radius = RADIUS;
-  readonly points = computed(() =>
-    this.path().map(({ card_id }) => {
-      const angle = (majorIndex(card_id) / this.total()) * Math.PI * 2 - Math.PI / 2;
-      return { x: round(RADIUS * Math.cos(angle)), y: round(RADIUS * Math.sin(angle)) };
-    }),
-  );
-  /** Curves pulled towards the centre: neighbours draw petals, opposites draw almost straight lines. */
-  readonly lines = computed(() =>
-    this.points().slice(1).map((p, i) => {
-      const from = this.points()[i];
-      const pull = ({ x, y }: { x: number; y: number }) => `${round(x * 0.35)} ${round(y * 0.35)}`;
-      return `M${from.x} ${from.y}C${pull(from)} ${pull(p)} ${p.x} ${p.y}`;
-    }),
-  );
+  private readonly figure = computed(() => figureOf(this.path(), this.total()));
+  readonly points = computed(() => this.figure().points);
+  readonly lines = computed(() => this.figure().lines);
 }
