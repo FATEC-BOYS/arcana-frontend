@@ -61,43 +61,59 @@
       }
     </div>
   }
-</div>
-@if (chart(); as open) {
-  <section class="letter found">
-    <h1>Seu mapa natal</h1>
-    <p class="lead">{{ open.data.birth_time_known ? "As posições do seu nascimento." : "Um retrato aproximado do céu." }}</p>
-    <div class="planet-grid">
-      @for (planet of planets(); track planet.key) {
-        <button type="button" [attr.aria-pressed]="lit() === planet.key" (click)="lit.set(lit() === planet.key ? '' : planet.key)"><span>{{ planetName(planet.key) }}</span><strong>{{ signName(planet.sign) }}</strong><small>{{ planet.at }}°</small></button>
-      }
+  @if (chart(); as open) {
+    <div class="papers" #papers>
+      <section class="letter found">
+        <h1>Seu mapa natal</h1>
+        <p class="lead">{{ open.data.birth_time_known ? "As posições do seu nascimento." : "Um retrato aproximado do céu." }}</p>
+        @if (tied()) {
+          <div class="leaves" role="group" aria-label="O que ver do mapa">
+            <button type="button" [attr.aria-pressed]="!threads()" (click)="threads.set(false)">Planetas</button>
+            <button type="button" [attr.aria-pressed]="threads()" (click)="threads.set(true)">Os fios {{ lit() ? ofPlanet(lit()) : "do céu" }}</button>
+          </div>
+        }
+        <div class="leaf">
+          <div class="planet-grid" [class.away]="threads()">
+            @for (planet of planets(); track planet.key) {
+              <button type="button" [attr.aria-pressed]="lit() === planet.key" (click)="lit.set(lit() === planet.key ? '' : planet.key)"><span>{{ planetName(planet.key) }}</span><strong>{{ signName(planet.sign) }}</strong><small>{{ planet.at }}°</small></button>
+            }
+          </div>
+          @if (threads()) {
+            <div class="threads">
+              <ul class="ties">
+                @for (t of ties().slice(0, shownTies); track t.from + t.to) {
+                  <li [class.tense]="t.tense"><strong>{{ planetName(t.from) }} e {{ planetName(t.to) }}</strong><span>{{ t.name }}, {{ t.says }}</span></li>
+                } @empty { <li><span>Nenhum fio sai deste planeta.</span></li> }
+              </ul>
+              <p class="small">{{ ties().length > shownTies ? "Estes são os mais fortes. " : "" }}Toque num planeta do relógio para seguir os fios dele.</p>
+            </div>
+          }
+        </div>
+        @for (limit of open.data.limitations; track $index) { <p class="small">{{ limit }}</p> }
+        <form #readingForm="ngForm" (ngSubmit)="interpret()">
+          <label for="chart-question">O que você gostaria de explorar?</label>
+          <textarea id="chart-question" name="question" [(ngModel)]="question" (ngModelChange)="key = ''" required minlength="5" [maxlength]="questionMax" rows="2" [disabled]="busy()"></textarea>
+          <arcana-text-count [used]="question.length" />
+          @if (usage.spent()) { <p class="limit">As consultas de hoje acabaram. Elas voltam {{ usage.renews() }}.</p> }
+          @else if (usage.last()) { <p class="limit">Esta é a última consulta de hoje. Elas voltam {{ usage.renews() }}.</p> }
+          @if (error() && !leaving()) { <p class="said" role="alert">{{ error() }}</p> }
+          <button class="button" [disabled]="busy() || usage.spent() || readingForm.invalid || question.trim().length < 5">Interpretar meu mapa</button>
+        </form>
+        <div class="doors">
+          <button type="button" class="text-link" (click)="back()" [disabled]="busy()">Ver outro céu</button>
+          @if (offer(); as o) { <a class="text-link" [routerLink]="['/app/mapa', open.id, 'quadro']" [attr.aria-label]="'Este céu na sua parede, por ' + price(o.price_cents)">Na parede, {{ price(o.price_cents) }}</a> }
+          <button type="button" class="text-link" (click)="error.set(''); leaving.set(true); goodbye.showModal()" [disabled]="busy()">Excluir</button>
+        </div>
+      </section>
     </div>
-    @if (tied()) {
-      <h2>{{ lit() ? "Os fios " + ofPlanet(lit()) : "Os fios do seu céu" }}</h2>
-      <p class="small">Cada fio liga dois planetas que se olham de um ângulo especial. Toque num planeta para seguir os dele.</p>
-      <ul class="ties">
-        @for (t of ties(); track t.from + t.to) {
-          <li [class.tense]="t.tense"><strong>{{ planetName(t.from) }} e {{ planetName(t.to) }}</strong><span>{{ t.name }}, {{ t.says }}</span></li>
-        } @empty { <li><span>Nenhum fio sai deste planeta.</span></li> }
-      </ul>
-    }
-    @if (offer(); as o) {
-      <a class="pass wall" [routerLink]="['/app/mapa', open.id, 'quadro']"><strong>Este céu na sua parede</strong><span>A4, A3 e story, por {{ price(o.price_cents) }}</span><small>Ver</small></a>
-    }
-    @for (limit of open.data.limitations; track $index) { <p class="small">{{ limit }}</p> }
-    <form #readingForm="ngForm" (ngSubmit)="interpret()">
-      <label for="chart-question">O que você gostaria de explorar?</label>
-      <textarea id="chart-question" name="question" [(ngModel)]="question" (ngModelChange)="key = ''" required minlength="5" [maxlength]="questionMax" rows="3" [disabled]="busy()"></textarea>
-      <arcana-text-count [used]="question.length" />
-      @if (usage.spent()) { <p class="limit">As consultas de hoje acabaram. Elas voltam {{ usage.renews() }}.</p> }
-      @else if (usage.last()) { <p class="limit">Esta é a última consulta de hoje. Elas voltam {{ usage.renews() }}.</p> }
-      <button class="button" [disabled]="busy() || usage.spent() || readingForm.invalid || question.trim().length < 5">Interpretar meu mapa</button>
-    </form>
-    @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
-    <button class="text-link" (click)="back()" [disabled]="busy()">Ver outro céu</button>
-    <details>
-      <summary>Excluir este mapa</summary>
-      <p>Mapas com leituras vinculadas só podem ser removidos após excluir essas leituras.</p>
-      <button class="button secondary" (click)="remove()" [disabled]="busy()">Confirmar exclusão do mapa</button>
-    </details>
-  </section>
-}
+  }
+</div>
+<dialog #goodbye class="letter" aria-labelledby="goodbye-title" (close)="leaving.set(false)" (cancel)="busy() && $event.preventDefault()">
+  <h2 id="goodbye-title">Excluir este mapa</h2>
+  <p>Mapas com leituras vinculadas só podem ser removidos após excluir essas leituras.</p>
+  @if (leaving() && error()) { <p class="said" role="alert">{{ error() }}</p> }
+  <div class="doors">
+    <button type="button" class="text-link" (click)="goodbye.close()" [disabled]="busy()" autofocus>Cancelar</button>
+    <button type="button" class="text-link" (click)="remove()" [disabled]="busy()">{{ busy() ? "Excluindo…" : "Sim, excluir mapa" }}</button>
+  </div>
+</dialog>

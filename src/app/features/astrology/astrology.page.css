@@ -28,14 +28,62 @@
 .pass small { position: absolute; right: 0; top: 50%; width: 104px; translate: 0 -50%; text-align: center; font: 700 17px/1 Cinzel, serif; color: #3d2206; }
 .pass:hover { translate: 6px 0; }
 
-.found { position: relative; max-width: 780px; margin: 10px auto 60px; }
-.planet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 18px 0 22px; }
-.planet-grid button { display: grid; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; grid-template-columns: 1fr auto 62px; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed #a87a35; font-weight: 600; }
-.planet-grid button:is(:hover, [aria-pressed="true"]) { background: #7c122614; }
+/* The whole chart on one sheet: the positions and the threads take turns in the same place. */
+.leaves { display: flex; gap: 26px; margin: 10px 0 0; }
+.leaves button { padding: 4px 0 5px; border: 0; border-bottom: 2px solid #0000; background: none; color: #3b1a16; font: 700 18px/1.2 Cinzel, serif; cursor: pointer; }
+.leaves [aria-pressed="true"] { border-color: #7c1226; color: #7c1226; }
+.leaf { display: grid; margin: 8px 0 12px; }
+.leaf > * { grid-area: 1 / 1; min-width: 0; }
+.leaf .away { visibility: hidden; }
+.planet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; align-content: start; }
+.planet-grid button { display: grid; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; grid-template-columns: 1fr auto 56px; align-items: baseline; gap: 8px; padding: 8px 2px; border-bottom: 1px dashed #a87a35; font-weight: 600; line-height: 1.3; }
+.planet-grid button:is(:hover, [aria-pressed="true"]) { background: #7c122622; }
 .planet-grid strong { color: #7c1226; }
 .planet-grid small { text-align: right; font-size: 18px; }
+.ties { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; margin: 0 0 6px; padding: 0; list-style: none; }
+.ties li { position: relative; margin: 0; padding: 6px 2px 6px 24px; border-bottom: 1px dashed #a87a35; line-height: 1.15; }
+/* A short piece of the thread, with its knot. */
+.ties li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 14px; border-top: 2px solid #b07a1f; }
+.ties li::after { content: ""; position: absolute; left: 12px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: #b07a1f; }
+.ties .tense::before { border-color: #a3182f; }
+.ties .tense::after { background: #a3182f; }
+.ties li:not(:has(strong))::before, .ties li:not(:has(strong))::after { content: none; }
+.ties :is(strong, span) { display: block; }
+.ties strong { color: #7c1226; }
+.ties span { font-size: 17px; font-weight: 600; }
+.found label { margin-top: 10px; }
 .found textarea { border: 0; border-radius: 0; padding: 0 4px; background: repeating-linear-gradient(#0000 0 33px, #7c122655 33px 34px) local; color: #3d1420; font: 600 21px/34px var(--body); }
-.found > .text-link { display: block; }
+.found form { text-align: center; }
+.found form :is(label, textarea) { text-align: left; }
+.found .button { margin: 8px 0 4px; }
+.limit { margin: 4px 0 0; font: 600 20px/1.3 var(--caption); color: var(--wine); text-align: center; }
+.said { margin: 6px 0; padding: 7px 10px; background: #7c12261a; color: #7c1226; font-weight: 700; text-align: left; }
+.doors { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 22px; }
+dialog { box-sizing: border-box; width: min(520px, calc(100vw - 32px)); color: #3b1a16; }
+dialog::backdrop { background: #0a0307c0; }
+dialog h2 { margin: 0; font-size: 26px; }
+
+@media (min-width: 861px) {
+  /* The sheet beside the watch, and the page as tall as the screen. */
+  .open .sky { height: max(560px, 100vh - 62px); }
+  .open .papers { width: min(730px, 50vw); min-height: max(560px, 100vh - 62px); margin-right: clamp(16px, 3vw, 60px); padding: 14px 0; box-sizing: border-box; }
+  .open .letter { padding: clamp(20px, 3.4vh, 38px) 42px clamp(14px, 2.4vh, 28px); }
+  .open h1 { font-size: clamp(30px, 4.4vh, 46px); margin: 0; }
+  .open .lead { margin: 2px 0 0; }
+}
+@media (min-width: 861px) and (max-height: 800px) {
+  .planet-grid button { padding-block: 4px; }
+  .ties li { padding-block: 2px; }
+  .found textarea { height: 68px; }
+  .open .papers { padding: 6px 0 12px; }
+  .open .letter { padding-block: 20px 12px; }
+  .open .lead { font-size: 18px; }
+  .found > .small { display: inline; font-size: 16px; }
+  .found > .small::after { content: " "; }
+  .found label { margin-top: 2px; }
+  .found .button { margin: 0; padding-block: 15px 16px; }
+  .leaf { margin-bottom: 8px; }
+}
 
 @media (max-width: 860px) {
   .room { display: block; }
@@ -43,26 +91,11 @@
   .open .sky { height: clamp(520px, 100svh - 110px, 760px); }
   .papers { width: auto; min-height: 0; margin: -18px 14px 0; padding: 0 0 40px; }
   .letter { padding: 30px 26px 26px; }
-  .found { margin: 0 14px 40px; }
+  .open .papers { margin-top: 10px; }
 }
 @media (max-width: 560px) {
   .when { gap: 14px; }
-  .planet-grid { grid-template-columns: 1fr; }
+  .planet-grid, .ties { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .pass { transition: none; } }
 
-.found h2 { margin: 6px 0 4px; font-size: 25px; }
-.ties { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 12px 0 22px; padding: 0; list-style: none; }
-.ties li { position: relative; margin: 0; padding: 9px 2px 9px 24px; border-bottom: 1px dashed #a87a35; line-height: 1.25; }
-/* A short piece of the thread, with its knot. */
-.ties li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 14px; border-top: 2px solid #b07a1f; }
-.ties li::after { content: ""; position: absolute; left: 12px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: #b07a1f; }
-.ties .tense::before { border-color: #a3182f; }
-.ties .tense::after { background: #a3182f; }
-.ties li:not(:has(strong))::before, .ties li:not(:has(strong))::after { content: none; }
-.ties strong, .ties span { display: block; }
-.ties strong { color: #7c1226; }
-.ties span { font-size: 18px; font-weight: 600; }
-@media (max-width: 560px) { .ties { grid-template-columns: 1fr; } }
-.wall { flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 20px; text-decoration: none; }
-.limit { margin: 10px 0 0; font: 600 21px/1.3 var(--caption); color: var(--wine); text-align: center; }
