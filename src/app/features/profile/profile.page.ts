@@ -27,6 +27,8 @@ export class ProfilePage extends TablePage<ProfileScene> {
   private readonly farewell = viewChild.required<ElementRef<HTMLDialogElement>>("farewell");
   readonly busy = signal(false);
   readonly error = signal("");
+  /** The dialog is open: what goes wrong is said inside it, for the page under it cannot be read. */
+  readonly leaving = signal(false);
   readonly notice = signal("");
   readonly usage = signal<Usage | null>(null);
   readonly nights = signal<Encounters | null>(null);
@@ -112,6 +114,8 @@ export class ProfilePage extends TablePage<ProfileScene> {
   /** The dialog opens over everything, with nothing typed in it. */
   sayGoodbye(open: boolean) {
     this.confirmation = "";
+    this.error.set("");
+    this.leaving.set(open);
     const { nativeElement } = this.farewell();
     if (open) nativeElement.showModal();
     else nativeElement.close();

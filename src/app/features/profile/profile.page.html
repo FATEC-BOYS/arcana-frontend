@@ -23,7 +23,7 @@
     </form>
     <p><b>E-mail</b>{{ mail()[0] }}<wbr />{{ mail()[1] }}</p>
     @if (reading(); as r) { <p><b>Leituras de hoje</b>{{ r.used }} de {{ r.limit }}, renova às {{ renews() }}</p> }
-    @if (error()) { <p class="said" role="alert">{{ error() }}</p> }
+    @if (!leaving() && error()) { <p class="said" role="alert">{{ error() }}</p> }
     @if (notice()) { <p class="said" role="status">{{ notice() }}</p> }
   </section>
 
@@ -55,11 +55,12 @@
   </ol>
   <small class="fine">Entretenimento e reflexão.</small>
 
-  <dialog #farewell aria-labelledby="farewell-title">
+  <dialog #farewell (close)="leaving.set(false)" aria-labelledby="farewell-title">
     <h2 id="farewell-title">Excluir minha conta</h2>
     <p>Isso remove permanentemente suas leituras, mapas e anotações. Digite seu e-mail para confirmar.</p>
     <label for="delete-email">Seu e-mail</label>
     <input id="delete-email" type="email" autocomplete="off" [(ngModel)]="confirmation" />
+    @if (leaving() && error()) { <p class="said" role="alert">{{ error() }}</p> }
     <div class="options">
       <button type="button" class="slip" [disabled]="busy() || confirmation !== api.user()?.email" (click)="remove()">Excluir definitivamente</button>
       <button type="button" class="link" (click)="sayGoodbye(false)">Voltar</button>
