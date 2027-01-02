@@ -144,7 +144,7 @@ export class DeckScene extends TableScene {
   get quiet() {
     return !this.waiting && !this.held;
   }
-  private fly({ group }: Card, to: { x: number; y: number; z: number; turn: number }, flip: number, ms: number, lift = 0.9) {
+  private fly({ group }: Card, to: { x: number; y: number; z: number; turn: number }, flip: number, ms: number, lift = 0.45) {
     const from = group.position.clone(), turn = group.rotation.z, side = group.rotation.y;
     return this.run(ms, (t) => {
       const e = ease(t);
@@ -211,7 +211,7 @@ export class DeckScene extends TableScene {
       const at = this.place(from, depth);
       await this.fly(card, { ...at, y: at.y - this.layout.deck.h * 0.8, turn: -0.12 }, card.group.rotation.y, ms, 0);
       if (!alive()) return;
-      await this.fly(card, this.place("open", state.open), 0, ms, 2);
+      await this.fly(card, this.place("open", state.open), 0, ms, 0.6);
       if (!alive()) return;
       for (const old of this.shown.splice(0)) this.drop(old);
       if (state.under) this.shown.push(this.card(state.under));

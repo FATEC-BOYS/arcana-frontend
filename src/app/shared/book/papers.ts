@@ -122,6 +122,25 @@ function border(c: Ctx, x: number, y: number, w: number, h: number, color: strin
     c.restore();
   }
 }
+/** Double line that steps around the corners, for pages written up to the margin. */
+function quietBorder(c: Ctx, x: number, y: number, w: number, h: number, color: string) {
+  c.strokeStyle = color;
+  for (const [gap, step, width] of [[0, 0.17, 0.02], [0.06, 0.17, 0.009]]) {
+    const l = x + gap, t = y + gap, right = x + w - gap, b = y + h - gap;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(l + step, t);
+    c.lineTo(right - step, t);
+    c.arc(right, t, step, Math.PI, Math.PI / 2, true);
+    c.lineTo(right, b - step);
+    c.arc(right, b, step, -Math.PI / 2, Math.PI, true);
+    c.lineTo(l + step, b);
+    c.arc(l, b, step, 0, -Math.PI / 2, true);
+    c.lineTo(l, t + step);
+    c.arc(l, t, step, Math.PI / 2, 0, true);
+    c.stroke();
+  }
+}
 /** The wheel of the arcana, printed very lightly behind things. */
 function wheel(c: Ctx, x: number, y: number, r: number, color: string, marks: number) {
   c.save();
@@ -171,7 +190,9 @@ export function titlePage(paper: CanvasImageSource, title: string, subtitle: str
     write(c, title, 0.58, 0.78, 0.46, TITLE, WINE);
     c.font = `600 italic 0.23px ${TEXT}`;
     c.fillStyle = INK;
-    c.fillText(subtitle, 0.62, 1.12);
+    // Beside the title: under it the photograph would cover the words.
+    c.textAlign = "right";
+    c.fillText(subtitle, w - 0.6, 0.78);
   });
 }
 /** A page with nothing on it but its border. */
@@ -280,9 +301,9 @@ export function label(paper: CanvasImageSource, name: string, { w, h }: Spot, sw
     c.strokeRect(0.1, 0.1, w - 0.2, h - 0.2);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    const size = swap ? 0.24 : w > 2.6 ? 0.24 : 0.19, room = w - (swap ? 1 : 0.5), lines = inLines(c, name, swap ? 1 : 2, size, room);
-    lines.forEach((line, i) => write(c, line, w / 2 - (swap ? 0.16 : 0), h / 2 + (swap ? -0.09 : 0.01) + (i - (lines.length - 1) / 2) * size * 1.12, size, CAPS, WINE, room));
-    if (swap) { c.font = `600 italic 0.17px ${TEXT}`; c.fillStyle = INK; c.fillText("toque para trocar", w / 2 - 0.16, h / 2 + 0.22); }
+    const size = swap ? 0.22 : w > 2.6 ? 0.24 : 0.19, room = w - (swap ? 1 : 0.5), lines = inLines(c, name, swap ? 1 : 2, size, room);
+    lines.forEach((line, i) => write(c, line, w / 2 - (swap ? 0.16 : 0), h / 2 + (swap ? -0.075 : 0.01) + (i - (lines.length - 1) / 2) * size * 1.12, size, CAPS, WINE, room));
+    if (swap) { c.font = `600 italic 0.165px ${TEXT}`; c.fillStyle = INK; c.fillText("toque para trocar", w / 2 - 0.16, h / 2 + 0.115); }
     if (!swap) return;
     // Two arrows in a circle: this label can be touched to change who receives.
     c.translate(w - 0.34, h / 2);
@@ -355,29 +376,30 @@ export function film(frames: readonly Frame[], slots: number, spot: Spot, lit: b
         }
       c.globalCompositeOperation = "source-over";
     }
-    c.textAlign = "left";
-    c.textBaseline = "alphabetic";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
     frames.forEach((f, i) => {
       const at = frameAt(i, slots, spot);
       c.save();
       c.beginPath();
       c.rect(at.x, at.y, at.w, at.h);
       c.clip();
-      c.filter = lit ? "none" : "grayscale(1) sepia(.25) brightness(1.55) contrast(.92)";
+      c.filter = lit ? "brightness(1.25)" : "saturate(.85)";
       cover(c, f.image, at.x, at.y, at.w, at.h, f.fx, f.fy);
       c.filter = "none";
-      const g = c.createLinearGradient(0, at.y + at.h * 0.5, 0, at.y + at.h);
-      g.addColorStop(0, "#0d050800");
-      g.addColorStop(1, "#0d0508e6");
+      // The name is on a plate of enamel, like the other buttons of the table.
+      const plate = down ? 0.4 : 0.34, top = at.y + at.h - plate;
+      const g = c.createLinearGradient(0, top, 0, at.y + at.h);
+      (lit ? ["#ffae3d", "#ee6a1c", "#d9430f"] : ["#9c2339", "#7c1226", "#560a18"]).forEach((tone, k) => g.addColorStop(k / 2, tone));
       c.fillStyle = g;
-      c.fillRect(at.x, at.y, at.w, at.h);
-      write(c, f.name, at.x + 0.09, at.y + at.h - 0.11, down ? 0.21 : 0.19, CAPS, lit ? "#ffe6b0" : "#f4ead9", at.w - 0.18);
+      c.fillRect(at.x, top, at.w, plate);
+      write(c, f.name, at.x + at.w / 2, top + plate / 2 + 0.01, down ? 0.2 : 0.18, CAPS, lit ? "#ffffff" : "#ffe6b0", at.w - 0.16);
+      c.fillStyle = "#e9bd72";
+      c.fillRect(at.x, top, at.w, 0.016);
       c.restore();
-      if (lit) {
-        c.strokeStyle = "#f3cf86";
-        c.lineWidth = 0.035;
-        c.strokeRect(at.x + 0.017, at.y + 0.017, at.w - 0.034, at.h - 0.034);
-      }
+      c.strokeStyle = lit ? "#ffe6b0" : "#d9a95c";
+      c.lineWidth = lit ? 0.045 : 0.026;
+      c.strokeRect(at.x + c.lineWidth / 2, at.y + c.lineWidth / 2, at.w - c.lineWidth, at.h - c.lineWidth);
     });
   });
 }
@@ -521,7 +543,7 @@ export function diaryPage(paper: CanvasImageSource, left: boolean, lines?: Spot)
     fillPaper(c, paper, w, h);
     if (!lines) wheel(c, w / 2, h * 0.55, 2.3, "#a87a3530", 22);
     gutter(c, w, h, left);
-    border(c, left ? 0.2 : 0.3, 0.2, w - 0.5, h - 0.4, "#a87a35cc");
+    quietBorder(c, left ? 0.2 : 0.3, 0.2, w - 0.5, h - 0.4, "#a87a35cc");
     if (!lines) return;
     const x = lines.x + (left ? w / 2 : -w / 2) + w / 2 - lines.w / 2, y = h / 2 - lines.y - lines.h / 2;
     c.fillStyle = "#7c122650";
