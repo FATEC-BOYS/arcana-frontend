@@ -439,7 +439,12 @@ export class WatchScene {
   /** Gives every medal a seat, keeping their order and the whole circle as close as possible to the real sky. */
   private seat() {
     const all = this.plan.seats, n = this.coins.length;
-    if (!n || !all.length) return;
+    if (!n || !all.length) {
+      // Without medals there is nothing to tie: the threads of the other layout go away.
+      this.weave();
+      this.call();
+      return;
+    }
     const seats = Array.from({ length: n }, (_, i) => all[Math.floor((i * all.length) / n)]);
     const order = this.bodies.map((b, i) => ({ i, a: (((b.real + this.start) % 360) + 360) % 360 })).sort((a, b) => a.a - b.a);
     const away = (shift: number) =>
