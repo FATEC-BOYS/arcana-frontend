@@ -405,7 +405,7 @@ test("catalogue search uses server cards and pages fit the viewport", async ({
   await mock(page);
   await page.goto("/biblioteca");
   await expect(page.getByRole("heading", { name: "O Louco" })).toBeVisible();
-  await page.getByLabel("Buscar uma carta").fill("inexistente");
+  await page.getByRole("searchbox", { name: "Buscar uma carta ou um tema" }).fill("inexistente");
   await expect(
     page.getByText("Nenhuma carta encontrada"),
   ).toBeVisible();
@@ -416,30 +416,93 @@ test("catalogue search uses server cards and pages fit the viewport", async ({
   ).toBe(true);
 });
 
-test("goes through the deck, turns a card upside down and finds another one", async ({ page }) => {
-  await nameless(page);
+/** A small deck with two parts, and words that only one card has. */
+async function smallDeck(page: Page) {
+  await mock(page);
+  const card = (id: string, name: string, suit: string | null) => ({
+    id, name, suit, arcana: suit ? "minor" : "major", meaning: `Sentido de ${name}.`, reversed: `Avesso de ${name}.`, love: `Amor em ${name}.`, work: `Trabalho em ${name}.`, question: `Pergunta de ${name}?`,
+  });
+  const majors = Array.from({ length: 22 }, (_, i) => card(`major-${String(i).padStart(2, "0")}`, `Arcano ${i}`, null));
+  const deck = [...majors, card("cups-ace", "Ás de Copas", "cups"), { ...card("cups-queen", "Rainha de Copas", "cups"), love: "Um farol aceso." }];
+  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: deck }));
   await page.goto("/biblioteca");
-  const paper = page.getByRole("region", { name: "Significado" });
-  await expect(paper).toContainText("Sentido de O Louco.");
-  await expect(paper).toContainText("Pergunta de O Louco?");
-  await expect(page.getByRole("button", { name: "Voltar uma carta" })).toBeDisabled();
-  await page.getByRole("button", { name: "Próxima carta, 2 no monte" }).click();
-  await expect(paper).toContainText("Sentido de O Mago.");
-  await page.getByRole("button", { name: "Amor", exact: true }).click();
-  await expect(paper).toContainText("Amor em O Mago.");
-  await page.getByRole("button", { name: "O Mago. Inverter a carta" }).click();
-  await expect(paper).toContainText("Avesso de O Mago.");
-  await page.getByLabel("Buscar uma carta").fill("sacerdo");
-  await page.getByRole("button", { name: "A Sacerdotisa", exact: true }).click();
-  await expect(paper).toContainText("Sentido de A Sacerdotisa.");
-  await expect(page.getByRole("button", { name: "Próxima carta, 0 no monte" })).toBeDisabled();
-  await page.keyboard.press("ArrowLeft");
-  await expect(paper).toContainText("Sentido de O Mago.");
-  await page.getByRole("button", { name: "Embaralhar" }).click();
-  await expect(paper).toContainText("1 de 3");
-  await page.getByRole("button", { name: "Pôr em ordem" }).click();
-  await expect(paper).toContainText("Sentido de O Louco.");
+  return { sheet: page.getByRole("region", { name: "Significado" }), chosen: page.getByRole("radio", { checked: true }) };
+}
+
+test("brings a card from the fan to the table and tells all that it says", async ({ page }) => {
+  const { sheet, chosen } = await smallDeck(page);
+  await expect(sheet).toContainText("Arcano Maior");
+  await expect(sheet).toContainText("Sentido de Arcano 0.");
+  // The fan has to be open and still before a card is touched by its place.
+  await page.waitForFunction(() => document.querySelector("arcana-card-fan li") && !document.getAnimations().length);
+  // The next card covers its right side, as in a hand of cards.
+  const second = (await page.getByRole("radio", { name: "II, Arcano 2" }).boundingBox())!;
+  await page.mouse.click(second.x + second.width * 0.42, second.y + second.height * 0.3);
+  await expect(sheet.getByRole("heading", { name: "Arcano 2" })).toBeVisible();
+  await expect(chosen).toHaveAccessibleName("II, Arcano 2");
+  // The card that was on the table went back to the fan.
+  await expect(page.locator(".stage arcana-card-face")).toHaveCount(1);
+  await sheet.getByRole("button", { name: "Ver detalhes" }).click();
+  for (const text of ["Avesso de Arcano 2.", "Amor em Arcano 2.", "Trabalho em Arcano 2.", "Pergunta de Arcano 2?"]) await expect(sheet).toContainText(text);
+  await sheet.getByRole("button", { name: "Voltar" }).click();
+  await page.keyboard.press("ArrowRight");
+  await expect(sheet).toContainText("Sentido de Arcano 3.");
+  await sheet.getByRole("link", { name: "Nova leitura" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
 });
+
+test("changes the suit and finds a card by its name or by what it says", async ({ page }) => {
+  const { sheet, chosen } = await smallDeck(page);
+  const suits = page.getByRole("group", { name: "Partes do baralho" }), search = page.getByRole("searchbox");
+  await suits.getByRole("button", { name: /Copas/ }).click();
+  await expect(chosen).toHaveAccessibleName("I, Ás de Copas");
+  await expect(page.locator("arcana-card-fan li")).toHaveCount(2);
+  await suits.getByRole("button", { name: /Maiores/ }).click();
+  await expect(page.locator("arcana-card-fan li")).toHaveCount(22);
+  // Only from the start of a word, with or without accents.
+  await search.fill("arol");
+  await expect(page.getByText("Nenhuma carta encontrada")).toBeVisible();
+  await search.fill("farol");
+  await page.getByRole("button", { name: "Rainha de Copas" }).click();
+  await expect(sheet.getByRole("heading", { name: "Rainha de Copas" })).toBeVisible();
+  await expect(suits.getByRole("button", { name: /Copas/ })).toHaveAttribute("aria-pressed", "true");
+  await search.fill("arcano 21");
+  await search.press("Enter");
+  await expect(chosen).toHaveAccessibleName("XXI, Arcano 21");
+  await expect(chosen).toBeInViewport();
+});
+
+test("slides along the fan without choosing a card", async ({ page }) => {
+  const { sheet } = await smallDeck(page);
+  const last = page.getByRole("radio", { name: "XXI, Arcano 21" }), fan = (await page.locator("arcana-card-fan").boundingBox())!;
+  await expect(last).toBeHidden();
+  const y = fan.y + fan.height * 0.6;
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.move(fan.width * 0.8, y);
+    await page.mouse.down();
+    await page.mouse.move(fan.width * 0.2, y, { steps: 5 });
+    await page.mouse.up();
+  }
+  await expect(last).toBeInViewport();
+  await expect(sheet).toContainText("Sentido de Arcano 0.");
+  await page.mouse.wheel(0, -4000);
+  await expect(last).toBeHidden();
+});
+
+for (const size of [{ width: 1280, height: 800 }, { width: 900, height: 1000 }, { width: 390, height: 844 }]) {
+  test(`the deck fits a screen of ${size.width} by ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const { sheet } = await smallDeck(page);
+    await sheet.getByRole("button", { name: "Ver detalhes" }).click();
+    await expect(page.getByRole("radio", { checked: true })).toBeInViewport();
+    const wrong = await page.evaluate(() => ({
+      wide: document.documentElement.scrollWidth - innerWidth,
+      out: [...document.querySelectorAll(".sheet, .stage, .suits")].filter((e) => e.getBoundingClientRect().right > innerWidth).length,
+      inner: [...document.querySelectorAll("main *")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).length,
+    }));
+    expect(wrong).toEqual({ wide: 0, out: 0, inner: 0 });
+  });
+}
 
 test("public navigation hides private destinations and private layout has its own routes", async ({
   page,
@@ -499,29 +562,6 @@ test("signs out of this device only, from the bar or from the menu", async ({ pa
   await expect(page).toHaveURL("/entrar");
   expect(asked).toEqual([{ everywhere: false }]);
   await expect(page.getByRole("button", { name: "Sair", exact: true })).toHaveCount(0);
-});
-
-test("spreads the whole deck and reads any card at once", async ({ page }) => {
-  await mock(page);
-  const told = { suit: null, arcana: "major", meaning: "m", reversed: "i", love: "a", work: "t", question: "q" };
-  const deck = ["O Louco", "O Mago", "A Sacerdotisa"].map((name, i) => ({ id: `major-0${i}`, name, ...told }));
-  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: deck }));
-  await page.goto("/biblioteca");
-  await page.getByRole("button", { name: "Ver todas" }).click();
-  const cards = page.locator("arcana-card-gallery .card"), sheet = page.getByRole("region", { name: "Significado" });
-  const total = deck.length;
-  await expect(cards).toHaveCount(total);
-  await cards.last().click();
-  await expect(sheet).toContainText(`${total} de ${total}`);
-  await expect(sheet.getByRole("button", { name: "Próxima carta" })).toBeDisabled();
-  await sheet.getByRole("button", { name: "Carta anterior" }).click();
-  await expect(sheet).toContainText(`${total - 1} de ${total}`);
-  await sheet.getByRole("button", { name: "Fechar" }).click();
-  await expect(sheet).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Ver todas" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Monte" }).click();
-  await expect(page.getByRole("button", { name: /Próxima carta/ })).toBeVisible();
 });
 
 test("warns before abandoning private diary changes", async ({ page }) => {

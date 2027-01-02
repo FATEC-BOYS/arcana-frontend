@@ -1,123 +1,67 @@
-<arcana-top-bar />
-<main id="main" class="table" [class]="kind() + ' ' + book()" [class.covered]="view() === 'spread'">
-  <canvas #canvas aria-hidden="true"></canvas>
-  <div class="shade" aria-hidden="true"></div>
-  @if (!drawn() && book() !== "flat") {
-    <arcana-veil [done]="arrived()" title="O baralho" animate.leave="gone" />
-  }
+<arcana-top-bar>
+  <search class="search" (keydown.escape)="query.set('')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="m15 15 6 6" /></svg>
+    <input type="search" aria-label="Buscar uma carta ou um tema" placeholder="Buscar uma carta ou um tema" autocomplete="off" maxlength="80" [value]="query()" (input)="query.set(field.value)" (keydown.enter)="results()[0] && find(results()[0])" #field />
+    @if (query().trim()) {
+      <div class="results">
+        <p role="status">{{ results().length > 1 ? results().length + " cartas encontradas" : results().length ? "1 carta encontrada" : "Nenhuma carta encontrada" }}</p>
+        <ul>
+          @for (c of shown(); track c.id) {
+            <li><button type="button" (click)="find(c)">{{ c.name }}</button></li>
+          }
+        </ul>
+        @if (results().length > shown().length) { <p>Continue escrevendo para achar as outras.</p> }
+      </div>
+    }
+  </search>
+</arcana-top-bar>
+<main id="main">
+  <div class="cloth" aria-hidden="true"></div>
   <h1 class="sr">O baralho</h1>
 
-
-  <search class="paper search sheet-of-paper" data-paper="search">
-    <label>
-      <span class="sr">Buscar uma carta</span>
-      <input type="search" placeholder="Buscar uma carta ou um tema" autocomplete="off" maxlength="80" [value]="query()" (input)="query.set(field.value)" #field />
-    </label>
-  </search>
-
-  <div role="group" aria-label="Partes do baralho" class="parts">
-    @for (p of parts; track p.name; let i = $index) {
-      <div class="paper tab" [attr.data-paper]="'suit-' + i">
-        <button type="button" [attr.aria-pressed]="part() === i" [disabled]="!cards().length" (click)="choosePart(i)">{{ p.name }}</button>
-      </div>
-    }
-  </div>
-
-  <div class="paper pile deck" data-paper="deck">
-    @if (card()) {
-      <button
-        type="button"
-        [attr.aria-label]="'Próxima carta, ' + (order().length - index() - 1) + ' no monte'"
-        [disabled]="index() + 1 >= order().length"
-        (pointerdown)="press($event, 'deck')"
-        (pointermove)="move($event)"
-        (pointerup)="letGo()"
-        (pointercancel)="letGo(true)"
-        (click)="touch('deck')"
-      >
-        @if (book() === "flat" && index() + 1 < order().length) { <img [src]="cardBack" alt="" /> }
-      </button>
-    }
-  </div>
-  <div class="paper pile open" data-paper="open">
-    @if (card(); as c) {
-      <button
-        type="button"
-        [attr.aria-label]="c.name + (reversed() ? ', invertida. Deixar na posição normal' : '. Inverter a carta')"
-        (pointerdown)="press($event, 'open')"
-        (pointermove)="move($event)"
-        (pointerup)="letGo()"
-        (pointercancel)="letGo(true)"
-        (click)="touch('open')"
-      >
-        @if (book() === "flat" && face()) { <img [src]="face()" alt="" /> }
+  <div class="suits" role="group" aria-label="Partes do baralho">
+    @for (s of suits; track s.name; let i = $index) {
+      <button type="button" [attr.aria-pressed]="suit() === i" [disabled]="!cards().length" (click)="chooseSuit(i)">
+        @if (s.art) { <img [src]="s.art" alt="" /> } @else {
+          <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M0-19 2.6-2.6 19 0 2.6 2.6 0 19-2.6 2.6-19 0-2.6-2.6Z" /><path d="M0-9 1.6-1.6 9 0 1.6 1.6 0 9-1.6 1.6-9 0-1.6-1.6Z" transform="rotate(45)" /></svg>
+        }
+        <span><strong>{{ s.name }}</strong><small>{{ s.about.length ? s.about.join(" · ") : cards().length ? count(s) + " arcanos" : "" }}</small></span>
       </button>
     }
   </div>
 
-  <div role="group" aria-label="Como ver o baralho" class="views">
-    <button type="button" [attr.aria-pressed]="view() === 'pile'" (click)="see('pile')">Monte</button>
-    <button type="button" [attr.aria-pressed]="view() === 'spread'" (click)="see('spread')">Ver todas</button>
-  </div>
-  @if (view() === "spread") {
-    <arcana-card-gallery [cards]="query().trim() ? results() : order()" [parts]="names" [part]="part()" [nights]="nights()" [(query)]="query" (chosePart)="choosePart($event)" />
+  <div class="stage" #stage>
+    @for (c of seats(); track c.id) {
+      <arcana-card-face [class.going]="c !== card()" [attr.data-card]="c.id" [cardId]="c.id" [name]="c.name" />
+    }
     @if (loading()) { <p class="news" role="status">Abrindo o baralho…</p> }
-    @if (error()) { <p class="news" role="alert">{{ error() }} <button type="button" (click)="load()">Tentar novamente</button></p> }
-  }
-
-  <div class="paper ticket" data-paper="ticket">
-    <button type="button" [disabled]="!cards().length" (click)="shuffle()" (pointerenter)="scene?.raise(true)" (pointerleave)="scene?.raise(false)">Embaralhar</button>
-  </div>
-  <div class="paper back" data-paper="back">
-    <button type="button" [disabled]="!index()" (click)="previous()">Voltar uma carta</button>
+    @if (error()) { <div class="news" role="alert"><p>{{ error() }}</p><button type="button" class="act" (click)="load()">Tentar novamente</button></div> }
   </div>
 
-  <div role="group" aria-label="O que a carta diz">
-    @for (name of sides; track name; let i = $index) {
-      <div class="paper tab" [attr.data-paper]="'tab-' + i">
-        @if (card() && !query().trim()) {
-          <button type="button" [attr.aria-pressed]="side() === i" (click)="side.set(i)">{{ name }}</button>
-        }
-      </div>
-    }
-  </div>
+  @if (card(); as c) {
+    <arcana-card-fan [cards]="hand()" [chosen]="c.id" (choose)="choose($event)" />
 
-  <section class="paper page sheet-of-paper" data-paper="page" aria-label="Significado">
-    @if (loading()) {
-      <p role="status">Abrindo o baralho…</p>
-    } @else if (error()) {
-      <p role="alert">{{ error() }}</p>
-      <button type="button" class="link" (click)="load()">Tentar novamente</button>
-    } @else if (query().trim()) {
-      <p class="count" role="status">{{ found(results().length) }}</p>
-      <ul>
-        @for (c of results(); track c.id) {
-          <li><button type="button" (click)="pick(c)">{{ c.name }}</button></li>
-        } @empty {
-          <li>Experimente outro nome ou tema.</li>
-        }
-      </ul>
-    } @else if (card(); as c) {
-      <p class="count">
-        <span>{{ index() + 1 }} de {{ order().length }}</span>
-        @if (mixed()) { <button type="button" class="link" (click)="sort()">Pôr em ordem</button> }
-        @if (reversed()) { <span>Invertida</span> }
-      </p>
-      <div aria-live="polite">
-        <h2>{{ c.name }}</h2>
-        <p class="text">{{ text() }}</p>
-      </div>
-      <p class="question">{{ c.question }}</p>
-      @if (met(); as night) {
-        <div class="met">
-          <img src="images/diary/seal-rose.webp" alt="" />
-          <p>
-            Encontrou você em {{ night.night | date: "dd/MM/yyyy" }}
-            @if (night.words) { <q>{{ night.words }}</q> }
-          </p>
-        </div>
+    <section class="sheet" aria-label="Significado">
+      <p class="kind">{{ suits[suit()].kind }}</p>
+      <h2>{{ c.name }}</h2>
+      @if (line().length) { <p class="line">{{ line().join(" · ") }}</p> }
+      <div class="rule" aria-hidden="true"></div>
+      @if (details()) {
+        <dl>
+          <dt>Invertida</dt><dd>{{ c.reversed }}</dd>
+          <dt>Amor</dt><dd>{{ c.love }}</dd>
+          <dt>Trabalho</dt><dd>{{ c.work }}</dd>
+        </dl>
+        <p class="question">{{ c.question }}</p>
+        @if (met(); as night) { <p class="met">Encontrou você em {{ night.night | date: "dd/MM/yyyy" }}.</p> }
+      } @else {
+        <p class="meaning" aria-live="polite">{{ c.meaning }}</p>
       }
-    }
-  </section>
-  <small class="fine">Entretenimento e reflexão.</small>
+      <div class="acts">
+        <button type="button" class="act" [attr.aria-expanded]="details()" (click)="details.set(!details())">{{ details() ? "Voltar" : "Ver detalhes" }}</button>
+        <a class="act quiet" routerLink="/app/leitura">Nova leitura</a>
+      </div>
+      <small>Entretenimento e reflexão.</small>
+    </section>
+  }
 </main>

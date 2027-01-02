@@ -1,127 +1,99 @@
 import { DatePipe } from "@angular/common";
-import { Component, computed, effect, inject, signal, untracked } from "@angular/core";
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, signal, viewChild } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Card, Encounter, Encounters } from "../../core/api/models";
-import { TablePage } from "../../shared/book/table.page";
-import { cardBack, cardFront } from "../../shared/cards/card-art";
-import { TITLE } from "../home/home.script";
-import type { DeckScene, PileName, Piles } from "./table/deck.scene";
-import { CardGalleryComponent } from "./gallery.component";
+import { cardFront } from "../../shared/cards/card-art";
+import { numeralOf } from "../../shared/cards/card-ranks";
+import { CardFaceComponent } from "../../shared/ui/card-face.component";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
-import { VeilComponent } from "../../shared/ui/veil.component";
+import { CardFanComponent, Slot } from "./card-fan.component";
 
-/** Parts of the deck: every card, the major arcana and the four suits. */
-const PARTS = [
-  { name: "Todas", has: () => true },
-  { name: "Maiores", has: (c: Card) => c.arcana === "major" },
-  { name: "Copas", has: (c: Card) => c.suit === "cups" },
-  { name: "Paus", has: (c: Card) => c.suit === "wands" },
-  { name: "Espadas", has: (c: Card) => c.suit === "swords" },
-  { name: "Ouros", has: (c: Card) => c.suit === "pentacles" },
+/** The chapters of the deck, with the words that the page says about each one. */
+const SUITS = [
+  { name: "Maiores", about: [], kind: "Arcano Maior", has: (c: Card) => c.arcana === "major", art: "" },
+  { name: "Copas", about: ["Água", "Emoções"], kind: "Arcano Menor", has: (c: Card) => c.suit === "cups", art: "images/cards/suits/cups-pip.webp" },
+  { name: "Paus", about: ["Fogo", "Ação"], kind: "Arcano Menor", has: (c: Card) => c.suit === "wands", art: "images/cards/suits/wands-pip.webp" },
+  { name: "Espadas", about: ["Ar", "Mente"], kind: "Arcano Menor", has: (c: Card) => c.suit === "swords", art: "images/cards/suits/swords-pip.webp" },
+  { name: "Ouros", about: ["Terra", "Matéria"], kind: "Arcano Menor", has: (c: Card) => c.suit === "pentacles", art: "images/cards/suits/pentacles-pip.webp" },
 ] as const;
-type View = "pile" | "spread";
-const VIEW_KEY = "arcana.deck-view";
-/** The way of seeing the deck that the person chose last time, when the browser keeps it. */
-function remembered(): View {
-  try {
-    return localStorage.getItem(VIEW_KEY) === "spread" ? "spread" : "pile";
-  } catch {
-    return "pile";
-  }
-}
-const SIDES = ["Essência", "Amor", "Trabalho"] as const;
-/** How far a card is pulled, in pixels, before it counts as a drag and before it changes pile. */
-const DRAG = 8, LEAVE = 56;
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR");
+/** Results of a search that are shown at once. */
+const SHOWN = 7;
+const FLIGHT: KeyframeAnimationOptions = { duration: 560, easing: "cubic-bezier(.3, .6, .2, 1)" };
+/** The card in sight stands on the table, a little askew. The style has the same place. */
+const REST = "translate(0px, 0px) perspective(1000px) rotateX(0deg) rotate(-2deg) scale(1)";
+/** The words of a text without accents, each one after a space, so a search matches from the start of a word. */
+const words = (text: string) => " " + text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+/** The deck on the table: one card in sight, the others open in a fan below it. */
 @Component({
   standalone: true,
-  imports: [TopBarComponent, VeilComponent, CardGalleryComponent, DatePipe],
+  imports: [CardFaceComponent, CardFanComponent, DatePipe, RouterLink, TopBarComponent],
   templateUrl: "./library.page.html",
-  styleUrls: ["../../shared/book/table.page.css", "./library.page.css"],
+  styleUrl: "./library.page.css",
   host: {
     "(document:keydown.arrowright)": "key($event, 1)",
     "(document:keydown.arrowleft)": "key($event, -1)",
   },
 })
-export class LibraryPage extends TablePage<DeckScene> {
+export class LibraryPage {
   private readonly api = inject(ArcanaService);
-  readonly title = TITLE;
-  readonly cardBack = cardBack;
-  readonly parts = PARTS;
-  readonly sides = SIDES;
-  readonly names = PARTS.map((p) => p.name);
-  readonly view = signal<View>(remembered());
-  readonly signedIn = this.api.signedIn;
-  readonly cards = signal<Card[]>([]);
+  private readonly injector = inject(Injector);
+  private readonly fan = viewChild(CardFanComponent);
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>("stage");
+  private readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  readonly suits = SUITS;
+  readonly cards = signal<readonly Card[]>([]);
   readonly loading = signal(true);
   readonly error = signal("");
-  readonly part = signal(0);
-  /** Place of each card after it was shuffled; in order while it is null. */
-  readonly mixed = signal<Map<string, number> | null>(null);
-  readonly order = computed(() => {
-    const mixed = this.mixed(), cards = this.cards().filter(PARTS[this.part()].has);
-    return mixed ? cards.sort((a, b) => mixed.get(a.id)! - mixed.get(b.id)!) : cards;
-  });
-  readonly index = signal(0);
-  readonly reversed = signal(false);
-  readonly card = computed<Card | undefined>(() => this.order()[this.index()]);
-  readonly side = signal(0);
-  readonly text = computed(() => {
-    const card = this.card();
-    if (!card) return "";
-    return [this.reversed() ? card.reversed : card.meaning, card.love, card.work][this.side()];
+  readonly suit = signal(0);
+  readonly hand = computed(() => this.cards().filter(SUITS[this.suit()].has));
+  readonly card = signal<Card | null>(null);
+  /** The card in sight and, while it goes back, the one before it. */
+  readonly seats = signal<readonly Card[]>([]);
+  readonly details = signal(false);
+  /** Number of the card and words of its suit; the court has no number. */
+  readonly line = computed(() => {
+    const card = this.card(), numeral = card ? numeralOf(card.id) : "";
+    return [...(numeral === "✦" ? [] : [numeral]), ...SUITS[this.suit()].about];
   });
   readonly query = signal("");
   readonly results = computed(() => {
-    const query = plain(this.query().trim());
-    if (!query) return [];
-    const named = this.cards().filter((c) => plain(c.name).includes(query));
-    const told = this.cards().filter((c) => !named.includes(c) && [c.meaning, c.reversed, c.love, c.work].some((t) => plain(t).includes(query)));
+    const query = words(this.query());
+    if (query === " ") return [];
+    const named = this.cards().filter((c) => words(c.name).includes(query));
+    const told = this.cards().filter((c) => !named.includes(c) && [c.meaning, c.reversed, c.love, c.work].some((t) => words(t).includes(query)));
     return [...named, ...told];
   });
+  readonly shown = computed(() => this.results().slice(0, SHOWN));
   /** Nights in which the arcana found the person. */
-  readonly nights = signal<readonly Encounter[]>([]);
+  private readonly nights = signal<readonly Encounter[]>([]);
   readonly met = computed(() => this.nights().find((x) => x.card_id === this.card()?.id));
-  /** Face of the card for the version without 3D. */
-  readonly face = signal("");
 
   constructor() {
-    super();
     void this.load();
-    if (this.signedIn()) void this.meet();
-    effect(() => {
-      if (this.drawn() && this.cards().length) untracked(() => this.start(false));
-    });
-    effect(() => {
-      this.drawn();
-      this.scene?.setTabs(this.card() && !this.query().trim() ? SIDES : [], this.side());
-    });
-    effect(() => {
-      this.drawn();
-      this.scene?.setTabs(PARTS.map((p) => p.name), this.part(), "suits");
-    });
-    effect(() => {
-      this.drawn();
-      this.scene?.setTicket("Embaralhar", !!this.cards().length, true);
-    });
-    effect(() => {
-      const card = this.card(), reversed = this.reversed();
-      if (card && this.book() === "flat") void this.image(card, reversed).then((src) => this.card() === card && this.reversed() === reversed && this.face.set(src));
-    });
+    if (this.api.signedIn()) void this.meet();
   }
   async load() {
     this.loading.set(true);
     this.error.set("");
     try {
       this.cards.set(await this.api.request<Card[]>("/cards", "GET", undefined, undefined, false));
+      const first = this.hand()[0] ?? null;
+      this.card.set(first);
+      this.seats.set(first ? [first] : []);
+      // The first card of every suit is painted ahead, so a change of suit starts with its face.
+      for (const suit of SUITS) {
+        const card = this.cards().find(suit.has);
+        if (card) cardFront(card.id, card.name, false).catch(() => undefined);
+      }
     } catch (e) {
       this.error.set(errorText(e));
     } finally {
       this.loading.set(false);
     }
   }
-  /** The seals are an extra: without them the deck works the same. */
+  /** The nights are an extra: without them the deck works the same. */
   private async meet() {
     try {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -131,132 +103,69 @@ export class LibraryPage extends TablePage<DeckScene> {
     }
   }
 
-  protected async create(canvas: HTMLCanvasElement) {
-    const { DeckScene } = await import("./table/deck.scene");
-    return new DeckScene(canvas, this.title, this.still);
+  count(suit: (typeof SUITS)[number]) {
+    return this.cards().filter(suit.has).length;
   }
-  protected build(scene: DeckScene) {
-    return scene.build();
+  chooseSuit(i: number) {
+    if (i === this.suit()) return;
+    const first = this.cards().find(SUITS[i].has);
+    if (first) this.choose(first);
+  }
+  find(card: Card) {
+    this.query.set("");
+    this.choose(card);
+  }
+  /** Brings a card from the fan to the table; the one that was there goes back. */
+  choose(card: Card) {
+    const before = this.card();
+    if (card === before) return;
+    this.suit.set(SUITS.findIndex((s) => s.has(card)));
+    this.card.set(card);
+    if (this.still || !before) return this.seats.set([card]);
+    this.seats.set([...this.seats().filter((c) => c !== card), card]);
+    afterNextRender(() => {
+      void this.lift(card);
+      this.putBack(before);
+    }, { injector: this.injector });
+  }
+  private seat(card: Card) {
+    return this.stage().nativeElement.querySelector<HTMLElement>(`[data-card="${card.id}"]`);
+  }
+  /** The way from the table to a place of the fan. */
+  private toward(slot: Slot) {
+    const box = this.stage().nativeElement.getBoundingClientRect();
+    return `translate(${slot.x - box.left - box.width / 2}px, ${slot.y - box.top - box.height / 2}px) perspective(${slot.eye}px) rotateX(${slot.lean}deg) rotate(${slot.angle}deg) scale(${slot.width / this.stage().nativeElement.offsetWidth})`;
+  }
+  /** From where the card is now, when it was still on its way. */
+  private stop(seat: HTMLElement) {
+    const flights = seat.getAnimations();
+    const now = flights.length ? getComputedStyle(seat).transform : "";
+    for (const flight of flights) flight.cancel();
+    return now;
+  }
+  private async lift(card: Card) {
+    const seat = this.seat(card), slot = this.fan()?.slot(card.id);
+    if (!seat || !slot) return;
+    const from = this.stop(seat) || this.toward(slot);
+    seat.style.transform = from;
+    // The card only leaves the fan with its face ready.
+    await seat.querySelector("img")?.decode().catch(() => undefined);
+    seat.style.transform = "";
+    if (this.card() === card) seat.animate([{ transform: from }, { transform: REST }], FLIGHT);
+  }
+  private putBack(card: Card) {
+    const seat = this.seat(card), slot = this.fan()?.slot(card.id);
+    const leave = () => this.card() !== card && this.seats.update((all) => all.filter((c) => c !== card));
+    if (!seat || !slot) return leave();
+    const from = this.stop(seat) || REST;
+    seat.animate([{ transform: from }, { transform: this.toward(slot) }], { ...FLIGHT, fill: "forwards" }).finished.then(leave, () => undefined);
   }
 
-  protected override wanted() {
-    return this.view() === "pile";
-  }
-  /** The table is only laid, and only drawn, while it is seen. */
-  see(view: View) {
-    if (view === this.view()) return;
-    this.view.set(view);
-    try {
-      localStorage.setItem(VIEW_KEY, view);
-    } catch {
-      // Without storage the choice lasts as long as the page.
-    }
-    if (this.scene) this.scene.paused = view === "spread";
-    if (view === "pile") {
-      if (!this.scene && this.book() === "closed") void this.lay();
-      else this.scene?.refresh();
-    }
-  }
-
-  private image(card: Card, reversed = false) {
-    return cardFront(card.id, card.name, reversed);
-  }
-  private piles(): Piles {
-    const order = this.order(), i = this.index(), under = order[i - 1];
-    return { deck: order.length - i - 1, open: i + 1, top: this.image(order[i], this.reversed()), under: under && this.image(under) };
-  }
-  private show(index: number) {
-    this.index.set(index);
-    this.reversed.set(false);
-    // The next face is painted while the person reads this one.
-    const next = this.order()[index + 1];
-    if (next) void this.image(next);
-  }
-  /** Joins the deck and turns its first card. */
-  private start(mixed: boolean) {
-    this.show(0);
-    void this.scene?.gather(this.order().length, mixed);
-    void this.scene?.forward(this.piles());
-  }
-  next() {
-    if (this.index() + 1 >= this.order().length) return this.scene?.release();
-    this.show(this.index() + 1);
-    void this.scene?.forward(this.piles());
-  }
-  previous() {
-    if (!this.index()) return this.scene?.release();
-    this.show(this.index() - 1);
-    void this.scene?.backward(this.piles());
-  }
-  turn() {
-    this.reversed.update((x) => !x);
-    this.side.set(0);
-    void this.scene?.turn(this.piles());
-  }
-  choosePart(part: number) {
-    this.part.set(part);
-    this.query.set("");
-    this.start(false);
-  }
-  shuffle() {
-    const places = crypto.getRandomValues(new Uint32Array(this.cards().length));
-    this.mixed.set(new Map(this.cards().map((c, i) => [c.id, places[i]])));
-    this.query.set("");
-    this.start(true);
-  }
-  sort() {
-    this.mixed.set(null);
-    this.start(false);
-  }
-  pick(card: Card) {
-    this.query.set("");
-    if (!this.order().includes(card)) this.part.set(0);
-    const from = this.index(), to = this.order().indexOf(card);
-    if (to === from) return;
-    this.show(to);
-    void this.scene?.pick(this.piles(), to > from ? "deck" : "open", to > from ? this.order().length - to : to + 1);
-  }
-  found(count: number) {
-    return count > 1 ? `${count} cartas encontradas` : count ? "1 carta encontrada" : "Nenhuma carta encontrada";
-  }
   key(e: Event, way: number) {
-    if (this.view() === "spread" || e.target instanceof HTMLInputElement || !this.card()) return;
-    if (way > 0) this.next();
-    else this.previous();
-  }
-
-  /** A card can be pulled from one pile to the other, or just touched. */
-  private pull?: { pile: PileName; x: number; y: number; dx: number; moving: boolean };
-  private dragged = false;
-  press(e: PointerEvent, pile: PileName) {
-    this.dragged = false;
-    if (this.scene && e.isPrimary && !e.button) this.pull = { pile, x: e.clientX, y: e.clientY, dx: 0, moving: false };
-  }
-  move(e: PointerEvent) {
-    const pull = this.pull, scene = this.scene;
-    if (!pull || !scene) return;
-    pull.dx = e.clientX - pull.x;
-    const dy = e.clientY - pull.y;
-    if (!pull.moving) {
-      if (Math.hypot(pull.dx, dy) < DRAG || !scene.quiet) return;
-      const next = this.order()[this.index() + 1];
-      if (!scene.grab(pull.pile, next && this.image(next))) return;
-      pull.moving = this.dragged = true;
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    scene.drag(pull.dx * scene.pixel, -dy * scene.pixel);
-  }
-  letGo(cancelled = false) {
-    const pull = this.pull;
-    this.pull = undefined;
-    if (!pull?.moving) return;
-    if (!cancelled && pull.pile === "deck" && pull.dx > LEAVE) this.next();
-    else if (!cancelled && pull.pile === "open" && pull.dx < -LEAVE) this.previous();
-    else this.scene?.release();
-  }
-  touch(pile: PileName) {
-    if (this.dragged) return;
-    if (pile === "deck") this.next();
-    else this.turn();
+    if (e.target instanceof HTMLInputElement || document.querySelector("dialog[open]")) return;
+    const next = this.hand()[this.hand().indexOf(this.card()!) + way];
+    if (!next) return;
+    e.preventDefault();
+    this.choose(next);
   }
 }
