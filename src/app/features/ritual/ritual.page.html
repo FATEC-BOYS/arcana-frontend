@@ -30,13 +30,13 @@
       <nav aria-label="Menu do ritual">
         <button type="button" class="choice main" (click)="begin()"><span>Sentar à mesa</span></button>
         <button type="button" class="choice" (click)="climb()"><span>{{ climbLabel }}</span></button>
-        <a class="choice" [routerLink]="signedIn() ? '/app/diario' : '/entrar'"><span>{{ signedIn() ? "Abrir meu diário" : "Já tenho um diário" }}</span></a>
+        <a class="choice" routerLink="/entrar"><span>Já tenho um diário</span></a>
         <a class="choice" routerLink="/biblioteca"><span>Ver o baralho</span></a>
       </nav>
     </main>
   } @else {
     <header #bar>
-      <button type="button" class="plate leave" (click)="leave()"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M9 0H-8M-2-7-9 0-2 7" /></svg><span>Voltar ao salão</span></button>
+      <button type="button" class="plate leave" (click)="leave()"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M9 0H-8M-2-7-9 0-2 7" /></svg><span>{{ signedIn() ? "Voltar ao diário" : "Voltar ao salão" }}</span></button>
       <span>
         <button type="button" class="plate skip" (click)="skip()" [disabled]="!canAdvance()"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-9-7-1 0-9 7ZM1-7 9 0 1 7Z" /></svg><span>Pular</span></button>
         <button type="button" class="plate story" (click)="logOpen.set(true)"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8-6H8M-8 0H8M-8 6H3" /></svg><span>Histórico</span></button>

@@ -29,7 +29,7 @@ interface Clipping {
 /** The same places of the home, with the way back to it where the diary was. */
 const HERE = "/app/diario";
 const FILM = PLACES.map((p) =>
-  p.path === HERE ? { name: "Início", image: "images/ritual/salon.webp", focus: "47% 30%", path: "/", query: undefined } : p,
+  p.path === HERE ? { name: "Início", image: "images/ritual/salon.webp", focus: "47% 30%", path: "/", query: undefined } : { ...p, path: p.inside ?? p.path },
 );
 /** Tickets on each page of the index, and readings asked from the API at a time. */
 const ROWS = 5, LEAF = ROWS * 2;

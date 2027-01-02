@@ -85,7 +85,7 @@
       }
       <div class="options">
         @if (place(); as p) {
-          <a class="slip" [routerLink]="p.path" [queryParams]="p.query">{{ p.enter }}</a>
+          <a class="slip" [routerLink]="way(p)" [queryParams]="p.query">{{ p.enter }}</a>
         }
         @for (c of choices(); track c.label) {
           <button type="button" [class]="$first ? 'slip' : 'link'" (click)="c.run()">{{ c.label }}</button>

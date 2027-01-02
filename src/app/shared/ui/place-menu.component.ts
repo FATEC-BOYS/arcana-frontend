@@ -6,9 +6,10 @@ import { SignOutService } from "../../core/auth/sign-out.service";
 interface Place { name: string; path: string; icon: string; query?: Record<string, string> }
 const SHARED: Place[] = [
   { name: "As cartas", path: "/biblioteca", icon: "M-4-9H9V7H-4ZM-4-5l-5 2 4 13 5-2M2.5-4 5-1 2.5 2 0-1Z" },
-  { name: "O salão", path: "/ritual", icon: "M0-10v5M-7-7v4M7-7v4M-7-3q0 6 7 6t7-6M0-5V8M-5 9H5" },
   { name: "Quadro do céu", path: "/ceu", icon: "M-8-10H8V10H-8ZM0-6 1.5-1.5 6 0 1.5 1.5 0 6-1.5 1.5-6 0-1.5-1.5Z" },
 ];
+/** Where who arrives is received. Who has a diary sits down in "Nova leitura". */
+const SALON: Place = { name: "O salão", path: "/ritual", icon: "M0-10v5M-7-7v4M7-7v4M-7-3q0 6 7 6t7-6M0-5V8M-5 9H5" };
 const HOME: Place = { name: "Início", path: "/", icon: "M0-10 10-1H7V9H2V3H-2V9H-7V-1H-10Z" };
 /** Most degrees between one place and the next, and the arc of the dial they share when there are many. */
 const STEP = 14.5, ARC = 88;
@@ -71,6 +72,7 @@ export class PlaceMenuComponent {
     const query = wayBack(this.router.url);
     return [
       HOME,
+      SALON,
       ...SHARED,
       { name: "Entrar", path: "/entrar", icon: "M-4-9H8V9H-4M-10 0H3M-1-4 3 0-1 4", query },
       { name: "Criar conta", path: "/cadastro", icon: "M0-10 2.5-2.5 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z", query },

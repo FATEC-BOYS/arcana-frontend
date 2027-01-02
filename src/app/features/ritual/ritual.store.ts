@@ -4,4 +4,10 @@ import { Injectable } from "@angular/core";
 @Injectable({ providedIn: "root" })
 export class RitualStore {
   pending: { question: string; spread: string } | null = null;
+  /** Gives it only once: a later reading starts from nothing. */
+  take() {
+    const pending = this.pending;
+    this.pending = null;
+    return pending;
+  }
 }

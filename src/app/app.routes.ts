@@ -3,6 +3,7 @@ import { Router, Routes } from "@angular/router";
 import { authGuard, guestGuard } from "./core/auth/auth.guard";
 import { unsavedChangesGuard } from "./core/auth/unsaved-changes.guard";
 import { ArcanaService } from "./core/api/arcana.service";
+import { receptionGuard } from "./features/ritual/reception.guard";
 const account = () =>
   import("./features/account/account.page").then((m) => m.AccountPage);
 export const routes: Routes = [
@@ -82,6 +83,9 @@ export const routes: Routes = [
   {
     path: "ritual",
     title: "O ritual | Arcana",
+    canActivate: [receptionGuard],
+    // The observatory and the reception are the same page with another `cena`.
+    runGuardsAndResolvers: "paramsOrQueryParamsChange",
     loadComponent: () =>
       import("./features/ritual/ritual.page").then((m) => m.RitualPage),
   },
