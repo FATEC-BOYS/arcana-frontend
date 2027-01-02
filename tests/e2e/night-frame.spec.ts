@@ -146,11 +146,14 @@ test("sells the file by Pix and hands it over only after the release", async ({ 
   // While the new art does not arrive, the old one cannot be confirmed.
   await page.route("**/api/v1/sky/preview", (route) => route.fulfill({ status: 503, json: { detail: "press_unavailable" } }));
   await step(page, "Dedicatória");
+  // An older art may fail before this one is asked, and its warning goes away by itself.
+  const failed = page.waitForResponse((r) => r.url().endsWith("/sky/preview") && r.status() === 503 && r.request().postDataJSON().names === "Marina");
   await page.getByLabel("Nomes").fill("Marina");
   await step(page, "O quadro");
   await want.click();
   await check.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
   await expect(check.getByRole("button", { name: "Desenhando…" })).toBeDisabled();
+  await failed;
   await expect(check.getByRole("alert")).toBeVisible();
   await page.unroute("**/api/v1/sky/preview");
   await press(page);

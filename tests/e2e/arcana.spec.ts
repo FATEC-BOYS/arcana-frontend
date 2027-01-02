@@ -454,7 +454,12 @@ test("follows the threads between the planets of a chart", async ({ page }) => {
   const ties = page.locator(".ties li");
   const planet = (name: string) => page.locator(".planet-grid").getByRole("button", { name });
   // The whole chart fits the screen of a computer: nothing waits further down.
-  if (page.viewportSize()!.width > 860) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  if (page.viewportSize()!.width > 860) {
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+    // Without 3D the drawing of the sky also stays clear of the sheet.
+    const wheel = (await page.locator("arcana-sky-wheel").boundingBox())!, sheet = (await page.locator(".found").boundingBox())!;
+    expect(wheel.x + wheel.width).toBeLessThanOrEqual(sheet.x);
+  }
   await page.getByRole("button", { name: "Os fios do céu" }).click();
   // The closest to the exact angle comes first.
   await expect(ties).toHaveText([/Lua e Vênus.*Conjunção/, /Lua e Júpiter.*Quadratura/]);
