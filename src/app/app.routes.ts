@@ -59,6 +59,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: "mapa/:id/quadro",
+        title: "Mapa natal para a parede | Arcana",
+        loadComponent: () =>
+          import("./features/night-frame/natal-frame.page").then((m) => m.NatalFramePage),
+      },
+      {
         path: "compras",
         title: "Minhas compras | Arcana",
         loadComponent: () =>

@@ -123,7 +123,6 @@ async function mock(page: Page) {
               created_at: 1792270000,
               data: {
                 birth_time_known: false,
-                svg: null,
                 planets: { moon: { sign: "Can", position: 12.3 } },
                 limitations: ["Horário desconhecido: posições aproximadas."],
               },
@@ -389,7 +388,7 @@ test("follows the threads between the planets of a chart", async ({ page }) => {
   const place = (sign: string, position: number) => ({ sign, position });
   const tie = (p1_name: string, aspect: string, p2_name: string, orbit: number) => ({ p1_name, aspect, p2_name, orbit });
   const data = {
-    birth_time_known: true, svg: null, limitations: [], ascendant: place("Lib", 3),
+    birth_time_known: true, limitations: [], ascendant: place("Lib", 3),
     planets: { sun: place("Gem", 21.5), moon: place("Leo", 0.5), venus: place("Can", 27), jupiter: place("Sco", 5.3) },
     // The node has no medal here, and the last angle has no name.
     aspects: [tie("Moon", "square", "Jupiter", 4.8), tie("Moon", "conjunction", "Venus", -3.6), tie("Moon", "trine", "Mean_Node", 1), tie("Sun", "quintile", "Jupiter", 0.2)],

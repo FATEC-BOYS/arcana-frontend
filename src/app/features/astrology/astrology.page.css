@@ -64,3 +64,4 @@
 .ties strong { color: #7c1226; }
 .ties span { font-size: 18px; font-weight: 600; }
 @media (max-width: 560px) { .ties { grid-template-columns: 1fr; } }
+.wall { flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 20px; text-decoration: none; }

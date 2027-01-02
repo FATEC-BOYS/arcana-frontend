@@ -5,14 +5,18 @@ import { Place } from "../../shared/sky/places.service";
 /** What the server knows how to draw. */
 export const MODELS = { watch: "Relógio", line: "Linha", atlas: "Atlas" };
 export const PALETTES = { wine: "Vinho", ruby: "Rubi", letter: "Carta", black: "Preto" };
+/** Every art by its name: the skies above, and the chart of a birth. */
+export const ARTS = { ...MODELS, natal: "Mapa natal" };
 export type Model = keyof typeof MODELS;
 export type Palette = keyof typeof PALETTES;
 /** Everything needed to draw a frame again. */
 export interface Recipe {
-  model: Model; palette: Palette; date: string; /** Null when nobody knows the hour. */ time: string | null;
+  model: keyof typeof ARTS; palette: Palette; date: string; /** Null when nobody knows the hour. */ time: string | null;
   /** The second time that an hour happened, when the clock was set back. */ second: boolean;
   place: Place; title: string; names: string;
 }
+/** Longest words that the art holds. */
+export const LENGTHS = { title: 42, names: 48 };
 /** Without the hour the server shows the sky of the early evening, when stars are out almost everywhere. */
 export const EVENING = "21:00";
 /** The files that come with an order, as the server makes them. */

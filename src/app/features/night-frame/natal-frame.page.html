@@ -1,0 +1,53 @@
+<div class="room">
+  <div class="wall">
+    <button type="button" class="frame slim" [style.--x]="tilt()[0]" [style.--y]="tilt()[1]" [disabled]="!preview.picture()" (click)="approach()" aria-label="Ver o quadro de perto">
+      <arcana-sky-preview #preview="preview" [recipe]="recipe()" />
+    </button>
+    @if (preview.error()) { <p class="feedback error" role="alert">{{ preview.error() }} <button type="button" class="text-link" (click)="preview.retry()">Tentar de novo</button></p> }
+  </div>
+  <section class="letter sheet">
+    <arcana-torn-paper [across]="50" [down]="64" [seed]="27" [under]="true" />
+    <i class="tape" aria-hidden="true"></i>
+    <img class="sticker" src="images/diary/butterfly-side.webp" alt="" />
+    @if (lost()) {
+      <h1>Mapa não encontrado</h1>
+      <p class="lead">Ele pode ter sido excluído, ou ser de outra conta.</p>
+      <p><a class="text-link" routerLink="/app/mapa">Ver meus mapas</a></p>
+    } @else {
+      <h1>Seu mapa natal, para a parede</h1>
+      <p class="lead">O céu do seu nascimento, desenhado para imprimir.</p>
+      @if (error()) { <p class="feedback error" role="alert">{{ error() }} <button type="button" class="text-link" (click)="load()">Tentar de novo</button></p> }
+      <form id="natal-words" (submit)="$event.preventDefault(); print()">
+        <label for="natal-names">Nome</label>
+        <input id="natal-names" name="names" type="text" autocomplete="off" [maxlength]="lengths.names" placeholder="De quem é esse céu" [ngModel]="names()" (ngModelChange)="names.set($event)" />
+        <label for="natal-title">Título</label>
+        <input id="natal-title" name="title" type="text" autocomplete="off" [maxlength]="lengths.title" [placeholder]="suggested" [ngModel]="title()" (ngModelChange)="title.set($event)" />
+        @if (naming()) {
+          <label for="natal-place">Cidade escrita no quadro</label>
+          <arcana-place-field fieldId="natal-place" [(place)]="place" />
+        } @else if (place(); as p) {
+          <p class="city">{{ p.label }} <button type="button" class="text-link" (click)="naming.set(true)">Escrever outra cidade</button></p>
+        }
+        <fieldset class="picks">
+          <legend>Cor</legend>
+          @for (p of palettes; track p.key) {
+            <label><input type="radio" name="palette" [value]="p.key" [checked]="palette() === p.key" (change)="palette.set(p.key)" /><span [attr.data-paper]="p.key">{{ p.name }}</span></label>
+          }
+        </fieldset>
+      </form>
+      @if (chart()?.data?.birth_time_known === false) { <p class="small">Sem a hora do nascimento, o desenho não leva o ascendente nem as casas.</p> }
+      @if (asking() && !recipe()) { <p class="asking" role="alert">Escolha a cidade na lista.</p> }
+    }
+    <arcana-take-home [class.gone]="lost()" [recipe]="recipe()" [preview]="preview" />
+    @if (!lost()) {
+      <div class="turn">
+        <a class="text-link" routerLink="/app/mapa" [queryParams]="{ ceu: id }">Voltar ao mapa</a>
+        @if (selling() && chart()) { <button type="submit" form="natal-words" class="button">Quero imprimir</button> }
+      </div>
+    }
+  </section>
+</div>
+<dialog #dialog aria-label="O quadro de perto" (click)="dialog.close()">
+  <div class="closer">@if (preview.picture(); as src) { <img [src]="src" alt="Prévia do quadro, com a marca d'água do Arcana" /> }</div>
+  <button type="button" class="plate" autofocus>Fechar</button>
+</dialog>

@@ -6,7 +6,7 @@ import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 import { Offer, OrdersService, price } from "./orders.service";
 import { SkyPreviewComponent } from "./sky-preview.component";
-import { MODELS, PALETTES, Recipe } from "./sky-press";
+import { ARTS, PALETTES, Recipe } from "./sky-press";
 
 const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UTC" });
 
@@ -39,7 +39,7 @@ const long = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "UT
                 <div><dt>Data</dt><dd>{{ day(r.date) }}</dd></div>
                 <div><dt>Hora</dt><dd>{{ r.time ? r.time + (r.second ? ", a segunda" : "") : "Não informada" }}</dd></div>
                 <div><dt>Cidade</dt><dd>{{ r.place.label }}</dd></div>
-                <div><dt>Quadro</dt><dd>{{ models[r.model] }}, {{ palettes[r.palette] }}</dd></div>
+                <div><dt>Quadro</dt><dd>{{ arts[r.model] }}, {{ palettes[r.palette] }}</dd></div>
               </dl>
               <button type="button" class="text-link" (click)="dialog.close()">Quero mudar algo</button>
               <form #form="ngForm" (ngSubmit)="order()">
@@ -113,7 +113,7 @@ export class TakeHomeComponent {
   /** Nobody confirms an art that is not the one on the screen. */
   readonly seen = computed(() => !!this.recipe() && this.preview().drawn() === this.recipe());
   readonly price = price;
-  readonly models = MODELS;
+  readonly arts = ARTS;
   readonly palettes = PALETTES;
   readonly day = (date: string) => long.format(new Date(date));
   readonly offer = signal<Offer | null>(null);

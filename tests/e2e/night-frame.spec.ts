@@ -284,3 +284,64 @@ test("the account keeps what was bought, once the e-mail is confirmed", async ({
   await page.getByRole("link", { name: "Voltar às compras" }).click();
   await expect(page.getByRole("heading", { name: "Minhas compras" })).toBeVisible();
 });
+
+/** A chart kept in the account. The coordinates are the ones that the list gives to the city. */
+async function keptChart(page: Page, place: object) {
+  const birth_input = { birth_date: "1994-06-12", birth_time: "14:30:00", fold: 0, ...place };
+  const data = { birth_time_known: true, limitations: [], ascendant: { sign: "Lib", position: 3 }, planets: { sun: { sign: "Gem", position: 21.5 } }, aspects: [] };
+  const sent: { recipe: object; email: string }[] = [];
+  await page.addInitScript(() => sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "a", refresh_token: "r" })));
+  await page.route("**/api/v1/**", (route) => {
+    const req = route.request(), path = new URL(req.url()).pathname.replace("/api/v1", "");
+    if (path === "/astrology/charts") return route.fulfill({ json: [{ id: "c", created_at: 1, birth_input }] });
+    if (path === "/astrology/charts/c") return route.fulfill({ json: { id: "c", created_at: 1, data, birth_input } });
+    if (path === "/orders/offer") return route.fulfill({ json: { available: true, price_cents: 1490, hours: 24 } });
+    if (path === "/orders") {
+      sent.push(req.postDataJSON());
+      return route.fulfill({ status: 201, json: { id: "order", key: "buyer" } });
+    }
+    return route.fulfill({ status: 404, json: { detail: "x" } });
+  });
+  return { asked: await press(page), sent };
+}
+
+test("a birth chart goes from the account to the wall by the same order", async ({ page }) => {
+  const birth = { latitude: -23.547, longitude: -46.636, timezone: "America/Sao_Paulo" };
+  const { asked, sent } = await keptChart(page, birth);
+  await page.goto("/app/mapa");
+  await page.getByRole("button", { name: /12\/06\/1994/ }).click();
+  await page.getByRole("link", { name: /Este céu na sua parede.*14,90/ }).click();
+  await expect(page.getByRole("button", { name: "Ver o quadro de perto" }).locator("img")).toBeVisible();
+  const recipe = { model: "natal", palette: "wine", date: "1994-06-12", time: "14:30", second: false, place: { label: "São Paulo, SP", ...birth }, title: "O céu em que você chegou", names: "" };
+  expect(asked).toEqual([recipe]);
+  // The birth was already told: nothing about it is asked again.
+  await expect(page.getByLabel(/Cidade|Data|Hora/)).toHaveCount(0);
+  await page.getByLabel("Nome", { exact: true }).fill("Marina");
+  await page.getByRole("radio", { name: "Carta" }).check();
+  await expect.poll(() => asked.at(-1)).toEqual({ ...recipe, names: "Marina", palette: "letter" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Quero imprimir" }).click();
+  await expect(page.getByText("Mapa natal, Carta")).toBeVisible();
+  await page.getByLabel("E-mail que vai receber o arquivo").fill("a@example.com");
+  await page.getByRole("button", { name: "Ir para o Pix" }).click();
+  await expect(page).toHaveURL("/ceu/pedido#order.buyer");
+  expect(sent).toEqual([{ email: "a@example.com", recipe: { ...recipe, names: "Marina", palette: "letter" } }]);
+  // The way back opens the same chart.
+  await page.goto("/app/mapa/c/quadro");
+  await page.getByRole("link", { name: "Voltar ao mapa" }).click();
+  await expect(page.getByText("As posições do seu nascimento.")).toBeVisible();
+});
+
+test("asks which city to write when the chart stands on none of the list, and keeps its sky", async ({ page }) => {
+  const birth = { latitude: -23.1, longitude: -46.1, timezone: "America/Sao_Paulo" };
+  const { asked } = await keptChart(page, birth);
+  await page.goto("/app/mapa/c/quadro");
+  await page.getByRole("button", { name: "Quero imprimir" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Escolha a cidade na lista.");
+  expect(asked).toEqual([]);
+  await page.getByRole("combobox", { name: "Cidade escrita no quadro" }).fill("santos");
+  await page.getByRole("option", { name: "Santos, SP", exact: true }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ place: { label: "Santos, SP", ...birth } });
+  await page.goto("/app/mapa/gone/quadro");
+  await expect(page.getByRole("heading", { name: "Mapa não encontrado" })).toBeVisible();
+});

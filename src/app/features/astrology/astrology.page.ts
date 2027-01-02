@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, viewChild } from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { FormsModule } from "@angular/forms";
-import { Router, RouterLink } from "@angular/router";
+import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Chart, ChartItem, Reading } from "../../core/api/models";
 import { SkyWatchComponent } from "../../shared/sky/sky-watch.component";
@@ -9,6 +9,7 @@ import { ClockTrouble, clockTrouble } from "../../shared/sky/birth";
 import { PlaceFieldComponent } from "../../shared/sky/place-field.component";
 import { Place } from "../../shared/sky/places.service";
 import { linksFrom, linksOf, ofPlanet, planetName, signName } from "../../shared/sky/zodiac";
+import { Offer, OrdersService, price } from "../night-frame/orders.service";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
 function localDateISO(date = new Date()) {
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -61,8 +62,15 @@ export class AstrologyPage {
   key = "";
   today = localDateISO();
   private historyTicket = 0;
+  /** The chart as a print for the wall, while the sale is open. */
+  readonly offer = signal<Offer | null>(null);
+  readonly price = price;
   constructor() {
     void this.loadHistory();
+    inject(OrdersService).offer().then((o) => this.offer.set(o.available ? o : null), (e) => console.warn("The offer could not be loaded", e));
+    // Who comes back from the frame finds the same chart open.
+    const open = inject(ActivatedRoute).snapshot.queryParamMap.get("ceu");
+    if (open) void this.open(open);
     const size = new ResizeObserver(() => this.measure());
     effect(() => {
       size.disconnect();

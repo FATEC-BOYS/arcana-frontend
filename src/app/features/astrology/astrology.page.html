@@ -80,6 +80,9 @@
         } @empty { <li><span>Nenhum fio sai deste planeta.</span></li> }
       </ul>
     }
+    @if (offer(); as o) {
+      <a class="pass wall" [routerLink]="['/app/mapa', open.id, 'quadro']"><strong>Este céu na sua parede</strong><span>A4, A3 e story, por {{ price(o.price_cents) }}</span><small>Ver</small></a>
+    }
     @for (limit of open.data.limitations; track $index) { <p class="small">{{ limit }}</p> }
     <form #readingForm="ngForm" (ngSubmit)="interpret()">
       <label for="chart-question">O que você gostaria de explorar?</label>
