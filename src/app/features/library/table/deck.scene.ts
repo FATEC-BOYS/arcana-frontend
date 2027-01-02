@@ -1,7 +1,7 @@
 import { Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from "three";
 import * as papers from "../../../shared/book/papers";
-import { CARD, cardPacket, CLOTH, loose, stack } from "../../../shared/book/stack";
-import { ease, mix, TableScene } from "../../../shared/book/table.scene";
+import { CARD, CLOTH, loose, stack } from "../../../shared/book/stack";
+import { ease, mix, out, TableScene } from "../../../shared/book/table.scene";
 import { layoutFor } from "./layout";
 
 type Image = Promise<string>;
@@ -11,8 +11,7 @@ export type PileName = "deck" | "open";
 /** `ready` ends when its face is painted: a card never moves blank. */
 interface Card { group: Group; front: Mesh<PlaneGeometry, MeshStandardMaterial>; ready: Promise<void> }
 
-/** Cards that are seen while the deck is mixed, and how many times it is cut. */
-const PACKET = 30, ROUNDS = 2;
+const WASHED = 16;
 /** A real deck: cards are taken from one pile, turned and left on the other. */
 export class DeckScene extends TableScene {
   private total = 0;
@@ -144,7 +143,7 @@ export class DeckScene extends TableScene {
   get quiet() {
     return !this.waiting && !this.held;
   }
-  private fly({ group }: Card, to: { x: number; y: number; z: number; turn: number }, flip: number, ms: number, lift = 0.9) {
+  private fly({ group }: Card, to: { x: number; y: number; z: number; turn: number }, flip: number, ms: number, lift = 0.45) {
     const from = group.position.clone(), turn = group.rotation.z, side = group.rotation.y;
     return this.run(ms, (t) => {
       const e = ease(t);
@@ -211,7 +210,7 @@ export class DeckScene extends TableScene {
       const at = this.place(from, depth);
       await this.fly(card, { ...at, y: at.y - this.layout.deck.h * 0.8, turn: -0.12 }, card.group.rotation.y, ms, 0);
       if (!alive()) return;
-      await this.fly(card, this.place("open", state.open), 0, ms, 2);
+      await this.fly(card, this.place("open", state.open), 0, ms, 0.6);
       if (!alive()) return;
       for (const old of this.shown.splice(0)) this.drop(old);
       if (state.under) this.shown.push(this.card(state.under));
@@ -220,7 +219,7 @@ export class DeckScene extends TableScene {
       this.burst(card.group);
     });
   }
-  /** Joins every card in the deck again and, when asked, mixes them. */
+  /** Joins every card in the deck again and, when asked, mixes them over the cloth. */
   gather(total: number, mixed: boolean) {
     if (total > this.total) {
       this.total = total;
@@ -234,37 +233,31 @@ export class DeckScene extends TableScene {
       if (top) await this.fly(top, this.place("deck", total), Math.PI, 420);
       if (!alive()) return;
       if (top) this.drop(top);
-      if (mixed && !this.still) await this.riffle(total);
+      if (mixed && !this.still) await this.wash(total);
       if (alive()) this.rest({ deck: total, open: 0 });
     });
   }
-  /** Cuts the deck in two halves and lets the cards fall one over the other, as hands do. */
-  private async riffle(total: number) {
-    const { deck, open } = this.layout, middle = (deck.x + open.x) / 2, k = deck.w / CARD.w;
-    const step = (total * CARD.thick) / PACKET, half = PACKET / 2;
-    const packet = cardPacket(PACKET, this.backMap, step);
-    packet.group.scale.set(k, k, 1);
-    this.pile.add(packet.group);
+  private async wash(total: number) {
+    const { deck, open } = this.layout, middle = (deck.x + open.x) / 2;
+    const cards = Array.from({ length: WASHED }, (_, i) => this.lay(this.card(), "deck", Math.round((total * (i + 1)) / WASHED)));
     this.count("deck", 0);
     this.lid.group.visible = false;
-    const apart = deck.w * 0.74, over = deck.w * 0.3;
-    for (let round = 0; round < ROUNDS; round++) {
-      const from = round ? middle : deck.x, to = round + 1 < ROUNDS ? middle : deck.x;
-      await this.run(1250, (t) => {
-        const cut = ease(Math.min(1, t / 0.24)), join = ease(Math.min(1, Math.max(0, (t - 0.76) / 0.24)));
-        for (let i = 0; i < PACKET; i++) {
-          // The lower half goes to the left; the cards of both halves fall in turns.
-          const left = i < half, side = left ? -1 : 1, at = left ? i : i - half, turn = at * 2 + (left ? 0 : 1);
-          const fall = ease(Math.min(1, Math.max(0, (t - 0.28 - (0.38 * turn) / PACKET) / 0.1)));
-          const held = mix(i, at + 1, cut) * step + 0.3 * cut, lies = turn * step;
-          const wide = mix(apart * cut, mix(over, 0, join), fall);
-          packet.pose(i, (mix(from, middle, cut) + (to - middle) * join + side * wide) / k, deck.y / k + loose(i, round + 2) * 0.08 * (1 - join), CLOTH + 0.02 + mix(held, lies, fall), side * 0.24 * cut * (1 - fall), side * 0.09 * cut * (1 - join));
-        }
-        packet.changed();
+    const spin = cards.map(() => ({ a: Math.random() * Math.PI * 2, r: 0.5 + Math.random() * 1.5, turn: (Math.random() - 0.5) * 5 }));
+    const home = cards.map(({ group }) => ({ at: group.position.clone(), turn: group.rotation.z }));
+    await this.run(1900, (t) => {
+      // Out, around the table and back to the pile.
+      const away = Math.min(1, out(Math.min(1, t / 0.28)), ease(Math.min(1, (1 - t) / 0.3)));
+      cards.forEach(({ group }, i) => {
+        const { a, r, turn } = spin[i], angle = a + t * 5;
+        group.position.set(
+          mix(home[i].at.x, middle + Math.cos(angle) * r, away),
+          mix(home[i].at.y, deck.y + Math.sin(angle) * r * 0.75, away),
+          mix(home[i].at.z, CLOTH + 0.06 + i * 0.05, away),
+        );
+        group.rotation.z = mix(home[i].turn, turn + t * 2, away);
       });
-    }
-    this.clear(packet.group);
-    packet.group.removeFromParent();
+    });
+    for (const card of cards) this.drop(card);
   }
   /** What is on the table once a movement ends, unless the next one is already on its way. */
   private rest(state: Piles) {
