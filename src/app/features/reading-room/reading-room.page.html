@@ -1,5 +1,5 @@
 <arcana-top-bar />
-<main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="covered()">
+<main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="covered()" [class.staged]="caption()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   @if (!drawn() && book() !== "flat") {
@@ -225,5 +225,10 @@
       }
     }
   </section>
+  @if (caption(); as c) {
+    <div class="spoken" aria-hidden="true" animate.leave="gone" (click)="scene?.dismiss()">
+      <p><small>{{ c.position }}</small>@for (word of c.words; track $index) { <span [style.--i]="$index">{{ word }}</span> }</p>
+    </div>
+  }
   <small class="fine">Entretenimento e reflexão.</small>
 </main>

@@ -1,20 +1,24 @@
 <section class="counter" [class.alone]="!order()">
   @if (order(); as o) {
     <div class="wall"><div class="frame"><arcana-sky-preview [recipe]="o.recipe" /></div></div>
-    <arcana-ticket class="pass" kind="Seu pedido" [tone]="o.status === 'released' ? 'blue' : 'rust'" stamp="images/diary/letter-stamped.webp">
+    <arcana-ticket class="pass" kind="Seu pedido" [tone]="o.status === 'released' ? 'night' : 'rust'" stamp="images/diary/letter-stamped.webp">
       <p class="number">Pedido {{ o.number }}</p>
       <h1>
         @switch (o.status) {
+          @case ("held") { Pedido em <em>análise</em> }
+          @case ("refunded") { Valor <em>devolvido</em> }
           @case ("waiting") { Pague com <em>Pix</em> }
           @case ("checking") { Pix em <em>análise</em> }
           @default { Seu céu <em>chegou</em> }
         }
       </h1>
-      <ol class="steps">
-        @for (s of steps; track s[0]; let i = $index) {
-          <li [class.done]="i < step()" [attr.aria-current]="i === step() ? 'step' : null">{{ s[1] }}</li>
-        }
-      </ol>
+      @if (step() >= 0) {
+        <ol class="steps">
+          @for (s of steps; track s[0]; let i = $index) {
+            <li [class.done]="i < step()" [attr.aria-current]="i === step() ? 'step' : null">{{ s[1] }}</li>
+          }
+        </ol>
+      }
       @if (o.status === "waiting" && o.pix) {
         <div class="pay">
           @if (code(); as c) { <svg class="code" [attr.viewBox]="c.box" role="img" aria-label="QR code do Pix" shape-rendering="crispEdges"><path [attr.d]="c.d" /></svg> }
@@ -41,11 +45,17 @@
         <button type="button" class="button" [disabled]="busy()" (click)="download()">{{ busy() ? "Desenhando…" : "Baixar o arquivo" }}</button>
         <p class="small">Este link continua valendo se você precisar baixar de novo.</p>
       }
+      @if (o.status === "held") {
+        <p class="lead">Vamos olhar o seu pedido antes do pagamento. Quando o Pix estiver pronto, avisamos em <strong>{{ o.email }}</strong>. Não pague nada ainda.</p>
+      } @else if (o.status === "refunded") {
+        <p class="lead">{{ price(o.price_cents) }} voltaram para a conta que fez o Pix. O arquivo deste pedido não está mais disponível.</p>
+      } @else {
       <p class="small">Algo saiu errado ou mudou de ideia? Responda ao e-mail do pedido em até 7 dias. O valor volta para a mesma conta que fez o Pix, sem cadastrar nada.</p>
+      }
       @if (error()) { <p class="feedback error" role="alert">{{ error() }}</p> }
     </arcana-ticket>
   } @else if (lost()) {
-    <arcana-ticket class="pass" kind="Sem destino" tone="blue" stamp="images/diary/butterfly-side.webp">
+    <arcana-ticket class="pass" kind="Sem destino" tone="night" stamp="images/diary/butterfly-side.webp">
       <h1>Pedido não <em>encontrado</em></h1>
       <p class="lead">Abra o link completo que mandamos por e-mail.</p>
       <a class="button" routerLink="/ceu">Voltar ao quadro</a>

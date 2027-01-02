@@ -44,7 +44,7 @@ export class TicketComponent {
   readonly kind = input.required<string>();
   /** Picture on the stamp. */
   readonly stamp = input.required<string>();
-  readonly tone = input<"blue" | "rust" | "wine">("blue");
+  readonly tone = input<"night" | "rust" | "wine">("night");
   readonly rays = RAYS;
   readonly teeth = TEETH;
   readonly day: string;

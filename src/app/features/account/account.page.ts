@@ -12,8 +12,8 @@ import { TicketComponent } from "../../shared/ui/ticket.component";
 
 type Mode = "register" | "login" | "forgot" | "reset";
 /** What each door has printed on its ticket. */
-const DOORS: Record<Mode, { kind: string; tone: "blue" | "rust" | "wine"; stamp: string; mood: Mood; title: [string, string]; lead: string; action: string }> = {
-  login: { kind: "Bilhete de volta", tone: "blue", stamp: "images/diary/key.webp", mood: "smile", title: ["Volte ao seu", "livro"], lead: "Um instante para voltar a você.", action: "Entrar no meu livro" },
+const DOORS: Record<Mode, { kind: string; tone: "night" | "rust" | "wine"; stamp: string; mood: Mood; title: [string, string]; lead: string; action: string }> = {
+  login: { kind: "Bilhete de volta", tone: "night", stamp: "images/diary/key.webp", mood: "smile", title: ["Volte ao seu", "livro"], lead: "Um instante para voltar a você.", action: "Entrar no meu livro" },
   register: { kind: "Primeiro bilhete", tone: "rust", stamp: "images/diary/butterfly.webp", mood: "smile", title: ["Abra seu", "livro"], lead: "Guarde suas leituras e escreva suas próprias reflexões.", action: "Começar meu diário" },
   forgot: { kind: "Segunda via", tone: "wine", stamp: "images/diary/letter-stamped.webp", mood: "thoughtful", title: ["Recupere seu", "acesso"], lead: "Mandamos por e-mail um link para você criar outra senha.", action: "Enviar instruções" },
   reset: { kind: "Segunda via", tone: "wine", stamp: "images/diary/key.webp", mood: "smile", title: ["Renove seu", "acesso"], lead: "Escolha uma senha nova para o seu livro.", action: "Salvar nova senha" },

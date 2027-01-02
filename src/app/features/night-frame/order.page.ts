@@ -46,7 +46,7 @@ export class OrderPage {
 
   constructor() {
     afterNextRender(() => void this.load());
-    const timer = setInterval(() => this.order()?.status === "checking" && !document.hidden && void this.load(), ASK_MS);
+    const timer = setInterval(() => ["held", "checking"].includes(this.order()?.status ?? "") && !document.hidden && void this.load(), ASK_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
   async load() {

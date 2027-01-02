@@ -68,3 +68,13 @@ fieldset small { margin-left: 14px; }
 .flat .card img { display: block; width: 100%; filter: drop-shadow(0 8px 10px #000a); }
 .flat .question h1 { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .wait i { animation: none; } .page { transition: none; } }
+
+/* While one card is in front, everything else stays in the dark. */
+.table .paper { transition: opacity .6s; }
+.staged .paper { opacity: .12; }
+.spoken { position: absolute; z-index: 6; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: clamp(26px, 6vh, 64px); cursor: pointer; }
+.spoken.gone { opacity: 0; transition: opacity .35s; pointer-events: none; }
+.spoken p { margin: 0; text-align: center; text-wrap: balance; font: 700 clamp(30px, 5.4vh, 46px)/1.1 var(--title); color: #ffe6b0; text-shadow: 0 2px 10px #000, 0 0 24px #000; }
+.spoken small { display: block; margin-bottom: 6px; font: 600 clamp(19px, 2.9vh, 24px)/1.2 var(--caption); color: #f2e0c4; animation: word .5s .5s both; }
+.spoken span { display: inline-block; margin: 0 .16em; animation: word .5s calc(1.25s + var(--i) * .16s) both; }
+@keyframes word { from { opacity: 0; translate: 0 10px; } }

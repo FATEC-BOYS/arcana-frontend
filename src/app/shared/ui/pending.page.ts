@@ -7,7 +7,7 @@ import { TicketComponent } from "./ticket.component";
   standalone: true,
   imports: [RouterLink, TicketComponent],
   template: `
-    <arcana-ticket kind="Sem destino" tone="blue" stamp="images/diary/butterfly-side.webp">
+    <arcana-ticket kind="Sem destino" tone="night" stamp="images/diary/butterfly-side.webp">
       <h1>{{ data["title"] }}</h1>
       <p class="lead">{{ data["subtitle"] }}</p>
       <p>{{ data["description"] }}</p>
