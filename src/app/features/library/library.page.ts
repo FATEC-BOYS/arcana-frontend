@@ -6,12 +6,13 @@ import { Card, Encounter, Encounters } from "../../core/api/models";
 import { cardFront } from "../../shared/cards/card-art";
 import { numeralOf } from "../../shared/cards/card-ranks";
 import { CardFaceComponent } from "../../shared/ui/card-face.component";
+import { TornPaperComponent } from "../../shared/ui/torn-paper.component";
 import { TopBarComponent } from "../../shared/ui/top-bar.component";
 import { CardFanComponent, Slot } from "./card-fan.component";
 
 /** The chapters of the deck, with the words that the page says about each one. */
 const SUITS = [
-  { name: "Maiores", about: [], kind: "Arcano Maior", has: (c: Card) => c.arcana === "major", art: "" },
+  { name: "Maiores", about: [], kind: "Arcano Maior", has: (c: Card) => c.arcana === "major", art: "images/cards/major-19.webp" },
   { name: "Copas", about: ["Água", "Emoções"], kind: "Arcano Menor", has: (c: Card) => c.suit === "cups", art: "images/cards/suits/cups-pip.webp" },
   { name: "Paus", about: ["Fogo", "Ação"], kind: "Arcano Menor", has: (c: Card) => c.suit === "wands", art: "images/cards/suits/wands-pip.webp" },
   { name: "Espadas", about: ["Ar", "Mente"], kind: "Arcano Menor", has: (c: Card) => c.suit === "swords", art: "images/cards/suits/swords-pip.webp" },
@@ -28,7 +29,7 @@ const words = (text: string) => " " + text.normalize("NFD").replace(/\p{M}/gu, "
 /** The deck on the table: one card in sight, the others open in a fan below it. */
 @Component({
   standalone: true,
-  imports: [CardFaceComponent, CardFanComponent, DatePipe, RouterLink, TopBarComponent],
+  imports: [CardFaceComponent, CardFanComponent, DatePipe, RouterLink, TopBarComponent, TornPaperComponent],
   templateUrl: "./library.page.html",
   styleUrl: "./library.page.css",
   host: {
@@ -52,17 +53,18 @@ export class LibraryPage {
   /** The card in sight and, while it goes back, the one before it. */
   readonly seats = signal<readonly Card[]>([]);
   readonly details = signal(false);
-  /** Number of the card and words of its suit; the court has no number. */
-  readonly line = computed(() => {
+  /** The court has no number. */
+  readonly numeral = computed(() => {
     const card = this.card(), numeral = card ? numeralOf(card.id) : "";
-    return [...(numeral === "✦" ? [] : [numeral]), ...SUITS[this.suit()].about];
+    return numeral === "✦" ? "" : numeral;
   });
   readonly query = signal("");
   readonly results = computed(() => {
     const query = words(this.query());
     if (query === " ") return [];
-    const named = this.cards().filter((c) => words(c.name).includes(query));
-    const told = this.cards().filter((c) => !named.includes(c) && [c.meaning, c.reversed, c.love, c.work].some((t) => words(t).includes(query)));
+    const has = (...texts: string[]) => texts.some((t) => words(t).includes(query));
+    const named = this.cards().filter((c) => has(c.name, ...c.keywords));
+    const told = this.cards().filter((c) => !named.includes(c) && has(c.meaning, c.reversed, c.love, c.work));
     return [...named, ...told];
   });
   readonly shown = computed(() => this.results().slice(0, SHOWN));

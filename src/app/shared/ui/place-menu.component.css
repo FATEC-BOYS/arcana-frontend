@@ -2,7 +2,7 @@
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 svg { display: block; overflow: visible; }
-.plate.plate { display: flex; align-items: center; gap: 9px; padding: 8px 18px 9px 13px; background-color: var(--enamel-base, #d9480f); background-image: linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), var(--enamel, linear-gradient(#ff9a34, #e85a17 45%, #c53c0d)); background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%, 100% 100%; background-position: 0 0, 0 100%, 0 0, 100% 0, 0 0; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #5b1c06; }
+.plate.plate { display: flex; align-items: center; gap: 9px; padding: 8px 18px 9px 13px; background-color: #d9480f; background-image: linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ff9a34, #e85a17 45%, #c53c0d); background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%, 100% 100%; background-position: 0 0, 0 100%, 0 0, 100% 0, 0 0; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #5b1c06; }
 .plate:hover { filter: brightness(1.12); }
 .plate svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: rotate .5s; }
 .plate:hover svg { rotate: 90deg; }

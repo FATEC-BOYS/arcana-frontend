@@ -1,3 +1,4 @@
+import { dice } from "./dice";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import { numeralOf } from "../cards/card-ranks";
 import { figureOf } from "../nameless/figure";
@@ -18,10 +19,6 @@ export async function picture(src: string) {
 export const fonts = () =>
   Promise.all([TITLE, CAPS, TEXT, HAND].map((f) => document.fonts.load(`${f === HAND ? 400 : f === TEXT ? 600 : 700} 40px ${f}`)));
 
-/** Repeatable noise, so a paper keeps the same torn edge when it is drawn again. */
-function dice(seed: number) {
-  return () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-}
 function texture(w: number, h: number, draw: (c: Ctx, w: number, h: number) => void) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * DPU);
