@@ -1,4 +1,5 @@
-<main id="main" class="table" [class]="kind() + ' ' + book()">
+<arcana-top-bar />
+<main id="main" class="table" [class]="kind() + ' ' + book()" [class.covered]="view() === 'spread'">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   @if (!drawn() && book() !== "flat") {
@@ -6,9 +7,6 @@
   }
   <h1 class="sr">O baralho</h1>
 
-  <div class="account">
-    <arcana-place-menu />
-  </div>
 
   <search class="paper search sheet-of-paper" data-paper="search">
     <label>
@@ -56,6 +54,16 @@
       </button>
     }
   </div>
+
+  <div role="group" aria-label="Como ver o baralho" class="views">
+    <button type="button" [attr.aria-pressed]="view() === 'pile'" (click)="see('pile')">Monte</button>
+    <button type="button" [attr.aria-pressed]="view() === 'spread'" (click)="see('spread')">Ver todas</button>
+  </div>
+  @if (view() === "spread") {
+    <arcana-card-gallery [cards]="query().trim() ? results() : order()" [parts]="names" [part]="part()" [nights]="nights()" [(query)]="query" (chosePart)="choosePart($event)" />
+    @if (loading()) { <p class="news" role="status">Abrindo o baralho…</p> }
+    @if (error()) { <p class="news" role="alert">{{ error() }} <button type="button" (click)="load()">Tentar novamente</button></p> }
+  }
 
   <div class="paper ticket" data-paper="ticket">
     <button type="button" [disabled]="!cards().length" (click)="shuffle()" (pointerenter)="scene?.raise(true)" (pointerleave)="scene?.raise(false)">Embaralhar</button>

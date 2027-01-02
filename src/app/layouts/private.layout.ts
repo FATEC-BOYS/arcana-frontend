@@ -5,6 +5,6 @@ import { ShellComponent } from "./shell.component";
   standalone: true,
   imports: [RouterOutlet, ShellComponent],
   template:
-    '<arcana-shell [privateArea]="true"><router-outlet /></arcana-shell>',
+    '<arcana-shell><router-outlet /></arcana-shell>',
 })
 export class PrivateLayout {}

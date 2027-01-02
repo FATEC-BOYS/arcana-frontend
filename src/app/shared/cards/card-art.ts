@@ -3,7 +3,7 @@ import { numeralOf, pipsOf } from "./card-ranks";
 export const cardBack = "images/ui/card-back.webp";
 const FRAME = "images/ui/card-front.webp";
 /** Measures of the card, in units of SCALE pixels of the illustrated frame. */
-const W = 288, H = 540, SCALE = 3, CENTER = W / 2;
+const W = 288, H = 540, SCALE = 2, CENTER = W / 2;
 /** The part of the card seen through the frame, with some slack behind the gold. */
 const OPENING = { x: 36, y: 64, w: 216, h: 422 };
 const MIDDLE = OPENING.y + OPENING.h / 2;
@@ -76,7 +76,10 @@ async function draw(cardId: string, name: string, reversed: boolean) {
   lines.forEach((l, i) => c.fillText(l, CENTER, 418 + (i - (lines.length - 1) / 2) * size * 1.15));
 
   c.drawImage(frame, 0, 0, W, H);
-  return canvas.toDataURL("image/webp", 0.92);
+  // Away from the main thread, so a card that is turning does not stumble.
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.92));
+  if (!blob) throw new Error("The card could not be painted");
+  return URL.createObjectURL(blob);
 }
 
 function paintArt(c: CanvasRenderingContext2D, art: HTMLImageElement) {

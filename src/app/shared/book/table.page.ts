@@ -16,6 +16,11 @@ export abstract class TablePage<S extends TableScene> {
   protected readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   protected alive = true;
 
+  /** The screen below the bar of the site. */
+  private room() {
+    const { clientWidth, clientHeight } = this.canvas().nativeElement.parentElement!;
+    return { width: clientWidth || innerWidth, height: clientHeight || innerHeight };
+  }
   readonly size = signal({ width: innerWidth, height: innerHeight });
   readonly kind = computed(() => kindFor(this.size().width, this.size().height));
   readonly book = signal<"closed" | "open" | "flat">("closed");
@@ -31,19 +36,29 @@ export abstract class TablePage<S extends TableScene> {
       this.alive = false;
       this.scene?.dispose();
     });
-    afterNextRender(() => void this.lay());
+    afterNextRender(() => {
+      this.size.set(this.room());
+      const canvas = this.canvas().nativeElement;
+      canvas.addEventListener("click", (e) => this.scene?.poke(e.offsetX, e.offsetY));
+      canvas.addEventListener("pointermove", (e) => (canvas.style.cursor = this.scene?.over(e.offsetX, e.offsetY) ? "pointer" : ""));
+      if (this.wanted()) void this.lay();
+    });
+  }
+  /** Whether the table is shown as soon as the page opens. */
+  protected wanted() {
+    return true;
   }
   /** Lays the book on the table and opens it. */
-  private async lay() {
+  protected async lay() {
     let scene: S | undefined;
     try {
       const made = (scene = await this.create(this.canvas().nativeElement));
       if (!this.alive) return made.dispose();
-      made.resize(innerWidth, innerHeight, this.kind());
+      made.resize(this.size().width, this.size().height, this.kind());
       await this.build(made);
       if (!this.alive) return made.dispose();
       this.scene = made;
-      made.resize(innerWidth, innerHeight, this.kind());
+      made.resize(this.size().width, this.size().height, this.kind());
       this.root.nativeElement.querySelectorAll<HTMLElement>("[data-paper]").forEach((el) => made.anchor(el.dataset["paper"]!, el));
       this.drawn.set(true);
       await made.open();
@@ -58,9 +73,10 @@ export abstract class TablePage<S extends TableScene> {
   }
   measure() {
     // The on-screen keyboard only takes height away; the book must not shrink under it.
-    if (innerWidth === this.size().width && document.activeElement instanceof HTMLTextAreaElement) return;
-    this.size.set({ width: innerWidth, height: innerHeight });
-    this.scene?.resize(innerWidth, innerHeight, this.kind());
+    const room = this.room();
+    if (room.width === this.size().width && document.activeElement instanceof HTMLTextAreaElement) return;
+    this.size.set(room);
+    this.scene?.resize(room.width, room.height, this.kind());
   }
   lean(e: PointerEvent) {
     if (!this.still && e.pointerType !== "touch") this.scene?.point((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);

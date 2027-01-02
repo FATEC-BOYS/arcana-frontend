@@ -24,7 +24,7 @@ export interface Layout {
 }
 /** The pages themselves are the same on every screen. */
 const PAGES = {
-  head: spot(-2.68, 2.3, 4.3, 1.55),
+  head: spot(-2.68, 2.27, 4.04, 1.5),
   cards: spot(-2.64, -0.42, 4.6, 3.55),
   ticket: spot(-2.8, -2.76, 3.7, 0.78, 0.02, 0.14),
   letter: spot(2.66, 1.6, 4.72, 3.15, -0.016, 0.12),

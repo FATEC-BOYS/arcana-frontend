@@ -2,7 +2,8 @@
 button { padding: 0; border: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 svg { display: block; overflow: visible; }
-.plate.plate { display: flex; align-items: center; gap: 9px; }
+.plate.plate { display: flex; align-items: center; gap: 9px; padding: 8px 18px 9px 13px; background-color: #d9480f; background-image: linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ffe6b0, #ffe6b0), linear-gradient(#ff9a34, #e85a17 45%, #c53c0d); background-size: 100% 1px, 100% 1px, 1px 100%, 1px 100%, 100% 100%; background-position: 0 0, 0 100%, 0 0, 100% 0, 0 0; color: #fff; font-size: 18px; text-shadow: 0 1px 2px #5b1c06; }
+.plate:hover { filter: brightness(1.12); }
 .plate svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: rotate .5s; }
 .plate:hover svg { rotate: 90deg; }
 .plate .solid { fill: currentColor; stroke: none; }
@@ -23,20 +24,20 @@ nav { position: absolute; top: 50%; left: var(--centre); animation: arrive .7s c
 
 ul { margin: 0; padding: 0; list-style: none; }
 li { position: absolute; left: calc(cos(var(--at)) * var(--r)); top: calc(sin(var(--at)) * var(--r)); }
-a { display: flex; align-items: center; height: 60px; margin: -30px 0 0 -30px; color: #e4d6bd; text-decoration: none; white-space: nowrap; }
-a svg { position: relative; z-index: 1; flex: none; width: 60px; scale: .8; transition: scale .3s, filter .3s; }
+:is(a, .leave) { display: flex; align-items: center; height: 60px; margin: -30px 0 0 -30px; color: #e4d6bd; text-decoration: none; white-space: nowrap; }
+:is(a, .leave) svg { position: relative; z-index: 1; flex: none; width: 60px; scale: .8; transition: scale .3s, filter .3s; }
 .frame { fill: #17110edd; stroke: #b9a27a; stroke-width: 1.4; }
 .inner { fill: none; stroke: #b9a27a66; }
 .icon { fill: none; stroke: #f4ead9; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-a span { position: relative; margin-left: -18px; padding: 9px 74px 10px 32px; background: linear-gradient(90deg, #000b, #0006 55%, #0000); font: 700 21px/1.1 Cinzel, serif; transition: color .25s; }
-a span::before, a span::after { content: ""; position: absolute; inset: 0; transition: opacity .3s; }
-a span::before { border: solid; border-width: 1px 0; border-image: linear-gradient(90deg, #e9d3a299, #e9d3a200) 1; }
+:is(a, .leave) span { position: relative; margin-left: -18px; padding: 9px 74px 10px 32px; background: linear-gradient(90deg, #000b, #0006 55%, #0000); font: 700 21px/1.1 Cinzel, serif; transition: color .25s; }
+:is(a, .leave) span::before, :is(a, .leave) span::after { content: ""; position: absolute; inset: 0; transition: opacity .3s; }
+:is(a, .leave) span::before { border: solid; border-width: 1px 0; border-image: linear-gradient(90deg, #e9d3a299, #e9d3a200) 1; }
 /* The glow is a second layer, so it can fade in. */
-a span::after { z-index: -1; opacity: 0; background: linear-gradient(90deg, #d08a25, #8a551baa 50%, #0000); }
+:is(a, .leave) span::after { z-index: -1; opacity: 0; background: linear-gradient(90deg, #d08a25, #8a551baa 50%, #0000); }
 li::before { content: ""; position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; background: radial-gradient(#ffd98acc, #e9a23c55 30%, #0000 66%); opacity: 0; pointer-events: none; transition: opacity .35s; }
-.on::before, .on a span::after { opacity: 1; }
-.on a span { color: #fffaf0; text-shadow: 0 0 10px #ffcf7a; }
-.on a svg { scale: 1.08; filter: drop-shadow(0 0 9px #ffdf9a); }
+.on::before, .on :is(a, .leave) span::after { opacity: 1; }
+.on :is(a, .leave) span { color: #fffaf0; text-shadow: 0 0 10px #ffcf7a; }
+.on :is(a, .leave) svg { scale: 1.08; filter: drop-shadow(0 0 9px #ffdf9a); }
 .on .frame { fill: #5b3a14; stroke: #fff0c2; stroke-width: 2.4; }
 .on .inner { stroke: #ffe6b0; }
 
@@ -48,7 +49,7 @@ li::before { content: ""; position: absolute; left: -130px; top: -130px; width: 
 @media (max-aspect-ratio: 95/100) {
   dialog { --r: min(58vh, 480px); --centre: calc(40vw - var(--r)); }
   .star { top: 10px; right: 12px; }
-  a span { padding-right: 40px; }
+  :is(a, .leave) span { padding-right: 40px; }
 }
-@media (max-height: 520px) { dialog { --r: 74vh; } a { height: 40px; margin-top: -20px; } a svg { scale: .62; } .on a svg { scale: .8; } a span { font-size: 18px; padding-block: 6px 7px; } }
-@media (prefers-reduced-motion: reduce) { nav, .gears, dialog::backdrop { animation: none; } .plate svg, .star, .needle, a svg, a span { transition: none; } }
+@media (max-height: 520px) { dialog { --r: 74vh; } :is(a, .leave) { height: 40px; margin-top: -20px; } :is(a, .leave) svg { scale: .62; } .on :is(a, .leave) svg { scale: .8; } :is(a, .leave) span { font-size: 18px; padding-block: 6px 7px; } }
+@media (prefers-reduced-motion: reduce) { nav, .gears, dialog::backdrop { animation: none; } .plate svg, .star, .needle, :is(a, .leave) svg, :is(a, .leave) span { transition: none; } }

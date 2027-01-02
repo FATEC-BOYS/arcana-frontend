@@ -1,0 +1,51 @@
+:host { --sheet: min(430px, 38vw); position: absolute; z-index: 4; inset: 0; box-sizing: border-box; overflow: auto; padding: 74px 30px 40px; background: linear-gradient(#160509d9, #0d0306ee), url("/images/ritual/table.webp") 60% 50% / cover; background-attachment: local, scroll; color: var(--ink); scrollbar-width: thin; scrollbar-color: #a87a35 #0000; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin: 0 0 24px; }
+.tools label { flex: 0 1 340px; margin: 0; }
+.tools input { box-sizing: border-box; width: 100%; padding: 9px 16px; border: 1px solid #c9963f; border-radius: 2px; background: url("/images/book/paper.webp") center / 400px; color: #3d1420; color-scheme: light; font: 600 20px/1.2 var(--body); }
+.tools input::placeholder { color: #7d574a; }
+.tools div { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { padding: 9px 15px 10px; border: 1px solid #c9963f99; border-radius: 2px; background: #1c0a10; color: #f0dcbc; font: 700 14px/1 Cinzel, serif; cursor: pointer; }
+.tools [aria-pressed="true"] { border-color: #ffe6b0; background: linear-gradient(#ee6a1c, #c53c0d); color: #fff; text-shadow: 0 1px 2px #5b1c06; }
+
+ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 22px 18px; margin: 0; padding: 0; list-style: none; }
+.narrowed { margin-right: calc(var(--sheet) + 26px); }
+li { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 260px; margin: 0; }
+.none { grid-column: 1 / -1; font-size: 21px; }
+/* A thin version of the gold frame: the illustration is what matters here. */
+.card { position: relative; display: block; width: 100%; aspect-ratio: 288 / 500; overflow: hidden; padding: 0; border: 3px solid #c9963f; border-image: linear-gradient(135deg, #ffe7ae, #9a6426 25%, #f0cf86 48%, #7d4f18 72%, #e9bd72) 1; background: radial-gradient(#5a1022, #260710 60%, #0d0206); color: #ffe6b0; cursor: pointer; transition: translate .2s, filter .2s; }
+.card::after { content: ""; position: absolute; inset: 5px; border: 1px solid #e9bd7288; pointer-events: none; }
+.card img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(1.22); }
+.minor img { box-sizing: border-box; object-fit: contain; padding: 46px 18px 62px; }
+.card:hover, .card[aria-pressed="true"] { translate: 0 -5px; filter: brightness(1.18) drop-shadow(0 8px 12px #000a); }
+.card[aria-pressed="true"] { outline: 2px solid #ff9a34; outline-offset: 3px; }
+.numeral { position: absolute; left: 0; right: 0; top: 14px; font: 700 18px/1 Cinzel, serif; text-align: center; text-shadow: 0 1px 4px #000; }
+.card strong { position: absolute; inset: auto 0 0; display: grid; align-items: end; min-height: 78px; padding: 0 12px 17px; background: linear-gradient(#0000, #12030acc 45%, #12030af5); font: 700 15px/1.15 Cinzel, serif; text-align: center; }
+
+section.letter { position: fixed; z-index: 1; right: 30px; top: calc(var(--bar) + 74px); bottom: 26px; box-sizing: border-box; width: var(--sheet); overflow: auto; padding: 26px 34px 24px; scrollbar-width: thin; scrollbar-color: #a87a35 #0000; }
+section:focus { outline: 1px solid #a87a3599; }
+header, footer { position: static; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; max-width: none; margin: 0; padding: 0; }
+header { border-bottom: 1px solid #a87a35; }
+section p { margin: 0; font-size: 21px; line-height: 1.38; font-weight: 600; }
+h2 { margin: 18px 0 10px; font: 700 31px/1.1 Cinzel, serif; }
+h3 { margin: 18px 0 3px; font: 700 17px/1.2 Cinzel, serif; color: #7c1226; }
+section .question { margin-top: 14px; padding-left: 14px; border-left: 2px solid #7c1226; font-style: italic; color: #7c1226; }
+section .met { margin-top: 18px; padding-top: 12px; border-top: 1px solid #a87a3566; }
+footer { margin-top: 16px; }
+.text-link:disabled { opacity: .45; cursor: default; }
+
+@media (max-width: 760px) {
+  :host { padding: 64px 14px 30px; scroll-padding: 70px 0 60vh; }
+  .tools { gap: 12px; margin-bottom: 18px; }
+  .tools label { flex-basis: 100%; }
+  .tools button { padding: 9px 11px 10px; font-size: 13px; }
+  ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  .narrowed { margin-right: 0; padding-bottom: 62vh; }
+  .card strong { min-height: 56px; padding: 0 7px 11px; font-size: 11.5px; }
+  .numeral { top: 11px; font-size: 14px; }
+  .minor img { padding: 34px 10px 46px; }
+  /* The sheet comes from below and the cards stay in sight. */
+  section.letter { inset: auto 0 0; width: auto; height: 58vh; padding: 20px 24px; box-shadow: 0 -12px 30px #000c; }
+}
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } }

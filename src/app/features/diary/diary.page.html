@@ -1,3 +1,4 @@
+<arcana-top-bar />
 <main id="main" class="table" [class]="kind() + ' ' + book() + ' ' + spread()" [class.turning]="turning()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
@@ -12,7 +13,6 @@
         {{ looking() === "right" ? "Voltar" : spread() === "reading" ? "Minhas anotações" : "Outra página" }}
       </button>
     }
-    <arcana-place-menu />
   </div>
 
   <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">

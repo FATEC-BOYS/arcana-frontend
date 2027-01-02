@@ -17,7 +17,8 @@ import { PLACES, TITLE } from "../home/home.script";
 import type { DiaryScene, DiarySpread } from "./book/diary.scene";
 import { cardSpots, layoutFor, Spread } from "./book/layout";
 import { DraftAware } from "../../core/auth/unsaved-changes.guard";
-import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
+import { Drafts } from "../../core/auth/unsaved-changes.guard";
+import { TopBarComponent } from "../../shared/ui/top-bar.component";
 interface Clipping {
   image: string;
   name: string;
@@ -36,7 +37,7 @@ const STICKERS = ["key", "seal-rose", "letter", "butterfly", "bow", "rose", "key
 
 @Component({
   standalone: true,
-  imports: [PlaceMenuComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
+  imports: [TopBarComponent, RouterLink, FormsModule, DatePipe, NamelessFigureComponent],
   templateUrl: "./diary.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./diary.page.css"],
 })
@@ -102,6 +103,7 @@ export class DiaryPage extends TablePage<DiaryScene> implements DraftAware {
   }
   constructor() {
     super();
+    inject(Drafts).watch(this, inject(DestroyRef));
     inject(DestroyRef).onDestroy(() => this.showSky(null));
     effect(() => {
       if (this.drawn()) untracked(() => void this.show(0));

@@ -1,21 +1,30 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, FrontSide, Group, HalfFloatType,
-  HemisphereLight, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera, PCFShadowMap,
+  HemisphereLight, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, OrthographicCamera, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, RepeatWrapping, Scene, Shape, SpotLight, SRGBColorSpace, Texture,
-  TextureLoader, Vector2, WebGLRenderer, WebGLRenderTarget,
+  TextureLoader, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { frameAt, Kind, PAGE, PX, Spot, View } from "./measures";
+import { frameAt, Kind, PAGE, PX, Spot, spot, View } from "./measures";
 import * as papers from "./papers";
+import { CARD, cardBody } from "./stack";
 
 const TILT = 0.17;
 const FOV = 26;
 const BLOCK = 0.3;
 const MAJORS = 22;
+/** More pixels than this cost much more than they show. */
+const SHARP = 1.5;
+/** How thick a single card is. */
+const THICK = 0.042;
+/** Milliseconds between two pictures of a table where only the candles move. */
+const CANDLE = 80;
 const SEAL = "images/diary/seal-rose.webp";
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 interface Tween { start: number; ms: number; step: (t: number) => void; done: () => void }
+/** A butterfly of paper: how its wings lie, where it rests and whether it is in the air. */
+interface Flyer { mesh: Paper; rest: Float32Array; at: Spot; landed: boolean; flying: boolean }
 interface TabRow { group: Group; spots: readonly Spot[]; names: readonly string[]; active: number; up: boolean; paint: typeof papers.tab }
 export type Paper = Mesh<PlaneGeometry, MeshStandardMaterial>;
 /** A thing left on the table: file or size, place and turn. */
@@ -64,6 +73,9 @@ export abstract class TableScene {
   private last = 0;
   private size = { w: 1, h: 1 };
   private closed = 1;
+  private flyers: Flyer[] = [];
+  /** Nothing is drawn while another view covers the table. */
+  paused = false;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -135,6 +147,7 @@ export abstract class TableScene {
         if (map && map !== this.backMap) map.dispose();
         m.dispose();
       }
+      if (o instanceof InstancedMesh) o.dispose();
     });
     root.clear();
   }
@@ -144,10 +157,11 @@ export abstract class TableScene {
     const lamp = new SpotLight("#ffebcf", 540, 0, 0.72, 0.75, 1.9);
     lamp.position.set(-4, 6, 13.5);
     lamp.castShadow = true;
-    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.intensity = 0.62;
     lamp.shadow.camera.near = 6;
     lamp.shadow.camera.far = 26;
-    lamp.shadow.radius = 2.2;
+    lamp.shadow.radius = 4;
     lamp.shadow.bias = -0.0006;
     lamp.shadow.normalBias = 0.012;
     this.scene.add(lamp, lamp.target);
@@ -283,9 +297,55 @@ export abstract class TableScene {
   /** Opens the cover from closed to the double page. */
   async open() {
     await this.run(300, () => undefined);
-    if (this.opened) return;
-    await this.run(2100, (t) => this.openTo(ease(t)));
-    this.openTo(1);
+    if (!this.opened) {
+      await this.run(2100, (t) => this.openTo(ease(t)));
+      this.openTo(1);
+    }
+    for (const flyer of this.flyers) if (!flyer.landed) void this.flutter(flyer);
+  }
+
+  /** A butterfly arrives from outside the table; if it was already here, it goes for a turn and returns. */
+  private async flutter(flyer: Flyer) {
+    if (flyer.flying) return;
+    flyer.flying = true;
+    const { mesh, rest, at, landed } = flyer, p = mesh.geometry.getAttribute("position");
+    const side = Math.sign(at.x) || 1, seed = at.x + at.y;
+    const wings = (angle: number) => {
+      for (let i = 0; i < p.count; i++) {
+        const x = rest[i * 3];
+        p.setX(i, x * Math.cos(angle));
+        p.setZ(i, rest[i * 3 + 2] + Math.abs(x) * Math.sin(angle));
+      }
+      p.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+    };
+    mesh.visible = true;
+    await this.run(landed ? 2600 : 2200, (t) => {
+      // How far it still is from its place, from one to zero.
+      const away = landed ? Math.sin(Math.PI * t) ** 1.5 : 1 - ease(t), sway = Math.sin(t * 11 + seed) * away;
+      mesh.position.set(at.x + (side * (landed ? -1.6 : 3.6) * away) + sway * 0.5, at.y + 1.1 * away * Math.cos(t * 5) + sway * 0.25, at.z + 2.2 * away);
+      mesh.rotation.z = at.turn + sway * 0.5;
+      wings(Math.abs(Math.sin(t * 34)) * 1.15 * Math.min(1, away * 5));
+    });
+    flyer.landed = true;
+    flyer.flying = false;
+  }
+  private near(x: number, y: number) {
+    const reach = 44;
+    return this.flyers.find(({ mesh, landed }) => {
+      if (!landed) return false;
+      const p = mesh.getWorldPosition(new Vector3()).project(this.camera);
+      return Math.hypot(((p.x + 1) / 2) * this.size.w - x, ((1 - p.y) / 2) * this.size.h - y) < reach;
+    });
+  }
+  /** True when there is something alive under the pointer. */
+  over(x: number, y: number) {
+    return !!this.near(x, y);
+  }
+  /** Touches the table: a butterfly under the finger takes flight. */
+  poke(x: number, y: number) {
+    const flyer = this.near(x, y);
+    if (flyer) void this.flutter(flyer);
   }
 
   private openTo(t: number) {
@@ -395,12 +455,15 @@ export abstract class TableScene {
     const body = new PlaneGeometry(2.1, 3.94);
     const matt = { alphaTest: 0.5, roughness: 0.78 };
     const front = new Mesh(body, new MeshStandardMaterial({ ...matt, side: FrontSide }));
-    front.position.z = 0.012;
-    const rear = new Mesh(body, new MeshStandardMaterial({ map: this.backMap, ...matt }));
+    front.position.z = THICK / 2;
+    const rear = new Mesh(body, new MeshStandardMaterial({ map: this.backMap, ...matt, shadowSide: DoubleSide }));
     rear.rotation.y = Math.PI;
-    rear.position.z = -0.012;
-    front.castShadow = rear.castShadow = true;
-    return { group: new Group().add(front, rear), front };
+    rear.position.z = -THICK / 2;
+    rear.castShadow = true;
+    // The pasteboard between both faces, seen when the card is on its side; the frame is narrower at both ends.
+    const core = new Mesh(cardBody(CARD.w * 0.975, CARD.h * 0.87, THICK * 0.96), new MeshStandardMaterial({ color: "#f0dcb2", emissive: "#4a3318", roughness: 0.8 }));
+    core.position.z = -THICK * 0.48;
+    return { group: new Group().add(front, core, rear), front };
   }
 
   /** An envelope addressed by hand, with its wax seal. */
@@ -437,6 +500,12 @@ export abstract class TableScene {
         mesh.position.set(x, y, z);
         mesh.rotation.z = turn;
         place.add(mesh);
+        if (!file.startsWith("butterfly")) return;
+        // It only lands once the cover has passed.
+        const flyer: Flyer = { mesh, rest: Float32Array.from(mesh.geometry.getAttribute("position").array), at: spot(x, y, w, w, turn, z), landed: false, flying: false };
+        mesh.visible = false;
+        this.flyers.push(flyer);
+        if (this.opened && this.frameId) void this.flutter(flyer);
       });
     }
   }
@@ -450,7 +519,7 @@ export abstract class TableScene {
   resize(w: number, h: number, kind: Kind) {
     this.wake();
     this.size = { w, h };
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, SHARP));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -462,6 +531,7 @@ export abstract class TableScene {
   }
   protected relay() {
     this.clear(this.pile);
+    this.flyers = [];
     this.arrange();
   }
   /** Takes the camera to what the screen is showing now. */
@@ -497,19 +567,25 @@ export abstract class TableScene {
     this.awake = performance.now() + 700;
   }
   private seen: (() => void)[] = [];
+  /** Draws the table again after it was covered. */
+  refresh() {
+    this.wake();
+  }
   /** Ends once what changed is on the screen, which can take a while on slow devices. */
   protected painted() {
     this.wake();
     return new Promise<void>((done) => this.seen.push(done));
   }
   private slow = 0;
+  /** The picture before this one was also part of a movement. */
+  private hurried = false;
   /** Gives up some sharpness on devices that cannot keep up. */
   private pace(ms: number) {
-    this.slow = ms > 45 && ms < 400 ? this.slow + 1 : Math.max(0, this.slow - 1);
+    this.slow = ms > 30 && ms < 400 ? this.slow + 1 : Math.max(0, this.slow - 1);
     const ratio = this.renderer.getPixelRatio();
-    if (this.slow < 24 || ratio <= 1) return;
+    if (this.slow < 16 || ratio <= 0.8) return;
     this.slow = 0;
-    this.renderer.setPixelRatio(Math.max(1, ratio * 0.75));
+    this.renderer.setPixelRatio(Math.max(0.8, ratio * 0.8));
   }
 
   private readonly tick = (now: number) => {
@@ -518,10 +594,11 @@ export abstract class TableScene {
     const moving = this.tweens.size > 0 || now < this.awake;
     const busy = moving || leaning || !!this.sparks;
     // Candles alone do not need every frame; with reduced motion nothing changes by itself.
-    if (document.hidden || (!busy && (this.still || now - this.last < 32))) return;
+    if (this.paused || document.hidden || (!busy && (this.still || now - this.last < CANDLE))) return;
     // The lamp and the papers are still most of the time, and so are their shadows.
     this.renderer.shadowMap.needsUpdate = moving;
-    this.pace(now - this.last);
+    if (busy && this.hurried) this.pace(now - this.last);
+    this.hurried = busy;
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     for (const tween of [...this.tweens]) {

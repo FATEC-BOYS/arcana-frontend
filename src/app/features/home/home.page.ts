@@ -13,7 +13,7 @@ import type { HomeScene, Side } from "./book/home.scene";
 import { layoutFor } from "./book/layout";
 import * as script from "./home.script";
 import { VisitorCardStore } from "./visitor-card.store";
-import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
+import { TopBarComponent } from "../../shared/ui/top-bar.component";
 
 interface Choice {
   label: string;
@@ -30,7 +30,7 @@ const hour = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 
 @Component({
   standalone: true,
-  imports: [PlaceMenuComponent, RouterLink],
+  imports: [TopBarComponent, RouterLink],
   templateUrl: "./home.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./home.page.css"],
   host: { "(document:visibilitychange)": "clock.set(seconds())" },

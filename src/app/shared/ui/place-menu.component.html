@@ -51,6 +51,14 @@
           </a>
         </li>
       }
+      @if (signedIn()) {
+        <li [style.--at.deg]="angle(places().length)" [class.on]="pointed() === places().length">
+          <button type="button" class="leave" [disabled]="exit.busy()" (pointerenter)="pointed.set(places().length)" (focus)="pointed.set(places().length)" (click)="leave()">
+            <svg viewBox="-30 -30 60 60" aria-hidden="true"><path class="frame" d="M0-27 27 0 0 27-27 0Z" /><path class="inner" d="M0-21 21 0 0 21-21 0Z" /><path class="icon" d="M2-9H-8V9H2M-2 0H10M6-4 10 0 6 4" /></svg>
+            <span>{{ exit.busy() ? "Saindo…" : "Sair" }}</span>
+          </button>
+        </li>
+      }
     </ul>
   </nav>
 </dialog>

@@ -1,18 +1,11 @@
-import { Component, input } from "@angular/core";
-import { RouterLink } from "@angular/router";
-import { PlaceMenuComponent } from "../shared/ui/place-menu.component";
+import { Component } from "@angular/core";
+import { TopBarComponent } from "../shared/ui/top-bar.component";
 @Component({
   selector: "arcana-shell",
   standalone: true,
-  imports: [RouterLink, PlaceMenuComponent],
+  imports: [TopBarComponent],
   template: `<a class="skip-link" href="#main">Pular para o conteúdo</a>
-    <header class="site-header">
-      <a
-        class="wordmark"
-        [routerLink]="privateArea() ? '/app/diario' : '/'"
-        aria-label="Arcana — início"
-        >Arcana</a
-      >
+    <header><arcana-top-bar>
       <button
         class="sound-toggle"
         type="button"
@@ -22,8 +15,7 @@ import { PlaceMenuComponent } from "../shared/ui/place-menu.component";
       >
         {{ soundOn ? "Som ligado" : "Som desligado" }}
       </button>
-      <arcana-place-menu />
-    </header>
+    </arcana-top-bar></header>
     <main id="main" tabindex="-1"><ng-content /></main>
     <footer>
       <span>Arcana. Entre cartas, novas perspectivas.</span
@@ -31,7 +23,6 @@ import { PlaceMenuComponent } from "../shared/ui/place-menu.component";
     </footer>`,
 })
 export class ShellComponent {
-  readonly privateArea = input(false);
   soundOn = false;
   toggleSound() {
     this.soundOn = !this.soundOn;

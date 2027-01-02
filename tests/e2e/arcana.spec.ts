@@ -140,7 +140,9 @@ async function mock(page: Page) {
 /** The places of the site are on the plaques that hang from the seal. */
 async function openMenu(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu).toBeVisible();
+  return menu;
 }
 test("protects personal pages and offers a working menu", async ({
   page,
@@ -149,7 +151,7 @@ test("protects personal pages and offers a working menu", async ({
   await page.goto("/diario");
   await expect(page).toHaveURL(/entrar/);
   await openMenu(page);
-  const plaque = page.getByRole("navigation").getByRole("link", { name: "As cartas" });
+  const plaque = page.getByRole("dialog").getByRole("link", { name: "As cartas" });
   await expect(plaque).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(plaque).toBeHidden();
@@ -417,7 +419,7 @@ test("public navigation hides private destinations and private layout has its ow
   await mock(page);
   await page.goto("/cadastro");
   await openMenu(page);
-  const nav = page.getByRole("navigation");
+  const nav = page.getByRole("dialog", { name: "Menu" });
   await expect(nav.getByRole("link", { name: "Meu diário" })).toHaveCount(0);
   await expect(
     nav.getByRole("link", { name: "Entrar", exact: true }),
@@ -439,6 +441,51 @@ test("public navigation hides private destinations and private layout has its ow
   await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
 });
 
+test("signs out of this device only, from the bar or from the menu", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  const asked: unknown[] = [];
+  await page.route("**/api/v1/auth/logout", async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto("/app/diario");
+  const note = page.getByLabel("Anotação privada");
+  await note.fill("Ainda não guardei.");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.locator("arcana-top-bar").getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(note).toHaveValue("Ainda não guardei.");
+  expect(asked).toEqual([]);
+  page.once("dialog", (dialog) => dialog.accept());
+  await (await openMenu(page)).getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL("/entrar");
+  expect(asked).toEqual([{ everywhere: false }]);
+  await expect(page.getByRole("button", { name: "Sair", exact: true })).toHaveCount(0);
+});
+
+test("spreads the whole deck and reads any card at once", async ({ page }) => {
+  await mock(page);
+  const told = { suit: null, arcana: "major", meaning: "m", reversed: "i", love: "a", work: "t", question: "q" };
+  const deck = ["O Louco", "O Mago", "A Sacerdotisa"].map((name, i) => ({ id: `major-0${i}`, name, ...told }));
+  await page.route("**/api/v1/cards", (route) => route.fulfill({ json: deck }));
+  await page.goto("/biblioteca");
+  await page.getByRole("button", { name: "Ver todas" }).click();
+  const cards = page.locator("arcana-card-gallery .card"), sheet = page.getByRole("region", { name: "Significado" });
+  const total = deck.length;
+  await expect(cards).toHaveCount(total);
+  await cards.last().click();
+  await expect(sheet).toContainText(`${total} de ${total}`);
+  await expect(sheet.getByRole("button", { name: "Próxima carta" })).toBeDisabled();
+  await sheet.getByRole("button", { name: "Carta anterior" }).click();
+  await expect(sheet).toContainText(`${total - 1} de ${total}`);
+  await sheet.getByRole("button", { name: "Fechar" }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Ver todas" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Monte" }).click();
+  await expect(page.getByRole("button", { name: /Próxima carta/ })).toBeVisible();
+});
+
 test("warns before abandoning private diary changes", async ({ page }) => {
   await session(page);
   await mock(page);
@@ -450,12 +497,10 @@ test("warns before abandoning private diary changes", async ({ page }) => {
   await page.getByRole("button", { name: /Favoritas/ }).click();
   await expect(note).toHaveValue("Rascunho ainda não salvo.");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await openMenu(page);
-  await page.getByRole("link", { name: "Nova leitura" }).click();
+  await (await openMenu(page)).getByRole("link", { name: "Nova leitura" }).click();
   await expect(page).toHaveURL(/app\/diario/);
   page.once("dialog", (dialog) => dialog.accept());
-  await openMenu(page);
-  await page.getByRole("link", { name: "Nova leitura" }).click();
+  await (await openMenu(page)).getByRole("link", { name: "Nova leitura" }).click();
   await expect(page).toHaveURL(/app\/leitura/);
 });
 
@@ -471,14 +516,12 @@ test("preserves reading-room drafts until saved or explicitly discarded", async 
   await expect(note).toBeEnabled();
   await note.fill("Quero voltar a esta reflexão.");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await openMenu(page);
-  await page.getByRole("link", { name: "Nova leitura" }).click();
+  await (await openMenu(page)).getByRole("link", { name: "Nova leitura" }).click();
   await expect(page).toHaveURL(/app\/mesa\/reading-1/);
   await expect(note).toHaveValue("Quero voltar a esta reflexão.");
   await page.getByRole("button", { name: "Salvar no diário" }).click();
   await expect(page.getByRole("status").filter({ hasText: "guardada" })).toBeVisible();
-  await openMenu(page);
-  await page.getByRole("link", { name: "Nova leitura" }).click();
+  await (await openMenu(page)).getByRole("link", { name: "Nova leitura" }).click();
   await expect(page).toHaveURL(/app\/leitura/);
 });
 
@@ -502,17 +545,15 @@ test("ignores a stale unauthorized response after a newer login", async ({
   });
   await page.goto("/app/mesa/reading-1");
   await started;
-  await openMenu(page);
-  await page.getByRole("link", { name: "Minha conta" }).click();
+  await (await openMenu(page)).getByRole("link", { name: "Minha conta" }).click();
   await expect(page.getByRole("heading", { name: "Seu passaporte" })).toBeVisible();
   await page.getByRole("button", { name: "Sair de todos os dispositivos" }).click();
-  await expect(page).toHaveURL("/");
-  await openMenu(page);
-  await page.getByRole("link", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL("/entrar");
+  await (await openMenu(page)).getByRole("link", { name: "Entrar", exact: true }).click();
   await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
   await page.getByLabel("Sua senha", { exact: true }).fill("a-long-password");
   await page.getByRole("button", { name: /Entrar no meu livro/ }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/app/diario");
   releaseOldRequest?.();
   await openMenu(page);
   await expect(page.getByRole("link", { name: "Minha conta" })).toBeVisible();

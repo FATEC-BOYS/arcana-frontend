@@ -1,3 +1,4 @@
+<arcana-top-bar />
 <main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="sealed()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
@@ -5,9 +6,6 @@
     <p class="loading" aria-hidden="true">{{ title }}</p>
   }
 
-  <div class="account">
-    <arcana-place-menu />
-  </div>
 
   <header class="paper title sheet-of-paper" data-paper="title"><h1>O que pede sua atenção?</h1></header>
 

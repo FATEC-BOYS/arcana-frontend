@@ -14,7 +14,7 @@ h2 { margin: 0; font-family: Cinzel, serif; font-weight: 700; color: var(--wine)
 
 .cards figure { position: absolute; margin: 0; }
 .cards figure button { display: block; width: 100%; }
-.cards figcaption { margin: 9px -6px 0; font: 600 23px/1 var(--caption); text-align: center; color: var(--wine); }
+.cards figcaption { margin: 9px -6px 0; font: 600 21px/1 var(--caption); text-align: center; color: var(--wine); }
 .portrait { width: 300px; margin: 14px auto 0; color: var(--wine); }
 .sky { display: block; width: 100%; height: 100%; object-fit: contain; }
 

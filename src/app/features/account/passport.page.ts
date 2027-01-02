@@ -100,7 +100,7 @@ export class PassportPage {
     });
   }
   async logout() {
-    await this.perform(() => this.api.logout());
+    await this.perform(() => this.api.logout(true));
   }
   async remove() {
     if (this.confirmation !== this.api.user()?.email) return;

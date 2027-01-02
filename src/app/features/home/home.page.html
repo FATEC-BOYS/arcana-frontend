@@ -1,3 +1,4 @@
+<arcana-top-bar />
 <main id="main" class="table" [class]="kind() + ' ' + book()">
   <canvas #canvas aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
@@ -14,7 +15,6 @@
         {{ looking() === "card" ? "Ver meus selos" : "Voltar à carta" }}
       </button>
     }
-    <arcana-place-menu />
   </div>
 
   <nav class="paper film" data-paper="film" aria-label="Lugares do Arcana">

@@ -193,11 +193,13 @@ export class ArcanaService {
     this.user.set(user);
     return user;
   }
-  async logout() {
+  /** Leaves this device or, when asked, every one of them. */
+  async logout(everywhere: boolean) {
     const epoch = this.epoch;
-    await this.request<void>("/auth/logout", "POST");
+    await this.request<void>("/auth/logout", "POST", { everywhere });
     if (epoch !== this.epoch) return;
     this.clear();
-    await this.router.navigate(["/"]);
+    // Another screen, so nothing personal stays on the one that was open.
+    await this.router.navigate(["/entrar"]);
   }
 }

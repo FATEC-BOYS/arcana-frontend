@@ -6,7 +6,8 @@ import { TablePage } from "../../shared/book/table.page";
 import { cardBack, cardFront } from "../../shared/cards/card-art";
 import { TITLE } from "../home/home.script";
 import type { DeckScene, PileName, Piles } from "./table/deck.scene";
-import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
+import { CardGalleryComponent } from "./gallery.component";
+import { TopBarComponent } from "../../shared/ui/top-bar.component";
 
 /** Parts of the deck: every card, the major arcana and the four suits. */
 const PARTS = [
@@ -17,6 +18,16 @@ const PARTS = [
   { name: "Espadas", has: (c: Card) => c.suit === "swords" },
   { name: "Ouros", has: (c: Card) => c.suit === "pentacles" },
 ] as const;
+type View = "pile" | "spread";
+const VIEW_KEY = "arcana.deck-view";
+/** The way of seeing the deck that the person chose last time, when the browser keeps it. */
+function remembered(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "spread" ? "spread" : "pile";
+  } catch {
+    return "pile";
+  }
+}
 const SIDES = ["Essência", "Amor", "Trabalho"] as const;
 /** How far a card is pulled, in pixels, before it counts as a drag and before it changes pile. */
 const DRAG = 8, LEAVE = 56;
@@ -24,7 +35,7 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 @Component({
   standalone: true,
-  imports: [PlaceMenuComponent, DatePipe],
+  imports: [TopBarComponent, CardGalleryComponent, DatePipe],
   templateUrl: "./library.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./library.page.css"],
   host: {
@@ -38,6 +49,8 @@ export class LibraryPage extends TablePage<DeckScene> {
   readonly cardBack = cardBack;
   readonly parts = PARTS;
   readonly sides = SIDES;
+  readonly names = PARTS.map((p) => p.name);
+  readonly view = signal<View>(remembered());
   readonly signedIn = this.api.signedIn;
   readonly cards = signal<Card[]>([]);
   readonly loading = signal(true);
@@ -67,7 +80,7 @@ export class LibraryPage extends TablePage<DeckScene> {
     return [...named, ...told];
   });
   /** Nights in which the arcana found the person. */
-  private readonly nights = signal<readonly Encounter[]>([]);
+  readonly nights = signal<readonly Encounter[]>([]);
   readonly met = computed(() => this.nights().find((x) => x.card_id === this.card()?.id));
   /** Face of the card for the version without 3D. */
   readonly face = signal("");
@@ -123,6 +136,25 @@ export class LibraryPage extends TablePage<DeckScene> {
   }
   protected build(scene: DeckScene) {
     return scene.build();
+  }
+
+  protected override wanted() {
+    return this.view() === "pile";
+  }
+  /** The table is only laid, and only drawn, while it is seen. */
+  see(view: View) {
+    if (view === this.view()) return;
+    this.view.set(view);
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      // Without storage the choice lasts as long as the page.
+    }
+    if (this.scene) this.scene.paused = view === "spread";
+    if (view === "pile") {
+      if (!this.scene && this.book() === "closed") void this.lay();
+      else this.scene?.refresh();
+    }
   }
 
   private image(card: Card, reversed = false) {
@@ -187,7 +219,7 @@ export class LibraryPage extends TablePage<DeckScene> {
     return count > 1 ? `${count} cartas encontradas` : count ? "1 carta encontrada" : "Nenhuma carta encontrada";
   }
   key(e: Event, way: number) {
-    if (e.target instanceof HTMLInputElement || !this.card()) return;
+    if (this.view() === "spread" || e.target instanceof HTMLInputElement || !this.card()) return;
     if (way > 0) this.next();
     else this.previous();
   }

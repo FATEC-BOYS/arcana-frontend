@@ -18,13 +18,14 @@ import { TablePage } from "../../shared/book/table.page";
 import { TITLE } from "../home/home.script";
 import type { ReadingScene } from "./table/reading.scene";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
-import { PlaceMenuComponent } from "../../shared/ui/place-menu.component";
+import { Drafts } from "../../core/auth/unsaved-changes.guard";
+import { TopBarComponent } from "../../shared/ui/top-bar.component";
 /** What the letter is showing. */
 type Side = "Carta" | "Conversa" | "Notas";
 
 @Component({
   standalone: true,
-  imports: [PlaceMenuComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
+  imports: [TopBarComponent, TextCountComponent, CareNoteComponent, NamelessFigureComponent, FormsModule, DatePipe],
   templateUrl: "./reading-room.page.html",
   styleUrls: ["../../shared/book/table.page.css", "./reading-room.page.css"],
 })
@@ -77,6 +78,7 @@ export class ReadingRoomPage extends TablePage<ReadingScene> implements DraftAwa
 
   constructor() {
     super();
+    inject(Drafts).watch(this, inject(DestroyRef));
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
       clearTimeout(this.timer);

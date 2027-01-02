@@ -5,6 +5,8 @@
   --surface-raised: #3d0a16;
   --ruby: #8f1730;
   --ruby-bright: #c4283f;
+  /* Height of the bar at the top of every screen. */
+  --bar: 60px;
   --gold: #e9bd72;
   --gold-bright: #ffe6b0;
   --ink: #fbeeda;

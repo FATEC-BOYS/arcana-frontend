@@ -3,6 +3,15 @@
 .paper > * { pointer-events: auto; }
 .tab button, .ticket button, .back button, .pile button { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
 button:disabled { cursor: default; }
+/* How the deck is seen: one pile, or every card at once. */
+.views { position: absolute; z-index: 5; right: 26px; top: 13px; display: flex; padding: 3px; border: 1px solid #c9963f; background: #140709e8; }
+.views button { padding: 9px 17px 10px; color: #f0dcbc; font: 700 15px/1 Cinzel, serif; white-space: nowrap; }
+.views [aria-pressed="true"] { background: linear-gradient(#ee6a1c, #c53c0d); color: #fff; text-shadow: 0 1px 2px #5b1c06; }
+.views :focus-visible { outline-color: var(--focus); }
+.tall .views { left: 50%; right: auto; top: 9px; translate: -50%; }
+.covered :is(.paper, .loading, .fine) { display: none; }
+.news { position: absolute; z-index: 5; left: 30px; top: 170px; margin: 0; color: var(--ink); }
+.news button { text-decoration: underline; }
 .pile button { touch-action: none; cursor: grab; }
 .pile button:active { cursor: grabbing; }
 .pile button:disabled { cursor: default; }

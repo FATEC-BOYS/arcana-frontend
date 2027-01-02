@@ -1,6 +1,7 @@
 import { Component, computed, ElementRef, inject, signal, viewChild } from "@angular/core";
 import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { ArcanaService } from "../../core/api/arcana.service";
+import { SignOutService } from "../../core/auth/sign-out.service";
 
 interface Place { name: string; path: string; icon: string; query?: Record<string, string> }
 const SHARED: Place[] = [
@@ -14,6 +15,8 @@ const STEP = 14.5, ARC = 88;
 const TICKS = 61;
 /** Pages that already ask who the person is: they are not a place to return to. */
 const DOORS = /^\/(entrar|cadastro|recuperar-senha|redefinir-senha)/;
+/** After signing in, the person comes back to the page where they were. */
+export const wayBack = (url: string) => (DOORS.test(url) ? undefined : { returnUrl: url });
 
 /** The places of the Arcana on the edge of a dial, with a needle that follows the person. */
 @Component({
@@ -27,6 +30,8 @@ export class PlaceMenuComponent {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
+  readonly signedIn = this.api.signedIn;
+  readonly exit = inject(SignOutService);
   readonly places = signal<Place[]>([]);
   /** The place the needle points at. */
   readonly pointed = signal(0);
@@ -34,7 +39,7 @@ export class PlaceMenuComponent {
   readonly ticks = Array.from({ length: TICKS }, (_, i) => -60 + (i * 120) / (TICKS - 1));
 
   angle(i: number) {
-    const gaps = this.places().length - 1;
+    const gaps = this.places().length - (this.signedIn() ? 0 : 1);
     return (i - gaps / 2) * Math.min(STEP, ARC / gaps);
   }
 
@@ -47,6 +52,11 @@ export class PlaceMenuComponent {
   close() {
     this.dialog().nativeElement.close();
   }
+  /** The menu closes first, so the page under it can answer. */
+  leave() {
+    this.close();
+    void this.exit.leave();
+  }
   private own(): Place[] {
     return [
       HOME,
@@ -58,7 +68,7 @@ export class PlaceMenuComponent {
     ];
   }
   private visitor(): Place[] {
-    const query = DOORS.test(this.router.url) ? undefined : { returnUrl: this.router.url };
+    const query = wayBack(this.router.url);
     return [
       HOME,
       ...SHARED,
