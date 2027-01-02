@@ -307,6 +307,10 @@ test("the account shows the arcana found and keeps a new name", async ({ page })
   await expect(remove).toBeDisabled();
   await page.getByLabel("Seu e-mail").fill(user.email);
   await expect(remove).toBeEnabled();
+  // What goes wrong is said where the person is.
+  await page.route("**/api/v1/me", (route) => (route.request().method() === "DELETE" ? route.fulfill({ status: 503, json: {} }) : route.fallback()));
+  await remove.click();
+  await expect(page.getByRole("dialog", { name: "Excluir minha conta" }).getByRole("alert")).toBeVisible();
 });
 test("a tab opened before a new publication still reaches the other pages", async ({ page }) => {
   await session(page);
