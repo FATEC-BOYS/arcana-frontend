@@ -61,17 +61,17 @@ export function zodiac(inner: number, outer: number, steel: boolean) {
     c.fillStyle = "#000";
     c.fillRect(-outer, -outer, outer * 2, outer * 2);
     if (steel) {
-      c.fillStyle = "#141d38";
+      c.fillStyle = "#2a0812";
       c.fillRect(-outer, -outer, outer * 2, outer * 2);
       // Brushed in rays: the light opens in fans as on a real dial.
       const fans = c.createConicGradient(0.5, 0, 0);
-      const tones = ["#0a0f20", "#33456f", "#0c1226", "#1c2950", "#090d1b", "#46598a", "#0b1023", "#1a2546"];
+      const tones = ["#1c040b", "#6b1224", "#24060f", "#4a0d1c", "#17030a", "#8f1730", "#20050e", "#3d0a16"];
       [...tones, tones[0]].forEach((tone, i) => fans.addColorStop(i / tones.length, tone));
       c.fillStyle = fans;
       c.fillRect(-outer, -outer, outer * 2, outer * 2);
       for (let i = 0; i < 2600; i++) {
         const noise = Math.sin(i * 12.9898) * 43758.5453, t = noise - Math.floor(noise), a = i * 2.39996;
-        c.strokeStyle = i % 2 ? `rgba(168,188,240,${t * 0.11})` : `rgba(0,2,10,${t * 0.3})`;
+        c.strokeStyle = i % 2 ? `rgba(233,189,114,${t * 0.11})` : `rgba(0,2,10,${t * 0.3})`;
         c.lineWidth = 0.003;
         c.beginPath();
         c.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
@@ -112,14 +112,14 @@ export function zodiac(inner: number, outer: number, steel: boolean) {
 export function well(reach: number) {
   return print(1024, reach, (c) => {
     const night = c.createRadialGradient(0, 0, 0, 0, 0, reach);
-    night.addColorStop(0, "#1d2550");
-    night.addColorStop(0.6, "#0a0f1f");
-    night.addColorStop(1, "#020407");
+    night.addColorStop(0, "#4a0d1c");
+    night.addColorStop(0.6, "#22050c");
+    night.addColorStop(1, "#0d0206");
     c.fillStyle = night;
     c.fillRect(-reach, -reach, reach * 2, reach * 2);
     for (let i = 0; i < 260; i++) {
       const a = i * 2.39996, r = reach * Math.sqrt((i * 0.618) % 1);
-      c.fillStyle = i % 5 ? "#bcd4ff66" : "#ffe9b4cc";
+      c.fillStyle = i % 5 ? "#e9bd7266" : "#ffe9b4cc";
       c.beginPath();
       c.arc(Math.cos(a) * r, Math.sin(a) * r, 0.004 + ((i * 7) % 5) * 0.002, 0, 7);
       c.fill();
@@ -148,9 +148,9 @@ export function heart(reach: number, planets: readonly { key: string; real: numb
     c.fillRect(-reach, -reach, reach * 2, reach * 2);
     if (!glowing) {
       const glass = c.createRadialGradient(-reach * 0.35, -reach * 0.4, 0, 0, 0, reach);
-      glass.addColorStop(0, "#32427c");
-      glass.addColorStop(0.35, "#131b3f");
-      glass.addColorStop(1, "#04060f");
+      glass.addColorStop(0, "#6b1224");
+      glass.addColorStop(0.35, "#2a0812");
+      glass.addColorStop(1, "#12030a");
       c.fillStyle = glass;
       c.fillRect(-reach, -reach, reach * 2, reach * 2);
     }
