@@ -4,7 +4,7 @@ import qrcode from "qrcode-generator";
 import { ApiError, errorText } from "../../core/api/arcana.service";
 import { TicketComponent } from "../../shared/ui/ticket.component";
 import { Order, OrdersService, price, ticketOf } from "./orders.service";
-import { handOver, PRINT } from "./sky-press";
+import { FileKind, FILES, handOver } from "./sky-press";
 import { SkyPreviewComponent } from "./sky-preview.component";
 
 /** How often the page asks whether the payment was found. */
@@ -21,7 +21,9 @@ const QUIET = 4;
 })
 export class OrderPage {
   readonly price = price;
-  readonly print = PRINT;
+  readonly files = FILES;
+  /** The file that the server is drawing now. */
+  readonly drawing = signal("");
   readonly order = signal<Order | null>(null);
   readonly error = signal("");
   readonly lost = signal(false);
@@ -88,10 +90,16 @@ export class OrderPage {
       this.order.update((old) => ({ ...order, recipe: old?.recipe ?? order.recipe }));
     });
   }
-  download() {
+  download(kind: FileKind) {
     return this.perform(async () => {
       const order = this.order();
-      if (order?.status === "released") await handOver(await this.orders.file(this.ticket), `arcana-quadro-${order.recipe.date}-30x40cm.jpg`);
+      if (order?.status !== "released") return;
+      this.drawing.set(kind.key);
+      try {
+        await handOver(await this.orders.file(this.ticket, kind.key), `arcana-quadro-${order.recipe.date}-${kind.end}`);
+      } finally {
+        this.drawing.set("");
+      }
     });
   }
 }

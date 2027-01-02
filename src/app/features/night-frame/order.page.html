@@ -25,7 +25,7 @@
           <dl>
             <div><dt>Valor</dt><dd class="price">{{ price(o.price_cents) }}</dd></div>
             <div><dt>Quem recebe</dt><dd>{{ o.pix.receiver }}</dd></div>
-            <div><dt>Arquivo</dt><dd>{{ print.label }}, em alta</dd></div>
+            <div><dt>Arquivos</dt><dd>A4, A3 e story</dd></div>
           </dl>
         </div>
         <label for="pix-code">Pix copia e cola</label>
@@ -41,8 +41,17 @@
         <p class="lead">Recebemos seu aviso. Assim que o pagamento for conferido, em até {{ o.hours }} horas, o link do arquivo vai para <strong>{{ o.email }}</strong>.</p>
         <p class="small">Pode fechar esta página. Se preferir, guarde o endereço dela: o arquivo também aparece aqui.</p>
       } @else if (o.status === "released") {
-        <p class="lead">O arquivo tem {{ print.label }} em {{ print.dpi }} pontos por polegada. Leve a uma gráfica ou imprima em casa.</p>
-        <button type="button" class="button" [disabled]="busy()" (click)="download()">{{ busy() ? "Desenhando…" : "Baixar o arquivo" }}</button>
+        <p class="lead">Para a gráfica, prefira o PDF. Todos saem em alta e sem marca d'água.</p>
+        <ul class="files">
+          @for (f of files; track f.name) {
+            <li>
+              <p><strong>{{ f.name }}</strong> {{ f.size }}</p>
+              @for (k of f.kinds; track k.key) {
+                <button type="button" class="plate" [disabled]="busy()" [attr.aria-label]="'Baixar ' + f.name + ' em ' + k.label" (click)="download(k)">{{ drawing() === k.key ? "Desenhando…" : k.label }}</button>
+              }
+            </li>
+          }
+        </ul>
         <p class="small">Este link continua valendo se você precisar baixar de novo.</p>
       }
       @if (o.status === "held") {

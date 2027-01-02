@@ -12,11 +12,11 @@ const SETTLE_MS = 500;
   exportAs: "preview",
   host: { "[class.ready]": "!!picture()", "[attr.aria-busy]": "busy()" },
   template: `
-    @if (picture(); as src) { <img [src]="src" width="900" height="1200" alt="Prévia do quadro, com a marca d'água do Arcana" /> }
+    @if (picture(); as src) { <img [src]="src" width="848" height="1200" alt="Prévia do quadro, com a marca d'água do Arcana" /> }
     @if (busy()) { <span role="status">Desenhando o céu…</span> }
   `,
   styles: `
-    :host { position: relative; display: block; aspect-ratio: 3 / 4; background: #14050a; }
+    :host { position: relative; display: block; aspect-ratio: 848 / 1200; background: #14050a; }
     img { display: block; width: 100%; height: 100%; transition: opacity .35s; }
     :host([aria-busy="true"]) img { opacity: .55; }
     span { position: absolute; inset: auto 0 0; padding: 10px; background: linear-gradient(#0000, #14050ae6); color: #f2e0c4; font: 600 19px/1.3 "Cormorant Garamond", serif; text-align: center; }
@@ -25,6 +25,8 @@ const SETTLE_MS = 500;
 export class SkyPreviewComponent {
   readonly recipe = input.required<Recipe | null>();
   readonly picture = signal("");
+  /** The recipe of the picture that is shown, which may be older than the one asked for. */
+  readonly drawn = signal<Recipe | null>(null);
   readonly busy = signal(false);
   readonly error = signal("");
   private readonly again = signal(0);
@@ -57,7 +59,9 @@ export class SkyPreviewComponent {
     this.error.set("");
     try {
       const picture = await this.press.preview(recipe, signal);
-      if (!signal.aborted) this.show(URL.createObjectURL(picture));
+      if (signal.aborted) return;
+      this.show(URL.createObjectURL(picture));
+      this.drawn.set(recipe);
     } catch (e) {
       if (!signal.aborted) this.error.set(errorText(e));
     } finally {
