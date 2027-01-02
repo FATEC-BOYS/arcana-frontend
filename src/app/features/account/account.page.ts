@@ -1,4 +1,5 @@
 import { Component, ViewChild, computed, inject, signal } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import {
@@ -10,12 +11,23 @@ import { CaptchaComponent } from "../../shared/ui/captcha.component";
 import { Encounters, Usage } from "../../core/api/models";
 import { artOf } from "../../shared/cards/card-art";
 import { NamelessFigureComponent } from "../../shared/nameless/nameless-figure.component";
-import { HostService } from "../../shared/host/host.service";
+import { HostService, Mood } from "../../shared/host/host.service";
+import { TicketComponent } from "../../shared/ui/ticket.component";
+
+type Mode = "register" | "login" | "forgot" | "reset" | "profile";
+/** What each door has printed on its ticket. */
+const DOORS: Record<Exclude<Mode, "profile">, { kind: string; tone: "blue" | "rust" | "wine"; stamp: string; mood: Mood; title: [string, string]; lead: string; action: string }> = {
+  login: { kind: "Bilhete de volta", tone: "blue", stamp: "images/diary/key.webp", mood: "smile", title: ["Volte ao seu", "livro"], lead: "Um instante para voltar a você.", action: "Entrar no meu livro" },
+  register: { kind: "Primeiro bilhete", tone: "rust", stamp: "images/diary/butterfly.webp", mood: "smile", title: ["Abra seu", "livro"], lead: "Guarde suas leituras e escreva suas próprias reflexões.", action: "Começar meu diário" },
+  forgot: { kind: "Segunda via", tone: "wine", stamp: "images/diary/letter-stamped.webp", mood: "thoughtful", title: ["Recupere seu", "acesso"], lead: "Mandamos por e-mail um link para você criar outra senha.", action: "Enviar instruções" },
+  reset: { kind: "Segunda via", tone: "wine", stamp: "images/diary/key.webp", mood: "smile", title: ["Renove seu", "acesso"], lead: "Escolha uma senha nova para o seu livro.", action: "Salvar nova senha" },
+};
+
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, CaptchaComponent, NamelessFigureComponent],
+  imports: [FormsModule, RouterLink, CaptchaComponent, NamelessFigureComponent, NgTemplateOutlet, TicketComponent],
   template: `
-    <section class="account-page">
+    <section class="account-page" [class.door]="door">
       @if (mode === "profile") {
         <aside class="tag" aria-label="Sua carta">
           <svg class="string" viewBox="0 0 300 170" aria-hidden="true">
@@ -47,13 +59,13 @@ import { HostService } from "../../shared/host/host.service";
             </p>
           </div>
         </aside>
-      } @else {
+      } @else if (door) {
         <div class="account-art" aria-hidden="true">
-          <img [src]="host().poses.smile" alt="" />
+          <img [src]="host().poses[door.mood]" alt="" />
         </div>
       }
-      <div class="account-form panel" [class.letter]="mode === 'profile'">
-        @if (api.signedIn() && mode === "profile") {
+      @if (mode === "profile") {
+        <div class="account-form letter">
           <h1>Seu <em>espaço</em></h1>
           <p class="lead">{{ api.user()?.email }}</p>
           <form #profileForm="ngForm" (ngSubmit)="saveProfile()">
@@ -98,28 +110,16 @@ import { HostService } from "../../shared/host/host.service";
               Excluir definitivamente
             </button>
           </details>
-        } @else {
-          <h1>
-            {{
-              mode === "login"
-                ? "Volte ao seu"
-                : mode === "forgot"
-                  ? "Recupere seu"
-                  : mode === "reset"
-                    ? "Renove seu"
-                    : "Abra seu"
-            }}
-            <em>{{
-              mode === "forgot" || mode === "reset" ? "acesso" : "livro"
-            }}</em>
-          </h1>
-          <p class="lead">
-            {{
-              mode === "register"
-                ? "Guarde suas leituras e escreva suas próprias reflexões."
-                : "Um instante para voltar a você."
-            }}
-          </p>
+          <ng-container [ngTemplateOutlet]="answers" />
+        </div>
+      } @else if (door) {
+        <arcana-ticket class="pass" [kind]="door.kind" [tone]="door.tone" [stamp]="door.stamp">
+          <h1>{{ door.title[0] }} <em>{{ door.title[1] }}</em></h1>
+          @if (mode === "register" && name.trim()) {
+            <p class="lead bearer"><span>Em nome de</span> <strong>{{ name }}</strong></p>
+          } @else {
+            <p class="lead">{{ door.lead }}</p>
+          }
           <form #form="ngForm" (ngSubmit)="submit()">
             @if (mode === "register") {
               <label for="name">Como podemos chamar você?</label
@@ -149,19 +149,19 @@ import { HostService } from "../../shared/host/host.service";
               <label for="password">{{
                 mode === "reset" ? "Sua nova senha" : "Sua senha"
               }}</label
-              ><input
+              ><span class="secret"><input
                 id="password"
                 name="password"
                 [(ngModel)]="password"
-                type="password"
+                [type]="shown() ? 'text' : 'password'"
                 minlength="10"
                 maxlength="128"
                 required
                 [autocomplete]="
                   mode === 'login' ? 'current-password' : 'new-password'
                 "
-              />
-              <p class="muted small">Use de 10 a 128 caracteres.</p>
+              /><button type="button" class="text-link" [attr.aria-label]="shown() ? 'Esconder a senha' : 'Mostrar a senha'" (click)="shown.set(!shown())">{{ shown() ? "Esconder" : "Mostrar" }}</button></span>
+              @if (mode !== "login") { <p class="small">Use de 10 a 128 caracteres.</p> }
             }
             @if (captchaRequired) {
               <arcana-captcha
@@ -179,38 +179,31 @@ import { HostService } from "../../shared/host/host.service";
                 (captchaRequired && !captchaToken())
               "
             >
-              {{
-                busy()
-                  ? "Aguarde…"
-                  : mode === "forgot"
-                    ? "Enviar instruções"
-                    : mode === "reset"
-                      ? "Salvar nova senha"
-                      : mode === "login"
-                        ? "Entrar no meu livro"
-                        : "Começar meu diário"
-              }}
+              {{ busy() ? "Aguarde…" : door.action }}
             </button>
           </form>
           <p class="account-switch">
             @if (mode !== "login") {
-              <a routerLink="/entrar">Entrar</a>
+              <a class="text-link" routerLink="/entrar" queryParamsHandling="preserve">Entrar</a>
             }
             @if (mode !== "register") {
-              <a routerLink="/cadastro">Criar conta</a>
+              <a class="text-link" routerLink="/cadastro" queryParamsHandling="preserve">Criar conta</a>
             }
             @if (mode !== "forgot") {
-              <a routerLink="/recuperar-senha">Esqueci minha senha</a>
+              <a class="text-link" routerLink="/recuperar-senha" queryParamsHandling="preserve">Esqueci minha senha</a>
             }
           </p>
-        }
+          <ng-container [ngTemplateOutlet]="answers" />
+        </arcana-ticket>
+      }
+      <ng-template #answers>
         @if (error()) {
           <p class="feedback error" role="alert">{{ error() }}</p>
         }
         @if (notice()) {
           <p class="feedback" role="status">{{ notice() }}</p>
         }
-      </div>
+      </ng-template>
     </section>
   `,
   styles: `
@@ -252,9 +245,22 @@ import { HostService } from "../../shared/host/host.service";
       gap: 4px 22px;
       margin: 6px 0 0;
     }
-    .account-switch a {
-      color: var(--gold-bright);
-    }
+    /* The host stands behind the ticket that he hands over. */
+    .door { grid-template-columns: minmax(0, 1fr) minmax(0, 690px); gap: 0; }
+    .door .account-art { margin-right: -130px; }
+    .door .account-art img { max-height: 88vh; }
+    .pass { position: relative; z-index: 1; }
+    .pass h1 { max-width: 330px; min-height: 104px; margin: 0 0 12px; font-size: 46px; }
+    .pass .lead { margin-bottom: 2px; font-size: 21px; font-weight: 600; text-wrap: balance; }
+    /* The name is written on the ticket while the person types it. */
+    .bearer { display: flex; align-items: baseline; gap: 12px; height: 32px; }
+    .bearer span { flex: none; }
+    .bearer strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; font: 400 29px/32px "Petit Formal Script", cursive; color: #7c1226; }
+    .pass input { width: 100%; padding: 7px 4px 8px; }
+    .pass .small { margin: 2px 0 0; font-weight: 600; }
+    .secret { position: relative; display: block; }
+    .secret input { padding-right: 96px; }
+    .secret button { position: absolute; right: 4px; bottom: 4px; font-size: 17px; }
     /* A luggage tag tied with a cord: the last arcana that found the person, and how far their card has been drawn. */
     .tag { position: relative; justify-self: center; box-sizing: border-box; width: min(360px, 100%); margin: 40px 0 60px; padding: 74px 18px 18px; rotate: -4deg; filter: drop-shadow(0 20px 18px #000c); transform-origin: 50% 0; animation: hang 2.4s ease-out; }
     .tag::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(115deg, #ffffff1c, #0000 30% 70%, #0004), url("/images/book/paper.webp") center / 420px, #a8452c; background-blend-mode: normal, multiply, normal; clip-path: shape(from 0 52px, curve to 7% 30px with 0 30px, line to 30% 30px, curve to 50% 0 with 37% 0, curve to 70% 30px with 63% 0, line to 93% 30px, curve to 100% 52px with 100% 30px, line to 100% 100%, line to 0 100%, close); }
@@ -299,6 +305,12 @@ import { HostService } from "../../shared/host/host.service";
         margin: 0;
         overflow: hidden;
       }
+      .door { grid-template-columns: minmax(0, 1fr); }
+      .door .account-art { margin-right: 0; }
+      .pass { margin-top: -34px; }
+      .pass h1 { max-width: 220px; min-height: 92px; font-size: 35px; }
+      .pass .lead { font-size: 19px; }
+      .pass .bearer { height: 56px; }
       .account-art img {
         max-height: none;
         width: 330px;
@@ -316,8 +328,9 @@ export class AccountPage {
   readonly host = inject(HostService).host;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  readonly mode: "register" | "login" | "forgot" | "reset" | "profile" =
-    this.route.snapshot.data["mode"] || "register";
+  readonly mode: Mode = this.route.snapshot.data["mode"] || "register";
+  readonly door = this.mode === "profile" ? null : DOORS[this.mode];
+  readonly shown = signal(false);
   readonly busy = signal(false);
   readonly error = signal("");
   readonly notice = signal("");

@@ -269,6 +269,24 @@ test("consumes reset tokens from the fragment without sending them in a URL", as
   await page.getByRole("button", { name: "Salvar nova senha" }).click();
   await expect(page.getByRole("status")).toContainText("Senha atualizada");
 });
+test("keeps the destination between the doors and writes the name on the ticket", async ({ page }) => {
+  await mock(page);
+  await page.goto("/app/conta");
+  await expect(page).toHaveURL("/entrar?returnUrl=%2Fapp%2Fconta");
+  await page.locator(".account-switch").getByRole("link", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL("/cadastro?returnUrl=%2Fapp%2Fconta");
+  await page.getByLabel("Como podemos chamar você?").fill(user.name);
+  await expect(page.locator("arcana-ticket")).toContainText(new RegExp("Em nome de\\s*" + user.name));
+  await page.getByLabel("Seu e-mail", { exact: true }).fill(user.email);
+  const password = page.getByLabel("Sua senha", { exact: true });
+  await password.fill("a-long-password");
+  await page.getByRole("button", { name: "Mostrar a senha" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Esconder a senha" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Começar meu diário" }).click();
+  await expect(page).toHaveURL("/app/conta");
+});
 test("account pages do not link to themselves", async ({ page }) => {
   await mock(page);
   const switches = page.locator(".account-switch");
