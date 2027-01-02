@@ -2,6 +2,9 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 const root = path.resolve("dist/arcana/browser");
+// The same headers of the published site, so that the tests meet the same walls.
+const { headers } = JSON.parse(await readFile("vercel.json", "utf8"));
+const walls = Object.fromEntries(headers.at(-1).headers.map((h) => [h.key, h.value]));
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -30,6 +33,7 @@ http
         body = await readFile(file);
       }
       res.writeHead(200, {
+        ...walls,
         "Content-Type": types[path.extname(file)] || "application/octet-stream",
       });
       res.end(body);

@@ -345,3 +345,13 @@ test("asks which city to write when the chart stands on none of the list, and ke
   await page.goto("/app/mapa/gone/quadro");
   await expect(page.getByRole("heading", { name: "Mapa não encontrado" })).toBeVisible();
 });
+
+test("the link of the seller leads to the administration once it has a phone", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "a", refresh_token: "b", expires_in: 900 })));
+  await page.route("**/api/v1/**", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/v1/admin/access", (route) => route.fulfill({ json: { status: "code", until: null, recovery_left: 0 } }));
+  await page.route("**/api/v1/orders/review", (route) => route.fulfill({ status: 403, json: { detail: "admin_only" } }));
+  await page.goto("/ceu/liberar#order.seller");
+  await expect(page).toHaveURL("/app/administracao?pedido=order");
+  await expect(page.getByLabel("Código do aplicativo, ou um dos de reserva")).toBeVisible();
+});

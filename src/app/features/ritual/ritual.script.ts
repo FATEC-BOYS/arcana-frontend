@@ -74,6 +74,7 @@ export const SHUFFLING = "Um instante. Estou embaralhando com todo o cuidado que
 export const DEALT = "Aqui estão, e são só suas. Posso virar a primeira para você?";
 export const NEXT_CARD = "Ainda tem mais. Vamos à próxima?";
 export const LISTENING = "Todas na mesa. Fique mais um pouco comigo, estou ouvindo o que elas dizem juntas.";
+export const GO_ON = "Seguir para a carta";
 export const NO_READER = "As cartas estão aqui e ficam guardadas no seu diário, mas hoje a minha voz não alcança a leitura completa.";
 export const FAILED = "Algo turvou a leitura. Suas cartas continuam guardadas no seu diário.";
 export const FAREWELL = "É o que elas tinham a dizer. O próximo passo é seu, e eu vou adorar saber como foi. Você volta?";

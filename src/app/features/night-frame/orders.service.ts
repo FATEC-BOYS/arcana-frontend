@@ -18,7 +18,9 @@ export interface Purchases { email_confirmed: boolean; orders: Pick<Order, "id" 
 /** A way into one order: by its link, or by the account of who bought it. */
 export interface Door { open(): Promise<Order>; paid(): Promise<Order>; file(file: FileKind["key"]): Promise<Blob> }
 /** What the seller sees of an order. */
-export interface Review { number: number; price_cents: number; email: string; title: string; status: Order["status"]; pix_id: string; created_at: number }
+export interface Review { id: string; number: number; price_cents: number; email: string; title: string; status: Order["status"]; pix_id: string; created_at: number }
+/** What the seller does with one order: by the link of the mail, or in the administration. */
+export type Desk = Record<"review" | "approve" | "release" | "refund", () => Promise<Review>>;
 /** The link of an order ends in `#id.key`, a part that never reaches the logs of a server. */
 export function ticketOf(fragment: string | null): Ticket {
   const [id = "", key = ""] = (fragment ?? "").split(".");
@@ -51,8 +53,8 @@ export class OrdersService {
   mine = () => this.api.request<Purchases>("/orders/mine");
   /** Another link goes to the e-mail of the order, in place of the one that expired. */
   renew = (ticket: Ticket) => this.api.request("/orders/renew", "POST", ticket, undefined, false);
-  review = (ticket: Ticket) => this.api.request<Review>("/orders/review", "POST", ticket, undefined, false);
-  release = (ticket: Ticket) => this.api.request<Review>("/orders/release", "POST", ticket, undefined, false);
-  approve = (ticket: Ticket) => this.api.request<Review>("/orders/approve", "POST", ticket, undefined, false);
-  refund = (ticket: Ticket) => this.api.request<Review>("/orders/refund", "POST", ticket, undefined, false);
+  bySeller = (ticket: Ticket): Desk => {
+    const ask = (what: string) => () => this.api.request<Review>("/orders/" + what, "POST", ticket, undefined, false);
+    return { review: ask("review"), approve: ask("approve"), release: ask("release"), refund: ask("refund") };
+  };
 }
