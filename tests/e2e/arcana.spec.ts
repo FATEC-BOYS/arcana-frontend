@@ -952,3 +952,23 @@ test("turns the pages of the diary, by the corners and by the index", async ({ p
   await expect(page.getByRole("heading", { name: questions[0] })).toBeVisible();
   await expect(page.getByLabel("Anotação privada")).toBeEnabled();
 });
+
+test("counts a visit once a day, without saying who came", async ({ page }) => {
+  await session(page);
+  await mock(page);
+  let answer = 503;
+  const sent: { body: string | null; account: string | undefined }[] = [];
+  await page.route("**/api/v1/visits", (route) => {
+    const request = route.request();
+    sent.push({ body: request.postData(), account: request.headers()["authorization"] });
+    return route.fulfill({ status: answer });
+  });
+  await page.goto("/");
+  await expect.poll(() => sent.length).toBe(1);
+  answer = 204;
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("arcana.visit"))).toBeTruthy();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "O Anfitrião" })).toBeVisible();
+  expect(sent).toEqual(Array(2).fill({ body: null, account: undefined }));
+});
