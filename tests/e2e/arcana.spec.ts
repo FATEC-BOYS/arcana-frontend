@@ -171,12 +171,13 @@ test("creates a reading, reveals the actual draw, saves a note and chats", async
   await mock(page);
   await page.goto("/leitura");
   await page.getByLabel("Sua pergunta", { exact: true }).fill(reading.question);
-  await page.getByLabel("Sua tiragem").selectOption("daily");
+  await page.getByRole("button", { name: "Uma carta" }).click();
   const request = page.waitForRequest(
     (req) => req.url().endsWith("/readings") && req.method() === "POST",
   );
-  await page.getByRole("button", { name: "Preparar meu ritual" }).click();
+  await page.getByRole("button", { name: "Abrir as cartas" }).click();
   expect((await request).headers()["idempotency-key"]).toBeTruthy();
+  expect((await request).postDataJSON()).toMatchObject({ spread: "daily", allow_reversed: true });
   await expect(page).toHaveURL(/app\/mesa\/reading-1/);
   await page.getByRole("button", { name: "Revelar carta 1" }).click();
   await expect(
@@ -246,11 +247,12 @@ test("retains idempotency after a failed request and shows quota errors", async 
   });
   await page.goto("/leitura");
   await page.getByLabel("Sua pergunta", { exact: true }).fill(reading.question);
-  await page.getByRole("button", { name: "Preparar meu ritual" }).click();
+  await page.getByRole("button", { name: "Abrir as cartas" }).click();
   await expect(page.getByRole("alert")).toContainText("limite de uso");
-  await page.getByRole("button", { name: "Preparar meu ritual" }).click();
+  await page.getByRole("button", { name: "Abrir as cartas" }).click();
   await expect.poll(() => keys.length).toBe(2);
   expect(keys[0]).toBe(keys[1]);
+  await expect(page.getByLabel("Sua pergunta", { exact: true })).toHaveValue(reading.question);
 });
 test("consumes reset tokens from the fragment without sending them in a URL", async ({
   page,

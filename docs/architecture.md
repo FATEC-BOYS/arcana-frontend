@@ -21,9 +21,8 @@ Sem sincronização de rascunhos: salvar explicitamente antes de trocar de pági
 ## Áreas de navegação
 
 PublicLayout contém início, biblioteca, cadastro, login e recuperação de acesso.
-`/app/diario` ocupa a tela inteira, fora dos layouts, com o mesmo authGuard.
-PrivateLayout agrupa `/app/leitura`, `/app/mapa`, `/app/mesa/:id`
-e `/app/conta`. O pai e seus filhos usam authGuard. GuestGuard encaminha sessões
+`/app/diario`, `/app/leitura` e `/app/mesa/:id` ocupam a tela inteira, fora dos layouts, com o mesmo
+authGuard. PrivateLayout agrupa `/app/mapa` e `/app/conta`. O pai e seus filhos usam authGuard. GuestGuard encaminha sessões
 existentes de login/cadastro para o diário. Login respeita returnUrl da rota protegida.
 Os menus são próprios de cada layout; o formulário de perfil exige modo profile privado.
 URLs antigas de leitura/mapa/diário/mesa redirecionam para /app; /conta preserva a
@@ -39,4 +38,5 @@ mesmos elementos aparecem em versão plana, usada pelos testes de regras.
 Início e diário usam o livro; a leitura (`reading-room/table`) usa só a mesa: as cartas são
 distribuídas no pano e a interpretação espera em um envelope até a pessoa abrir. O baralho
 (`library/table`) tem duas pilhas: a cena só move as cartas, e a página decide a ordem e o texto, que
-vem inteiro de `/cards`.
+vem inteiro de `/cards`. Em `/app/leitura` (`reading-setup/table`) a pergunta é um bilhete: ao enviar,
+ele vai para um envelope lacrado, e volta com o texto intacto se o envio falhar.

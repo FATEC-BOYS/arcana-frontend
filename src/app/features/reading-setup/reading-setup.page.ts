@@ -1,105 +1,113 @@
-import { Component, inject, signal } from "@angular/core";
-import { FormsModule } from "@angular/forms";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { Router, RouterLink } from "@angular/router";
 import { ArcanaService, errorText } from "../../core/api/arcana.service";
 import { Reading } from "../../core/api/models";
+import { TablePage } from "../../shared/book/table.page";
 import { QUESTION_MAX, TextCountComponent } from "../../shared/ui/text-count.component";
+import { TITLE } from "../home/home.script";
+import { THEMES } from "../ritual/ritual.script";
+import type { SetupScene } from "./table/setup.scene";
+
+/** Smallest question the API accepts. */
+const QUESTION_MIN = 5;
+/** The spreads of the API, and how many cards each one takes. */
+const SPREADS = [
+  { id: "daily", name: "Uma carta", cards: 1, about: "Uma reflexão para hoje" },
+  { id: "three_cards", name: "Três cartas", cards: 3, about: "O momento, a atenção e um caminho" },
+] as const;
+const IDEAS = THEMES.flatMap((theme) => theme.questions);
+/** Who receives the envelope with the question. */
+const TO = "Às cartas";
+
 @Component({
   standalone: true,
-  imports: [TextCountComponent, FormsModule, RouterLink],
-  template: ` <section class="page narrow">
-    <h1>O que pede<br /><em>sua atenção?</em></h1>
-    <p class="lead">Dê espaço à pergunta que trouxe você até aqui.</p>
-    <div class="ritual-tabs">
-      <span class="active">Tarot</span
-      ><a routerLink="/app/mapa">Mapa natal</a>
-    </div>
-    <form #form="ngForm" (ngSubmit)="prepare()">
-      <fieldset [disabled]="busy()">
-        <label for="question">Sua pergunta</label
-        ><textarea
-          id="question"
-          name="question"
-          [(ngModel)]="question"
-          required
-          minlength="5"
-          [maxlength]="questionMax"
-          rows="4"
-          placeholder="Sobre o que você gostaria de refletir?"
-          (ngModelChange)="changed()"
-        ></textarea>
-        <arcana-text-count [used]="question.length" />
-        <p class="muted small">Sua leitura será guardada no seu histórico.</p>
-        <label for="spread">Sua tiragem</label
-        ><select
-          id="spread"
-          name="spread"
-          [(ngModel)]="spread"
-          (ngModelChange)="changed()"
-        >
-          <option value="three_cards">
-            Três cartas · momento, atenção e possibilidade
-          </option>
-          <option value="daily">Carta do dia · uma reflexão</option>
-        </select>
-        <label class="check"
-          ><input
-            type="checkbox"
-            name="reversed"
-            [(ngModel)]="reversed"
-            (ngModelChange)="changed()"
-          />
-          Incluir cartas invertidas</label
-        >
-        <button
-          class="button"
-          [disabled]="busy() || form.invalid || question.trim().length < 5"
-        >
-          {{ busy() ? "Abrindo sua mesa…" : "Preparar meu ritual" }}
-        </button>
-        @if (error()) {
-          <p class="feedback error" role="alert">{{ error() }}</p>
-        }
-      </fieldset>
-    </form>
-    <p class="small muted">
-      <a class="text-link" routerLink="/ritual">Prefiro conversar no salão</a><br />
-      Uma experiência simbólica para entretenimento e reflexão.
-    </p>
-  </section>`,
+  imports: [TextCountComponent, RouterLink],
+  templateUrl: "./reading-setup.page.html",
+  styleUrls: ["../../shared/book/table.page.css", "./reading-setup.page.css"],
 })
-export class ReadingSetupPage {
-  readonly questionMax = QUESTION_MAX;
+export class ReadingSetupPage extends TablePage<SetupScene> {
   private readonly api = inject(ArcanaService);
   private readonly router = inject(Router);
-  question = "";
-  spread = "three_cards";
-  reversed = true;
+  readonly title = TITLE;
+  readonly questionMin = QUESTION_MIN;
+  readonly questionMax = QUESTION_MAX;
+  readonly spreads = SPREADS;
+  readonly question = signal("");
+  readonly spread = signal<(typeof SPREADS)[number]>(SPREADS[1]);
+  readonly reversed = signal(true);
   readonly busy = signal(false);
+  /** The note is inside its envelope. */
+  readonly sealed = signal(false);
   readonly error = signal("");
+  readonly ready = computed(() => !this.busy() && this.question().trim().length >= QUESTION_MIN);
+  readonly action = computed(() => (this.busy() ? "Abrindo sua mesa…" : "Abrir as cartas"));
+  /** An idea never takes the place of what the person wrote. */
+  readonly suggested = computed(() => !this.question() || IDEAS.includes(this.question()));
+  private idea = Math.floor(Math.random() * IDEAS.length);
   private key = crypto.randomUUID();
-  changed() {
-    if (!this.busy()) this.key = crypto.randomUUID();
+
+  constructor() {
+    super();
+    effect(() => {
+      this.drawn();
+      this.scene?.setTabs(SPREADS.map((s) => s.name), SPREADS.indexOf(this.spread()), "spreads");
+      void this.scene?.choose(this.spread().cards);
+    });
+    effect(() => {
+      this.drawn();
+      this.scene?.setTicket(this.action(), this.ready(), true);
+    });
   }
-  async prepare() {
-    if (this.busy() || this.question.trim().length < 5) return;
+  protected async create(canvas: HTMLCanvasElement) {
+    const { SetupScene } = await import("./table/setup.scene");
+    return new SetupScene(canvas, this.title, this.still);
+  }
+  protected build(scene: SetupScene) {
+    return scene.build(Math.max(...SPREADS.map((s) => s.cards)), TO);
+  }
+
+  write(question: string) {
+    this.question.set(question);
+    this.changed();
+  }
+  suggest() {
+    this.idea = (this.idea + 1) % IDEAS.length;
+    this.write(IDEAS[this.idea]);
+  }
+  choose(spread: (typeof SPREADS)[number]) {
+    this.spread.set(spread);
+    this.changed();
+  }
+  turnable(reversed: boolean) {
+    this.reversed.set(reversed);
+    this.changed();
+  }
+  /** The same request keeps its key when it is sent again; a different one gets a new key. */
+  private changed() {
+    this.key = crypto.randomUUID();
+  }
+
+  async send(e: Event) {
+    e.preventDefault();
+    if (!this.ready()) return;
     this.busy.set(true);
     this.error.set("");
+    this.sealed.set(!!this.scene);
+    const closing = this.scene?.close(true);
     try {
       const reading = await this.api.request<Reading>(
         "/readings",
         "POST",
-        {
-          question: this.question.trim(),
-          kind: "tarot",
-          spread: this.spread,
-          allow_reversed: this.reversed,
-        },
+        { question: this.question().trim(), kind: "tarot", spread: this.spread().id, allow_reversed: this.reversed() },
         this.key,
       );
-      await this.router.navigate(["/app/mesa", reading.id]);
+      await closing;
+      if (this.alive) await this.router.navigate(["/app/mesa", reading.id]);
     } catch (e) {
+      await closing;
+      await this.scene?.close(false);
       this.error.set(errorText(e));
+      this.sealed.set(false);
     } finally {
       this.busy.set(false);
     }

@@ -11,6 +11,7 @@ const TILT = 0.17;
 const FOV = 26;
 const BLOCK = 0.3;
 const MAJORS = 22;
+const SEAL = "images/diary/seal-rose.webp";
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 export const out = (t: number) => 1 - (1 - t) ** 3;
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -400,6 +401,20 @@ export abstract class TableScene {
     rear.position.z = -0.012;
     front.castShadow = rear.castShadow = true;
     return { group: new Group().add(front, rear), front };
+  }
+
+  /** An envelope addressed by hand, with its wax seal. */
+  protected closedEnvelope(at: Spot, to: string) {
+    const cover = this.put(this.sheet(papers.envelope(this.paper, at, to), at.w, at.h, 0.05), at);
+    const seal = new Group();
+    seal.position.set(0, -at.h * 0.06, 0.1);
+    cover.add(seal);
+    void this.load(SEAL).then((map) => {
+      if (this.dead || !cover.parent) return map.dispose();
+      seal.add(this.sheet(map, 1.15, (1.15 * map.image.height) / map.image.width, 0.03, { roughness: 0.4, bumpScale: 0 }));
+      this.wake();
+    });
+    return { cover, seal };
   }
 
   /** Things left around and under the book. */

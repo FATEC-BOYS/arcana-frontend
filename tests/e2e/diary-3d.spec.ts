@@ -101,3 +101,32 @@ test("pulls a card from the deck to the open pile, and back", async ({ page }) =
     await expect(paper).toContainText("Sentido de O Louco.", { timeout: 1500 });
   }).toPass(SLOW);
 });
+
+test("gives the note back when the question could not be sent", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() =>
+    sessionStorage.setItem("arcana.session", JSON.stringify({ access_token: "a", refresh_token: "b", expires_in: 900 })),
+  );
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/v1/readings", async (route) => {
+    await waiting;
+    await route.fulfill({ status: 429, json: { detail: "Limit" } });
+  });
+  await page.goto("/app/leitura");
+  await expect(page.locator("main.open")).toBeVisible(SLOW);
+  await page.getByRole("button", { name: "Uma carta" }).click();
+  await expect(page.getByText("Uma reflexão para hoje")).toBeVisible(SLOW);
+  const question = page.getByLabel("Sua pergunta", { exact: true });
+  await question.fill("O que pede minha atenção?");
+  await page.getByRole("button", { name: "Abrir as cartas" }).click();
+  await expect(page.locator("main.sealed")).toBeVisible(SLOW);
+  await expect(question).toBeDisabled();
+  answer();
+  await expect(page.getByRole("alert")).toContainText("limite de uso", SLOW);
+  await expect(page.locator("main.sealed")).toHaveCount(0);
+  await expect(question).toHaveValue("O que pede minha atenção?");
+  expect(errors).toEqual([]);
+});

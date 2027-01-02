@@ -5,7 +5,6 @@ import { cardPlaces, layoutFor } from "./layout";
 
 /** What the reading has on the table: cards to turn, or a drawing already finished. */
 export interface Dealt { cards: readonly { image: string; position: string }[]; drawing: boolean }
-const SEAL = "images/diary/seal-rose.webp";
 /** Where the deck is, out of the picture, and where papers leave to. */
 const DECK = { x: -9, y: 4.5, z: 2.4 };
 const AWAY = -9.5;
@@ -72,15 +71,7 @@ export class ReadingScene extends TableScene {
     const page = this.put(this.sheet(papers.letter(paper, l.page), l.page.w, l.page.h, 0.06), l.page);
     const under = this.put(this.sheet(papers.card(paper, l.page.w * 0.98, l.page.h * 0.98, "#25335c", "#d9b36c"), l.page.w * 0.98, l.page.h * 0.98, 0.03), { ...l.page, x: l.page.x + 0.08, y: l.page.y - 0.09, z: 0, turn: 0.014 });
     this.letter.add(under, page);
-    const cover = this.put(this.sheet(papers.envelope(paper, l.envelope, this.to), l.envelope.w, l.envelope.h, 0.05), l.envelope);
-    this.envelope.add(cover);
-    void this.load(SEAL).then((map) => {
-      if (this.dead || !cover.parent) return map.dispose();
-      const seal = this.sheet(map, 1.15, (1.15 * map.image.height) / map.image.width, 0.03, { roughness: 0.4, bumpScale: 0 });
-      seal.position.set(0, -l.envelope.h * 0.06, 0.1);
-      cover.add(seal);
-      this.wake();
-    });
+    this.envelope.add(this.closedEnvelope(l.envelope, this.to).cover);
     pile.add(this.letter, this.envelope);
     this.placeLetter(this.sealed ? 0 : 1);
 

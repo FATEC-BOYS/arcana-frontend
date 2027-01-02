@@ -1,6 +1,6 @@
-import { Color, ExtrudeGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, Shape, SRGBColorSpace } from "three";
-import type { Spot } from "../../../shared/book/measures";
+import { Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace } from "three";
 import * as papers from "../../../shared/book/papers";
+import { CARD, CLOTH, loose, stack } from "../../../shared/book/stack";
 import { ease, mix, out, TableScene } from "../../../shared/book/table.scene";
 import { layoutFor } from "./layout";
 
@@ -11,13 +11,7 @@ export type PileName = "deck" | "open";
 /** `ready` ends when its face is painted: a card never moves blank. */
 interface Card { group: Group; front: Mesh<PlaneGeometry, MeshStandardMaterial>; ready: Promise<void> }
 
-const CARD = { w: 2.1, h: 3.94, thick: 0.013 };
-/** Height of the cloth where the piles stand. */
-const CLOTH = -0.58;
 const WASHED = 16;
-/** The same small disorder for the same card, every time. */
-const loose = (i: number, k: number) => Math.sin(i * 12.9898 + k * 78.233) * 0.5;
-
 /** A real deck: cards are taken from one pile, turned and left on the other. */
 export class DeckScene extends TableScene {
   private total = 0;
@@ -65,7 +59,8 @@ export class DeckScene extends TableScene {
     this.layTabs(l.suits, pile, "suits", true);
     pile.add(this.addTicket(l.ticket), this.put(this.sheet(papers.label(paper, "Voltar uma carta", l.back), l.back.w, l.back.h, 0.02), l.back));
 
-    this.bodies = { deck: this.body(l.deck, 0.96), open: this.body(l.open, 0.91) };
+    this.bodies = { deck: stack(l.deck, this.total, 0.96), open: stack(l.open, this.total, 0.91) };
+    pile.add(this.bodies.deck, this.bodies.open);
     this.tops = { deck: this.holder("deck", l.deck, pile), open: this.holder("open", l.open, pile) };
     this.lid = this.card();
     this.lid.group.rotation.y = Math.PI;
@@ -80,29 +75,6 @@ export class DeckScene extends TableScene {
     );
   }
 
-  /** The thickness of a pile, card by card and never perfectly aligned. */
-  private body(at: Spot, inset: number) {
-    const k = at.w / CARD.w, w = CARD.w * k * inset, h = CARD.h * k * inset, r = 0.16;
-    const shape = new Shape();
-    shape.moveTo(-w / 2 + r, -h / 2).lineTo(w / 2 - r, -h / 2).quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-    shape.lineTo(w / 2, h / 2 - r).quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-    shape.lineTo(-w / 2 + r, h / 2).quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-    shape.lineTo(-w / 2, -h / 2 + r).quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
-    const g = new ExtrudeGeometry(shape, { depth: CARD.thick, bevelEnabled: false, curveSegments: 5 });
-    const mesh = new InstancedMesh(g, new MeshStandardMaterial({ roughness: 0.8 }), Math.max(1, this.total));
-    const one = new Object3D(), light = new Color("#f0dcb2"), dark = new Color("#8d5f34");
-    for (let i = 0; i < this.total; i++) {
-      one.position.set(at.x + loose(i, 1) * 0.05, at.y + loose(i, 2) * 0.05, CLOTH + i * CARD.thick);
-      one.rotation.z = loose(i, 3) * 0.022;
-      one.updateMatrix();
-      mesh.setMatrixAt(i, one.matrix);
-      mesh.setColorAt(i, i % 3 ? light : dark);
-    }
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    this.pile.add(mesh);
-    return mesh;
-  }
   private card(image?: Image): Card {
     const card: Card = { ...this.playingCard(), ready: Promise.resolve() };
     card.front.visible = false;

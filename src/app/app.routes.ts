@@ -16,6 +16,15 @@ export const routes: Routes = [
       import("./features/diary/diary.page").then((m) => m.DiaryPage),
   },
   {
+    path: "app/leitura",
+    canActivate: [authGuard],
+    title: "Nova leitura | Arcana",
+    loadComponent: () =>
+      import("./features/reading-setup/reading-setup.page").then(
+        (m) => m.ReadingSetupPage,
+      ),
+  },
+  {
     path: "app/mesa/:id",
     canActivate: [authGuard],
     title: "Minha leitura | Arcana",
@@ -33,14 +42,6 @@ export const routes: Routes = [
       import("./layouts/private.layout").then((m) => m.PrivateLayout),
     children: [
       { path: "", pathMatch: "full", redirectTo: "diario" },
-      {
-        path: "leitura",
-        title: "Nova leitura | Arcana",
-        loadComponent: () =>
-          import("./features/reading-setup/reading-setup.page").then(
-            (m) => m.ReadingSetupPage,
-          ),
-      },
       {
         path: "mapa",
         title: "Mapa natal | Arcana",

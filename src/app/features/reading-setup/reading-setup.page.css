@@ -1,0 +1,39 @@
+/* Only what is written or can be touched stops the pointer: the papers overlap. */
+.paper { pointer-events: none; }
+.paper > * { pointer-events: auto; }
+.tab button, .ticket button { position: absolute; inset: 0; color: #0000; border-radius: 4px; }
+button:disabled { cursor: default; }
+.ticket :focus-visible, .tab :focus-visible { outline-color: var(--focus); }
+.tall .account { white-space: nowrap; }
+
+.title { display: grid; place-items: center; }
+h1 { margin: 0; font: 700 32px/1.1 Cinzel, serif; letter-spacing: 0; color: var(--wine); text-shadow: none; text-align: center; }
+.tall h1 { font-size: 28px; }
+
+.page { box-sizing: border-box; padding: 38px 46px 30px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a87a35 #0000; pointer-events: auto; font-size: 24px; line-height: 1.3; }
+.tall .page { padding: 30px 40px 20px; }
+.sealed .page { opacity: 0; pointer-events: none; transition: opacity .2s .3s; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+label { display: block; margin: 0 0 6px; font: 700 27px/1.2 Cinzel, serif; color: var(--wine); }
+.tall label { font-size: 24px; }
+textarea { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 0 4px; border: 0; border-radius: 0; resize: none; color: #3d1420; background: repeating-linear-gradient(#0000 0 42px, #7c122650 42px 44px) local; font: 400 28px/44px var(--hand); -webkit-text-stroke: .35px; }
+textarea::placeholder { color: #8a6055; opacity: 1; }
+textarea:focus-visible { outline: 2px dashed #7c122688; outline-offset: 4px; }
+.under { display: flex; align-items: center; min-height: 46px; }
+.under .link { font: 600 23px/1.2 var(--caption); }
+arcana-text-count { margin-left: auto; }
+.page .check { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; font: 600 24px/1.2 var(--body); color: var(--hand-ink); cursor: pointer; }
+.check input { width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--wine); }
+.tall .page .check { margin-top: 2px; }
+.said { margin: 14px 0 0; padding: 8px 14px; background: #7c12261a; font-weight: 700; color: var(--wine); }
+.fineprint { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid #a87a3566; font-size: 21px; line-height: 1.5; }
+.tall .fineprint { margin-top: 10px; padding-top: 8px; font-size: 20px; line-height: 1.4; }
+.fineprint .link { display: block; width: fit-content; padding: 0; }
+
+.caption { font: 600 29px/1.1 var(--caption); text-align: center; color: #ffe6b0; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
+.tall .caption { font-size: 25px; }
+
+.flat .title { padding: 22px 24px; }
+.flat .page { padding: 34px 32px 26px; }
+.flat .spreads .tab button { border-radius: 5px; padding: 12px 20px; }
+.flat .caption { margin: 14px auto 18px; }

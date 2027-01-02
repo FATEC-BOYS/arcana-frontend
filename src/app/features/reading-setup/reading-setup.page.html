@@ -1,0 +1,55 @@
+<main id="main" class="table" [class]="kind() + ' ' + book()" [class.sealed]="sealed()">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  @if (!drawn() && book() !== "flat") {
+    <p class="loading" aria-hidden="true">{{ title }}</p>
+  }
+
+  <nav class="account" aria-label="Lugares do Arcana">
+    <a routerLink="/app/diario">Meu diário</a>
+    <a routerLink="/app/mapa">Mapa natal</a>
+    <a routerLink="/biblioteca">As cartas</a>
+    <a routerLink="/app/conta">{{ kind() === "tall" ? "Conta" : "Minha conta" }}</a>
+  </nav>
+
+  <header class="paper title sheet-of-paper" data-paper="title"><h1>O que pede sua atenção?</h1></header>
+
+  <form id="note" class="paper page sheet-of-paper" data-paper="page" (submit)="send($event)">
+    <fieldset [disabled]="busy()">
+      <label for="question">Sua pergunta</label>
+      <textarea
+        id="question"
+        required
+        [minLength]="questionMin"
+        [maxLength]="questionMax"
+        [rows]="kind() === 'tall' ? 3 : 5"
+        placeholder="Sobre o que você gostaria de refletir?"
+        [value]="question()"
+        (input)="write(field.value)"
+        #field
+      ></textarea>
+      <div class="under">
+        @if (suggested()) { <button type="button" class="link" (click)="suggest()">{{ question() ? "Outra ideia" : "Me dá uma ideia" }}</button> }
+        <arcana-text-count [used]="question().length" />
+      </div>
+      <label class="check"><input type="checkbox" [checked]="reversed()" (change)="turnable($any($event.target).checked)" /> Incluir cartas invertidas</label>
+    </fieldset>
+    @if (error()) { <p class="said" role="alert">{{ error() }}</p> }
+    <p class="fineprint">A leitura fica guardada no seu diário. <a class="link" routerLink="/ritual">Prefiro conversar no salão</a></p>
+  </form>
+
+  <div role="group" aria-label="Sua tiragem" class="spreads">
+    @for (s of spreads; track s.id; let i = $index) {
+      <div class="paper tab" [attr.data-paper]="'spread-' + i">
+        <button type="button" [attr.aria-pressed]="spread() === s" [disabled]="busy()" (click)="choose(s)">{{ s.name }}</button>
+      </div>
+    }
+  </div>
+  <p class="paper caption" data-paper="caption" aria-live="polite">{{ spread().about }}</p>
+
+  <div class="paper ticket" data-paper="ticket">
+    <button type="submit" form="note" [disabled]="!ready()" (pointerenter)="scene?.raise(true)" (pointerleave)="scene?.raise(false)">{{ action() }}</button>
+  </div>
+  <p class="sr" role="status">{{ busy() ? action() : "" }}</p>
+  <small class="fine">Entretenimento e reflexão.</small>
+</main>
